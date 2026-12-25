@@ -1190,8 +1190,6 @@ async function boot(saved) {
     me,
     place,
     list,
-    treesData: trees.data,
-    parts: { halls, trees, sunny, land },
     byKey,
     cam,
     scene,
