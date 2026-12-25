@@ -1,6 +1,7 @@
 // Turns a building's data plus its plan into floors, rooms, windows and doors in world coordinates.
 import { B } from './plans.js';
 import { inPoly } from './geo.js';
+import { addPlan, planFloors } from './library-plans.js';
 
 const WIDTH = {
   s: 2.9,
@@ -44,8 +45,8 @@ const NAMES = {
   A: 'Staff apartment',
   H: 'Hallway',
 };
-export const roomName = (r) => NAMES[r.type];
-export const FL = ['First floor', 'Second floor', 'Third floor', 'Fourth floor'];
+export const roomName = (r) => r.name || NAMES[r.type];
+export const FL = Object.assign(['First floor', 'Second floor', 'Third floor', 'Fourth floor'], { '-1': 'Lower level 1', '-2': 'Lower level 2' });
 // "number:type:width" plus flags, see the key at the top of plans.js.
 const parse = (s) => {
   const [m, flags = ''] = s.split(/(?=[!@~<>])(.*)/),
@@ -169,7 +170,8 @@ export function layout(D) {
       .map((p) => p.e),
   );
   b.h = S.h || (E0 - b.f0) / S.n;
-  b.enter = !!(S.wings || S.zones);
+  b.enter = !!(S.wings || S.zones || S.plan);
+  if (S.plan) addPlan(b);
   annexes(b, S, D);
   const frame = (part) => {
     const [ax, az, bx, bz, hw] = D.parts[part].ax,
@@ -314,7 +316,7 @@ export function layout(D) {
     }
   }
   // Halls without a plan are one open space: their side parts get the same floor.
-  if (b.enter && !S.wings)
+  if (S.zones && !S.wings)
     D.parts.forEach((P, i) => {
       const mid = P.p.reduce((m, q) => [m[0] + q[0] / P.p.length, m[1] + q[1] / P.p.length], [0, 0]);
       if (!P.open && !b.zones.some((z) => z.part === i || inPoly(...mid, z.poly || D.parts[z.part ?? 0].p)))
@@ -382,10 +384,15 @@ export function layout(D) {
     b.cells.push(R);
     b.rooms.push(R);
   }
+  for (const r of b.stairs)
+    if (!r.plan) {
+      r.base = r.floor === 0; // nothing below it
+      r.last = r.floor === b.n - 1; // no flight going up
+    }
   for (const d of S.doors || []) {
     const r = d.room && b.rooms.find((q) => q.num === d.room);
     if (r) r.way = 1;
-    b.doorAt.push({ p: r ? r.wing.at((r.t0 + r.t1) / 2 + (d.du || 0), r.side * r.out) : d.at, n: r && r.dv, w: d.w, glass: d.glass, main: d.main });
+    b.doorAt.push({ p: r ? r.wing.at((r.t0 + r.t1) / 2 + (d.du || 0), r.side * r.out) : d.at, n: r && r.dv, w: d.w, glass: d.glass, main: d.main, floor: d.floor, fill: d.fill });
   }
   for (const d of S.doorsClosed || []) b.doorAt.push({ p: d, w: 2, closed: 1 });
   return b;
@@ -424,6 +431,7 @@ function windows(b, G, R) {
 // Which building (if any) covers this point, and what floor heights are walkable there.
 export function floorsAt(b, x, z, out) {
   let hit = false;
+  if (b.plan) planFloors(b, x, z, out);
   for (const r of b.stairs) {
     const px = x - r.c[0],
       pz = z - r.c[1],
@@ -437,20 +445,20 @@ export function floorsAt(b, x, z, out) {
       H = b.h;
     if (v <= near) out.push(b.f0 + k * H);
     else if (v >= r.D - far) {
-      if (k < b.n - 1) out.push(b.f0 + (k + 0.5) * H);
+      if (!r.last) out.push(b.f0 + (k + 0.5) * H);
     } else {
       const f = (v - near) / run;
-      if (k < b.n - 1) out.push(b.f0 + (u < 0 ? k + f * 0.5 : k + 1 - f * 0.5) * H);
+      if (!r.last) out.push(b.f0 + (u < 0 ? k + f * 0.5 : k + 1 - f * 0.5) * H);
     }
     hit = true;
   }
-  if (hit) return;
+  if (hit || b.plan) return;
   if (b.rake) return void out.push(b.rake.y(x, z));
   for (let k = 0; k < b.n; k++) out.push(b.f0 + k * b.h);
 }
 export const inside = (b, x, z) => b.data.parts.some((p) => !p.open && inPoly(x, z, p.p));
 export function roomAt(b, x, z, y) {
-  const fi = Math.max(0, Math.min(b.n - 1, Math.round((y - b.f0) / b.h - 0.2)));
+  const fi = Math.max(-(b.low || 0), Math.min(b.n - 1, Math.round((y - b.f0) / b.h - 0.2)));
   for (const r of b.rooms) {
     if (r.floor !== fi) continue;
     const px = x - r.c[0],

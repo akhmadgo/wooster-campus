@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
 import { layout, roomAt, roomName, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
+import { planWalls } from './library-plans.js';
 import { colliders, interiorSteps, dropInterior, prepareInteriors } from './interior.js';
 import { materials as roomMaterials } from './interior-textures.js';
 import { inPoly, edgeDist, segDist } from './geo.js';
@@ -131,6 +132,10 @@ async function boot(saved) {
           u = o.u + o.w / 2;
         }
         solid(...Q(u), ...s.b, s.y0, 1e3);
+        continue;
+      }
+      if (b.plan) {
+        planWalls(s, solid, gate);
         continue;
       }
       const P = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
@@ -524,7 +529,7 @@ async function boot(saved) {
     $('roomRow').hidden = !R.length;
     $('room').replaceChildren(
       ...R.sort((p, q) => parseInt(p.num) - parseInt(q.num)).map(
-        (r) => new Option(`${parseInt(r.num)} · ${roomName(r).toLowerCase()}`, b.rooms.indexOf(r)),
+        (r) => new Option(`${parseInt(r.num) || r.num} · ${r.name || roomName(r).toLowerCase()}`, b.rooms.indexOf(r)),
       ),
     );
     drawBig();
@@ -679,7 +684,7 @@ async function boot(saved) {
       else if (q.room)
         s +=
           ', ' +
-          (q.room.num && !/^K/.test(q.room.num) && 'sdt'.includes(q.room.type) ? `room ${parseInt(q.room.num)}` : roomName(q.room).toLowerCase());
+          (q.room.num && !/^K/.test(q.room.num) && 'sdt'.includes(q.room.type) ? `room ${parseInt(q.room.num)}` : q.room.name || roomName(q.room).toLowerCase());
     } else {
       let bd = 14,
         b = null;

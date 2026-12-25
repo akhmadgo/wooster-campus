@@ -1,0 +1,328 @@
+// Floor plans of the three libraries, read off the maps the library publishes (libguides.wooster.edu/about).
+// Metres in world coordinates: x east, z south. Rectangles are [x0, z0, x1, z1] with x0 < x1 and z0 < z1.
+//
+//   low      floors below the main one; floor numbers run from -low to n - 1
+//   shafts   stairs and lifts: at, enter (side with the door), from and to (floors), glass
+//   flights  a single straight flight from floor k up: at, up = the direction you climb
+//   levels   floor number -> { rooms, voids, foot, decks }
+//     rooms  [number, name, rectangle, doors, options]
+//            a door is 'side position width': 'E47.5' or 'S-71/2.4'; x = closed (staff only), g = glass leaf
+//            options: glass = sides made of glass, wall / floor = finish, open = sides without a wall
+//     voids  holes in the floor
+//     foot   the floor, where it is smaller than the building
+//     decks  [rectangle, height]: raised parts of a floor
+//     see      1 / -1: this floor's furniture also shows from the floor above / below, over an opening
+//     ct       height of the ceiling
+//   gaps     wide openings to the building next door: [x, z, width, floor]
+const YELLOW = '#e9c25a',
+  STAFF = { staff: 1 };
+
+export const PLANS = {
+  andrewslib: {
+    low: 2,
+    shafts: [
+      { num: 'N', at: [-73.5, 40.7, -68.6, 43.1], enter: 'W', from: -2, to: 2 },
+      { num: '127', at: [-63, 57.8, -57.3, 60.3], enter: 'W', from: -1, to: 1 },
+      { num: '152', at: [-81, 66, -77.6, 71], enter: 'N', from: -2, to: 2 },
+      { num: 'S', at: [-70.7, 83.9, -65.5, 86.4], enter: 'E', from: -2, to: 2 },
+      { lift: 1, at: [-68.4, 69.5, -65.6, 72.3], enter: 'N', from: -2, to: 2 },
+    ],
+    gaps: [
+      [-71.6, 36.4, 6.4, 0],
+      [-77.4, 36.4, 2, 1],
+      [-77.5, 36.4, 1.8, 2],
+      [-64.5, 36.4, 1.8, 2],
+      [-75, 36.4, 2.2, -1],
+    ],
+    levels: {
+      0: {
+        rooms: [
+          ['', 'Plant room', [-73.5, 43.1, -68.6, 45.5], '', STAFF],
+          ['', 'The Cube', [-74.5, 45.5, -68.6, 59.5], 'E52.5/1.8g W52.5/1.8g', { glass: 'NESW', floor: 'greycarpet', type: 'C' }],
+          ['158', 'Library offices', [-85, 36.4, -77.7, 45.4], 'E42x', STAFF],
+          ['', 'Collaboration Room B', [-85, 45.4, -77.7, 50.7], 'E46.6g', { glass: 'E', wall: YELLOW, floor: 'greycarpet' }],
+          ['', 'Collaboration Room A', [-85, 50.7, -77.7, 56.2], 'E54.9g', { glass: 'E', wall: YELLOW, floor: 'greycarpet' }],
+          ['', 'Circulation staff area', [-74.8, 74.6, -65.6, 82.2], 'W80x', { staff: 1, wall: YELLOW }],
+          ['', 'Writing Center', [-64.3, 65.5, -57, 78.7], 'W68/1.5g', { wall: '#efe3c4', floor: 'greycarpet' }],
+          ['', 'Digital Studio', [-64.3, 78.7, -57, 91], 'W84.9/1.5g', { glass: 'W', floor: 'greycarpet' }],
+          ['149', 'Library office', [-85, 71, -78, 75.2], 'E73.6x', STAFF],
+          ['148', 'Library offices', [-85, 75.2, -78, 82.2], 'E79x', STAFF],
+          ['144', 'Conference room', [-85, 82.2, -77.3, 86.5], 'E84.3g', { glass: 'E', floor: 'greycarpet' }],
+          ['143', 'Library office', [-85, 86.5, -81, 91], 'E88.6x', STAFF],
+          ['', 'Library offices', [-74, 86.4, -65.5, 91], 'W88.6x', STAFF],
+        ],
+      },
+      1: {
+        voids: [[-72.6, 59.6, -68.7, 67.2, 'NESW', 'glass']],
+        rooms: [
+          ['', 'Plant room', [-71, 36.4, -57, 40.6], 'S-64x', STAFF],
+          ['', 'Group study', [-76, 36.4, -71, 40.6], 'S-74.8g', { glass: 'S', wall: YELLOW }],
+          ['', 'Restrooms', [-70.7, 80.4, -65.5, 82.7], 'W81.5x E81.5x', STAFF],
+        ],
+      },
+      2: {
+        rooms: [
+          ['', 'Carrel room', [-65.6, 36.4, -57, 42.5], 'S-61/1.4', {}],
+          ['324', 'Halbedel Room', [-85, 83.4, -76.4, 91], 'N-79.2/1.5g', { wall: '#efe3c4', floor: 'greycarpet' }],
+          ['', 'Restrooms', [-70.7, 80.4, -65.5, 82.7], 'W81.5x E81.5x', STAFF],
+        ],
+      },
+      '-1': {
+        rooms: [
+          ['', 'Collection management', [-68, 36.4, -57, 57.8], 'W44.3x', STAFF],
+          ['D', 'Longbrake study room D', [-74.5, 45.5, -68, 48.8], 'W47.2g', { glass: 'W', wall: YELLOW }],
+          ['C', 'Longbrake study room C', [-74.5, 48.8, -68, 52.1], 'W50.5g', { glass: 'W', wall: YELLOW }],
+          ['B', 'Longbrake study room B', [-74.5, 52.1, -68, 55.4], 'W53.8g', { glass: 'W', wall: YELLOW }],
+          ['A', 'Longbrake study room A', [-74.5, 55.4, -68, 58.7], 'W57g', { glass: 'W', wall: YELLOW }],
+          ['', 'Off-campus storage', [-85, 36.4, -77, 40.2], 'E38.6x', STAFF],
+          ['', 'Bechtel Room', [-85, 40.2, -77, 47], 'E43.6/1.5g', { floor: 'greycarpet' }],
+          ['', 'Longbrake Commons', [-85, 47, -77, 58.6], 'E50/1.8g E56/1.8g', { glass: 'E', floor: 'greycarpet' }],
+          ['', 'Nesbitt Room', [-85, 58.6, -77, 63.4], 'E61.2/1.5g', { floor: 'greycarpet' }],
+          ['E', 'Longbrake study room E', [-85, 64.6, -81.9, 73.3], 'N-83.4g', { wall: YELLOW }],
+          ['', 'Studio A', [-64, 60.3, -57, 65.6], 'W63g', { glass: 'W', floor: 'greycarpet' }],
+          ['', 'Digital Collections', [-64, 65.6, -57, 77], 'W71g', { glass: 'W', floor: 'greycarpet' }],
+          ['', 'McCoy Lab', [-64, 77, -57, 86.6], 'W79/1.5g', { floor: 'greycarpet' }],
+          ['', 'Staff lounge', [-64, 86.6, -57, 91], 'W88.6x', STAFF],
+          ['', 'Special Collections', [-85, 73.3, -71, 91], 'N-74/1.8g', { glass: 'N', wall: '#e6dcc4', floor: 'greencarpet' }],
+          ['', 'Restrooms', [-69.5, 75.5, -66.5, 81.7], 'E77x E80x', STAFF],
+        ],
+      },
+      '-2': {
+        rooms: [
+          ['', 'Staff area', [-85, 36.4, -74.6, 49], 'E47x', STAFF],
+          ['', 'Davis Room', [-85, 59.4, -75.5, 65], 'E62.2/1.5g', { glass: 'E' }],
+          ['', 'Staff area', [-85, 73.9, -74, 91], 'E81x', STAFF],
+          ['', 'Plant room', [-63, 57.8, -57, 60.3], 'W59x', STAFF],
+        ],
+      },
+    },
+  },
+  gaultlib: {
+    low: 1,
+    shafts: [
+      { num: '117', at: [-84.7, 1.8, -79.2, 4.4], enter: 'E', from: 0, to: 2 },
+      { num: '109', at: [-73.4, 28.3, -70.6, 33.5], enter: 'N', from: -1, to: 1 },
+      { lift: 1, at: [-78.5, 8.3, -75.7, 11.1], enter: 'E', from: -1, to: 2 },
+    ],
+    flights: [{ k: 2, at: [-71.8, 18, -70.2, 22.5], up: 'N' }],
+    gaps: [
+      [-71.6, 36.4, 6.4, 0],
+      [-77.4, 36.4, 2, 1],
+      [-77.5, 36.4, 1.8, 2],
+      [-64.5, 36.4, 1.8, 2],
+      [-75, 36.4, 2.2, -1],
+    ],
+    levels: {
+      0: {
+        see: 1,
+        rooms: [
+          ['104', 'Group study', [-65, 1.5, -57, 7], 'W5g', { wall: YELLOW }],
+          ['103', 'Group study', [-65, 7, -57, 11.2], 'W9g', { wall: YELLOW }],
+          ['', 'Restrooms', [-81.4, 8.3, -78.5, 11.1], 'S-80x', STAFF],
+          ['107', 'Group study', [-67.6, 31.7, -63, 36.4], 'W33g', { wall: YELLOW }],
+          ['108', 'Group study', [-67.6, 27, -63, 31.7], 'W30.4g', { wall: YELLOW }],
+          ['112', 'Library office', [-79, 27, -75.5, 31.7], 'E29.4x', STAFF],
+          ['113', 'Library office', [-79, 31.7, -75.5, 36.4], 'E34x', STAFF],
+        ],
+      },
+      1: {
+        voids: [[-73.4, 13, -68.2, 25, 'NESW', 'rail']],
+        decks: [
+          [[-59.7, 5.4, -57, 24.6], 0.32],
+          [[-85, 5.4, -82.3, 24.6], 0.32],
+        ],
+        rooms: [
+          ['', 'Restrooms', [-65, 1.5, -59.8, 4.6], 'W3.2x', STAFF],
+          ['', 'Restrooms', [-81.4, 8.3, -78.5, 11.1], 'S-80x', STAFF],
+        ],
+      },
+      2: {
+        ct: 2.5, // the link has a lower roof
+        rooms: [
+          ['', 'Restrooms', [-81.4, 8.3, -78.5, 11.1], 'S-80x', STAFF],
+          ['', 'Educational Resources Center', [-76.5, 27.8, -65.5, 36.4], 'N-71/1.8g', { glass: 'NEW', floor: 'greycarpet' }],
+        ],
+      },
+      3: {
+        foot: [[-75.5, 8.5, -66.5, 18]],
+        ct: 2.36,
+        rooms: [
+          ['', "The crow's nest", [-75.5, 8.5, -66.5, 18], 'S-71/1.6o', { floor: 'greencarpet' }],
+          ['', '', [-71.8, 18, -70.2, 22.5], '', { open: 'N', shaft: 1 }],
+        ],
+      },
+      '-1': {
+        rooms: [
+          ['', 'Academic advising', [-85, 1.5, -78.5, 11.1], 'S-83x', STAFF],
+          ['', 'Learning Center', [-67.5, 1.5, -57, 11.4], 'W8.4/1.5g', { glass: 'W', floor: 'greycarpet' }],
+          ['', 'Testing rooms', [-67.5, 11.4, -57, 16.6], 'W14x', STAFF],
+          ['', 'Registrar', [-67.5, 16.6, -57, 27], 'W24.8x', { staff: 1, wall: YELLOW }],
+          ['', 'Career planning', [-85, 18.2, -77, 27], 'E20.6/1.5g', { glass: 'E', floor: 'greycarpet' }],
+          ['', 'Restrooms', [-67.6, 27, -63, 36.4], 'W31x W34x', STAFF],
+          ['', 'Experiential learning', [-79, 27, -76.3, 36.4], 'E31x', STAFF],
+        ],
+      },
+    },
+  },
+  timken: {
+    low: 0,
+    shafts: [
+      { num: 'C', at: [-127.9, 73.2, -125.3, 78], enter: 'S', from: 0, to: 2 },
+      { lift: 1, at: [-135, 74.5, -132.3, 77.5], enter: 'S', from: 0, to: 2 },
+    ],
+    flights: [
+      { k: 1, at: [-148, 89, -143.6, 90.3], up: 'W' },
+      { k: 1, at: [-116.3, 89, -111.9, 90.3], up: 'E' },
+    ],
+    levels: {
+      0: {
+        rooms: [
+          ['', 'Restrooms', [-125.3, 73.2, -121, 78], 'S-124.3x S-122x', STAFF],
+          ['118', 'Computer lab', [-150.5, 79.5, -140.3, 92], 'E85.2/1.5g', { floor: 'greycarpet', type: 'C' }],
+          ['116', 'Library offices', [-140.3, 86.7, -131.5, 92], 'E88.2x', STAFF],
+          ['114', 'Library office', [-128.4, 86.6, -120.5, 92], 'W88.2x', STAFF],
+          ['110', 'Group study', [-120.5, 79.5, -115.4, 86.6], 'W84.6g', { wall: YELLOW, floor: 'greycarpet' }],
+          ['', 'Plant room', [-120.5, 86.6, -109.4, 92], '', STAFF],
+          ['', 'Plant room', [-115.4, 79.5, -109.4, 86.6], '', STAFF],
+        ],
+      },
+      1: {
+        see: 1,
+        rooms: [
+          ['204', 'Group study', [-116, 72.4, -111, 77], 'W75.5g', { wall: YELLOW, floor: 'greycarpet' }],
+          ['', 'Reading Room', [-150.5, 79.5, -109.4, 92], 'N-143.6/3.4o N-131.4/4o N-117/3.4o', { wall: '#a9c4b9', type: 'L', floor: 'carpet', floorK: '2.1,1.85,1.5' }],
+        ],
+      },
+      2: {
+        ct: 3.08,
+        see: -1,
+        voids: [
+          [-142.6, 79.5, -117.4, 92, '', ''],
+          [-148, 88.6, -142.6, 92, '', ''],
+          [-117.4, 88.6, -111.9, 92, '', ''],
+        ],
+        rooms: [
+          ['303', 'Group study', [-116, 72.4, -111, 77], 'W75.5g', { wall: YELLOW, floor: 'greycarpet' }],
+          ['', 'Reading room lofts', [-150.5, 79.5, -109.4, 92], '', { wall: '#a9c4b9', type: 'Z', floor: 'carpet', floorK: '2.1,1.85,1.5', panes: [[-141, -136], [-133.6, -129.4], [-123, -118.6]] }],
+        ],
+      },
+    },
+  },
+};
+export const DIR = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
+const within = (q, x, z, m = 0) => x > q[0] - m && x < q[2] + m && z > q[1] - m && z < q[3] + m;
+export { within };
+
+// 'E47.5/1.8g' -> side, position, width, flags
+export const doorsOf = (s) =>
+  s
+    .split(' ')
+    .filter(Boolean)
+    .map((q) => {
+      const [, side, u, w, f] = /^([NESW])(-?[\d.]+)(?:\/([\d.]+))?([xgo]*)$/.exec(q);
+      return { side, u: +u, w: +(w || 0.95), closed: f.includes('x'), glass: f.includes('g'), bare: f.includes('o') };
+    });
+// A door in the middle of one side of a rectangle: where it is, and which way it leads in
+const entry = (q, side, u) => {
+  const [dx, dz] = DIR[side],
+    m = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2],
+    c = [dx ? (dx > 0 ? q[2] : q[0]) : m[0], dz ? (dz > 0 ? q[3] : q[1]) : m[1]],
+    dv = [-dx, -dz];
+  return { c, dv, du: [dv[1], -dv[0]], W: dx ? q[3] - q[1] : q[2] - q[0], D: dx ? q[2] - q[0] : q[3] - q[1], dx: 0, at: u };
+};
+
+export function addPlan(b) {
+  const P = (b.plan = PLANS[b.key]);
+  b.low = P.low;
+  b.sink = P.low * b.h;
+  for (const s of P.shafts)
+    for (let k = s.from; k <= s.to; k++) {
+      const R = {
+        num: s.num || 'lift',
+        type: s.lift ? 'V' : 'S',
+        floor: k,
+        y: b.f0 + k * b.h,
+        base: k === s.from,
+        last: k === s.to,
+        side: 1,
+        plan: 1,
+        at: s.at,
+        enter: s.enter,
+        ...entry(s.at, s.enter),
+      };
+      b.rooms.push(R);
+      if (!s.lift) b.stairs.push(R);
+    }
+  for (const k in P.levels)
+    for (const [num, name, q, doors, o = {}] of P.levels[k].rooms) {
+      const d = doorsOf(doors);
+      if (!name) continue;
+      b.rooms.push({
+        num,
+        name,
+        type: o.staff ? 'Z' : o.type === 'C' || o.type === 'L' || o.type === 'Z' ? o.type : 'Q',
+        staff: o.staff,
+        floor: +k,
+        y: b.f0 + k * b.h,
+        side: 1,
+        plan: 1,
+        at: q,
+        ...entry(q, d[0]?.side || 'S'),
+      });
+    }
+  for (const [x, z, w, k] of P.gaps || []) b.doorAt.push({ p: [x, z], w, floor: k, gap: 1 });
+}
+// Windows of two buildings that touch look at each other; take those out.
+export function trimPlan(b) {
+  if (!b.plan?.gaps) return;
+  for (const s of b.segs)
+    if (Math.abs(s.a[1] - 36.4) < 0.2 && Math.abs(s.b[1] - 36.4) < 0.2)
+      s.open = s.open.filter((o) => {
+        const x = s.a[0] + s.d[0] * o.u;
+        return o.type !== 'win' || x < -80 || x > -62;
+      });
+}
+// How high the floor is at a point, floor by floor. See floorsAt in layout.js.
+export function planFloors(b, x, z, out) {
+  const P = b.plan,
+    H = b.h;
+  for (let k = -b.low; k < b.n; k++) {
+    const L = P.levels[k],
+      y = b.f0 + k * H;
+    if (L?.foot && !L.foot.some((q) => within(q, x, z, 0.1))) {
+      // under the roof: nothing to stand on, but the camera must stay below it
+      if (!L.rooms.some((r) => r[4]?.shaft && within(r[2], x, z))) out.push(y);
+      continue;
+    }
+    if (P.shafts.some((s) => !s.lift && k >= s.from && k <= s.to && within(s.at, x, z))) continue;
+    if (L?.voids?.some((q) => within(q, x, z))) continue;
+    if (P.flights?.some((f) => f.k === k - 1 && within(f.at, x, z))) continue;
+    out.push(y + (L?.decks?.find((d) => within(d[0], x, z))?.[1] || 0));
+  }
+  for (const f of P.flights || [])
+    if (within(f.at, x, z)) out.push(b.f0 + (f.k + climb(f, x, z)) * H);
+}
+export const climb = (f, x, z) => {
+  const [a, c, e, g] = f.at,
+    t = { N: (g - z) / (g - c), S: (z - c) / (g - c), E: (x - a) / (e - a), W: (e - x) / (e - a) }[f.up];
+  return Math.max(0, Math.min(1, t));
+};
+
+// Collision lines for an outside wall with doors and passages on several floors
+export function planWalls(s, solid, gate) {
+  const way = s.open.filter((o) => o.type !== 'win' && !o.closed),
+    P = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u],
+    cuts = [...new Set([0, s.L, ...way.flatMap((o) => [o.u - o.w / 2, o.u + o.w / 2])])].sort((p, q) => p - q);
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const [a, c] = [cuts[i], cuts[i + 1]],
+      here = way.filter((o) => Math.abs(o.u - (a + c) / 2) < o.w / 2).sort((p, q) => p.y0 - q.y0);
+    if (!here.length) solid(...P(a), ...P(c), -1e3, 1e3, s.n);
+    let y = -1e3;
+    for (const o of here) {
+      solid(...P(a), ...P(c), y, o.y0 - 0.05);
+      y = o.y1 - 0.3;
+      if (o.type === 'door') gate(...P(a), ...P(c));
+    }
+    if (here.length) solid(...P(a), ...P(c), y, 1e3);
+  }
+}
