@@ -331,13 +331,13 @@ export function lawnMask(cover, ground, blocked) {
 export function horizon(ground) {
   const R = T.rng(31),
     out = [];
-  for (let i = 0; out.length < 1300 && i < 9000; i++) {
+  for (let i = 0; out.length < 3600 && i < 30000; i++) {
     const a = R() * 6.283,
-      d = 470 + R() ** 1.6 * 800,
+      d = 470 + R() ** 1.5 * 750,
       x = Math.cos(a) * d * 0.92,
       z = Math.sin(a) * d * 1.12;
     if (x > ground.x0 - 6 && x < ground.x0 + ground.w + 6 && z > ground.z0 - 6 && z < ground.z0 + ground.d + 6) continue;
-    if (Math.sin(x * 0.013 + 1) + Math.sin(z * 0.017) + Math.sin((x + z) * 0.03) * 0.6 < -0.5) continue;
+    if (Math.sin(x * 0.013 + 1) + Math.sin(z * 0.017) + Math.sin((x + z) * 0.03) * 0.6 < 0.15) continue;
     const h = 11 + R() * 13;
     out.push([x, z, h, h * (0.26 + R() * 0.12), [0, 1, 2, 4, 5, 8][(R() * 6) | 0], R()]);
   }
@@ -442,7 +442,7 @@ export function siteMap(ground, footprints, trees, lamps, beds, isGrass) {
       for (const t of trees) {
         if (t.hue < 0.25 || !isGrass(t.x, t.z)) continue;
         x.beginPath();
-        x.arc(t.x, t.z, 0.55 + t.h * 0.03 + t.hue * 0.35, 0, 7);
+        x.arc(t.x, t.z, 0.4 + t.h * 0.02 + t.hue * 0.3, 0, 7);
         x.fill();
       }
     },
@@ -463,8 +463,8 @@ export function siteMap(ground, footprints, trees, lamps, beds, isGrass) {
 const LAWN = `
 uniform sampler2D tNoise; uniform float uSnow,uFall;
 vec3 lawn(vec4 a,vec4 b,float shade){
-  vec3 c=mix(vec3(.066,.098,.024),vec3(.108,.148,.036),smoothstep(.2,.7,a.r*.55+b.g*.45));
-  c=mix(c,vec3(.17,.195,.058),smoothstep(.45,.85,b.r*.5+a.g*.5)*.65);
+  vec3 c=mix(vec3(.082,.118,.028),vec3(.135,.178,.044),smoothstep(.2,.7,a.r*.55+b.g*.45));
+  c=mix(c,vec3(.21,.235,.072),smoothstep(.45,.85,b.r*.5+a.g*.5)*.65);
   c=mix(c,vec3(.19,.17,.075),smoothstep(.62,.9,b.b*.45+a.r*.55)*.4);
   c=mix(c,vec3(.075,.078,.032),smoothstep(.35,.95,shade)*.55*smoothstep(.3,.7,b.a*.4+b.g*.6));
   c=mix(c,c*vec3(1.35,1.05,.85),uFall*.55);
@@ -498,47 +498,53 @@ export function groundMaterial(mask, ground, U) {
       .replace(
         '#include <map_fragment>',
         `
-vec2 p=vW.xz, uv=wUv(p); vec4 na=texture2D(tNoise,p/83.), nb=texture2D(tNoise,p.yx/13.7+.31), nc=texture2D(tNoise,p/2.6+.6), site=texture2D(wSite,uv);
-vec3 k=texture2D(tMask,uv).rgb*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995);
-float e=max(fwidth(p.x)+fwidth(p.y),.02)*2., lo=.5-min(.45,e)+(nc.b-.5)*.12, hi=lo+2.*min(.45,e);
+vec2 p=vW.xz, uv=wUv(p), px=dFdx(p), py=dFdy(p); vec4 na=texture2D(tNoise,p/83.), nb=texture2D(tNoise,p.yx/13.7+.31), nc=texture2D(tNoise,p/2.6+.6), site=texture2D(wSite,uv);
+vec3 k=texture2D(tMask,uv).rgb*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995); float edge=max(max(k.r,k.g),k.b);
+float e=max(length(px)+length(py),.02), lo=.5-min(.45,e)+(nc.b-.5)*.03, hi=lo+2.*min(.45,e);
 float cl=smoothstep(.7,.9,min(k.r,k.g)), co=smoothstep(lo,hi,k.r)*(1.-cl), br=smoothstep(lo,hi,k.g)*(1.-cl), as=smoothstep(lo,hi,k.b);
-float hard=max(max(as,co),max(br,cl)), rim=smoothstep(.06,.45,max(max(k.r,k.g),k.b))*(1.-hard);
-float view=normalize(cameraPosition-vW).y, far=smoothstep(8.,70.,distance(vW,cameraPosition));
-// lawn
-float g1=texture2D(tGrass,p/1.7).r, g2=texture2D(tGrass,p.yx/5.3+.37).r, blade=mix(g1,g2,.42)/.44;
-vec3 c=lawn(na,nb,site.b)*mix(.2+.84*blade,1.04,far*.4);
-c*=1.+.05*sin(dot(p,vec2(.93,.37))*2.4)*far*(1.-site.b);
-c=mix(c,c*vec3(1.4,1.32,1.2),pow(1.-view,4.)*.55*(1.-uSnow));
-c=mix(c,vec3(.055,.045,.03)*(.6+.6*blade),rim*.55);
-// planting beds
-float bed=smoothstep(.42,.6,site.a+(nc.b-.5)*.35)*(1.-hard); vec3 mul=mix(vec3(.030,.019,.012),vec3(.085,.055,.036),texture2D(tGrass,p/.9).r*1.35)*mix(.8,1.15,nc.r);
-c=mix(c,mul,bed);
-// fallen leaves
-float drop=uFall*smoothstep(.18,.75,site.b*.75+nb.r*.42+nc.g*.12)*(1.-.55*hard);
-vec4 lf=texture2D(tLitter,p/2.4),lg=texture2D(tLitter,p.yx/2.9+.4); 
-// paving
-vec3 stain=vec3(mix(.72,1.06,nb.r*.6+nc.r*.4));
-c=mix(c,texture2D(tAsp,p/3.).rgb*vec3(.62,.62,.64)*mix(.75,1.15,na.g*.5+nb.g*.5),as);
-c=mix(c,texture2D(tCon,p/1.8).rgb*stain*vec3(.93,.94,.95),co);
-c=mix(c,texture2D(tBrick,p/2.).rgb*stain*mix(vec3(1.),vec3(.93,.95,.9),nb.b),br);
-c=mix(c,vec3(.34,.17,.09)*mix(.85,1.1,nb.r),cl);
-c*=1.-.28*hard*(1.-smoothstep(.55,1.,max(max(k.r,k.g),k.b)));
-c=mix(c,lf.rgb*.8,lf.a*drop); c=mix(c,lg.rgb*.75,lg.a*drop*smoothstep(.4,.8,drop));
-// snow
-float sn=0.,sg=0.; if(uSnow>0.){
-  sg=nc.r*.5+nb.b*.5;
+float hard=max(max(as,co),max(br,cl)), far=smoothstep(8.,70.,distance(vW,cameraPosition)), blade=1.;
+// Each part is only worked out where it shows; tx() keeps texture detail right inside the branches.
+#define tx(t,q,s) textureGrad(t,(q)/(s),px/(s),py/(s))
+vec3 c=vec3(0.);
+if(hard<1.){
+  float rim=smoothstep(.06,.45,edge), view=normalize(cameraPosition-vW).y;
+  blade=far<1.?mix(tx(tGrass,p,1.8).r,texture2D(tGrass,p.yx/7.1+.37).r,.35)/.45:1.;
+  c=lawn(na,nb,site.b)*mix(.1+.94*blade,1.04,far*.4);
+  c*=1.+.05*sin(dot(p,vec2(.93,.37))*2.4)*far*(1.-site.b);
+  c=mix(c,c*vec3(1.4,1.32,1.2),pow(1.-view,4.)*.55*(1.-uSnow));
+  c=mix(c,vec3(.055,.045,.03)*(.6+.6*blade),rim*.55);
+  float bed=smoothstep(.42,.6,site.a+(nc.b-.5)*.35);
+  if(bed>0.) c=mix(c,mix(vec3(.042,.027,.018),vec3(.135,.088,.058),tx(tGrass,p,.9).r*1.35)*mix(.8,1.15,nc.r),bed);
+}
+if(hard>0.){
+  vec3 h=vec3(0.), stain=vec3(mix(.72,1.06,nb.r*.6+nc.r*.4));
+  if(as>0.) h=tx(tAsp,p,3.).rgb*vec3(.62,.62,.64)*mix(.75,1.15,na.g*.5+nb.g*.5);
+  if(co>0.) h=mix(h,tx(tCon,p,1.8).rgb*stain*vec3(.93,.94,.95),co/max(co,max(as,co)));
+  if(br>0.) h=mix(h,tx(tBrick,p,2.).rgb*stain*mix(vec3(1.),vec3(.93,.95,.9),nb.b),br/max(br,max(as,co)));
+  if(cl>0.) h=mix(h,vec3(.34,.17,.09)*mix(.85,1.1,nb.r),cl);
+  h*=1.-.28*(1.-smoothstep(.55,1.,edge));
+  c=mix(c,h,hard);
+}
+if(uFall>0.){
+  float drop=smoothstep(.18,.75,site.b*.75+nb.r*.42+nc.g*.12)*(1.-.55*hard)*(.2+.8*smoothstep(0.,.25,site.b));
+  vec4 lf=texture2D(tLitter,p/2.4),lg=texture2D(tLitter,p.yx/2.9+.4);
+  vec2 pick=vec2(texture2D(tNoise,floor(p*5.)/53.).a,texture2D(tNoise,floor(p*5.+.5)/47.).a)*.55+.12; // whole leaves come and go
+  float soft=.04+far*.3;
+  c=mix(c,lf.rgb*.72,lf.a*smoothstep(pick.x,pick.x+soft,drop)); c=mix(c,lg.rgb*.68,lg.a*smoothstep(pick.y+.2,pick.y+.2+soft,drop));
+}
+float sn=0.; if(uSnow>0.){
   float thin=smoothstep(.55,.95,site.b*.8+nb.r*.45), lawnS=1.-.75*thin*smoothstep(.45,.75,nc.b*.6+blade*.25)-.5*smoothstep(.6,.85,nc.a*.5+nb.b*.5)*smoothstep(1.05,1.5,blade);
-  float path=smoothstep(.5,.72,nb.r*.5+nb.b*.3+na.g*.25)*.85; path=max(path,.8*(1.-smoothstep(.5,.95,max(max(k.r,k.g),k.b))));
+  float path=smoothstep(.5,.72,nb.r*.5+nb.b*.3+na.g*.25)*.85; path=max(path,.8*(1.-smoothstep(.5,.95,edge)));
   sn=mix(clamp(lawnS,0.,1.),path,hard);
-  vec3 dull=mix(c,vec3(.16,.13,.065)*(.5+.6*blade),.75*(1.-hard)*(1.-bed)); c=mix(dull,c*mix(1.,.55,hard),hard);
-  c=mix(c,vec3(.74,.785,.86)*mix(.9,1.04,sg),sn);
+  c=mix(mix(c,vec3(.16,.13,.065)*(.5+.6*blade),.7),c*mix(1.,.55,hard),hard);
+  c=mix(c,vec3(.74,.785,.86)*mix(.9,1.04,nc.r*.5+nb.b*.5),sn);
 }
 diffuseColor.rgb=c;`,
       )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-if(uSnow>0.){vec2 q=p/2.6+.6;float o=.012;vec2 gr=vec2(texture2D(tNoise,q+vec2(o,0.)).r-nc.r,texture2D(tNoise,q+vec2(0.,o)).r-nc.r)*4.*sn*(1.-far);normal=normalize(normal-(viewMatrix*vec4(gr.x,0.,gr.y,0.)).xyz);}`,
+if(uSnow>0.&&far<1.){vec2 q=p/2.6+.6;float o=.012;vec2 gr=vec2(texture2D(tNoise,q+vec2(o,0.)).r-nc.r,texture2D(tNoise,q+vec2(0.,o)).r-nc.r)*4.*sn*(1.-far);normal=normalize(normal-(viewMatrix*vec4(gr.x,0.,gr.y,0.)).xyz);}`,
       );
   };
   return m;
@@ -546,17 +552,17 @@ if(uSnow>0.){vec2 q=p/2.6+.6;float o=.012;vec2 gr=vec2(texture2D(tNoise,q+vec2(o
 
 // Grass blades around the camera. A fixed set of tufts wraps around as you walk, entirely in the vertex shader.
 export function grass(U, ground, mask, coarse) {
-  const size = 26,
-    n = coarse ? 9000 : 36000,
+  const size = coarse ? 13 : 19,
+    n = coarse ? 9000 : 52000,
     R = T.rng(8),
     P = [],
     K = [],
     seed = new Float32Array(n * 4).map(() => R());
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const a = R() * 6.283,
-      o = i ? 0.02 + R() * 0.05 : 0,
+      o = 0.01 + R() * 0.07,
       b = R() * 6.283,
-      w = 0.0055,
+      w = 0.0042,
       x = Math.cos(b) * o,
       z = Math.sin(b) * o,
       l = 0.6 + R() * 0.55,
@@ -595,11 +601,11 @@ float land(vec2 p){vec2 q=(p-wBox.xy)/${ground.s.toFixed(1)};ivec2 i=ivec2(floor
 vec2 u=wUv(c); vec4 st=texture2D(wSite,u);
 float ed=1.-smoothstep(S*.34,S*.5,length(c-uCentre)), ok=texture2D(tCover,u).r*step(st.a,.35)*ed;
 vec4 na=texture2D(tNoise,c/83.),nb=texture2D(tNoise,c.yx/13.7+.31);
-float a=seed.z*6.283,cs=cos(a),sn=sin(a),tall=(.035+.05*seed.w+.03*nb.b)*(1.-.35*st.b)*smoothstep(.3,.8,ok);
+float a=seed.z*6.283,cs=cos(a),sn=sin(a),tall=(.04+.055*seed.w+.03*nb.b)*(1.-.35*st.b)*smoothstep(.3,.8,ok);
 vec3 transformed=vec3(c.x+(position.x*cs-position.z*sn)*(1.+tip),land(c)+wLamp.w-.008+position.y*tall,c.y+(position.x*sn+position.z*cs)*(1.+tip));
 transformed.xz+=tip*tall*.35*vec2(sin(uT*1.7+c.x*.8+c.y*.5),cos(uT*1.3+c.y*.9));
 if(tall<.012) transformed=vec3(0.,-1e4,0.);
-vCol=lawn(na,nb,st.b)*mix(.55,1.6,tip)*(.8+.45*seed.w);`,
+vCol=lawn(na,nb,st.b)*mix(.55,1.75,tip)*(.75+.6*seed.w);`,
       );
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCol;')

@@ -316,6 +316,8 @@ async function boot(saved) {
   G.wBox.value.set(ground.x0, ground.z0, 1 / ground.w, 1 / ground.d);
   G.wSite.value = W.siteMap(ground, footprints, trees.data, props.lamps, beds, isGrass);
 
+  Object.entries({ campus, land, trees: trees.group, props: props.G, blades }).forEach(([k, o]) => (o.name = k));
+
   // --- Light: see render.js and sky.js ---
   const sunny = sunlight(renderer, scene, [ground.x0, ground.z0, ground.w, ground.d], coarse, trees.casters),
     sky = skyLight(renderer, scene, U, sunny.sun, coarse);
@@ -343,6 +345,9 @@ async function boot(saved) {
     for (let i = 0; i < p.length; i++) p[i] = Math.random() * 40;
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff', size: 0.055, transparent: true, opacity: 0.85, depthWrite: false }));
+    m.material.onBeforeCompile = (q) => {
+      q.fragmentShader = q.fragmentShader.replace('#include <map_particle_fragment>', 'float d=length(gl_PointCoord-.5); if(d>.5) discard; diffuseColor.a*=1.-d*1.5;');
+    };
     m.frustumCulled = false;
     m.visible = false;
     scene.add(m);
@@ -1165,6 +1170,7 @@ async function boot(saved) {
     me,
     place,
     list,
+    treesData: trees.data,
     byKey,
     cam,
     scene,

@@ -98,7 +98,7 @@ float cover(vec2 p){return n3(vec3(p*.55,3.))*.55+n3(vec3(p*1.25,7.))*.3+n3(vec3
 float dens(vec3 p,float lo,float hi){float h=(p.y-lo)/(hi-lo); if(h<0.||h>1.) return 0.;
   float c=cover(p.xz*1.7)-(.66-uCloud*.3); if(c<-.02) return 0.;
   float shape=smoothstep(0.,.12,h)*(1.-smoothstep(.25,1.,h-c*2.2));
-  float d=c*3.2*shape; vec3 q=p*vec3(6.,8.,6.); d-=(n3(q)*.5+n3(q*2.1+4.)*.27+n3(q*4.3+9.)*.15+n3(q*8.7)*.08)*.62*(.35+h); return clamp(d*2.6,0.,1.);}
+  float d=c*3.4*shape; vec3 q=p*vec3(9.,11.,9.); d-=(n3(q)*.5+n3(q*2.1+4.)*.27+n3(q*4.3+9.)*.15+n3(q*8.7)*.08)*.8*(.45+h); return clamp(d*2.6,0.,1.);}
 void main(){ float az=v.x*6.28318, el=v.y*v.y*1.5708; vec3 d=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));
   float y=d.y, s=max(dot(d,uSun),0.);
   vec3 c=mix(uHor,uTop,1.-pow(1.-y,2.6)); c=mix(c,uTop*.72,smoothstep(.45,1.,y));

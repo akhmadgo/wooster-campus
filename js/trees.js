@@ -28,7 +28,7 @@ const noise3 = (seed) => {
 
 // Branches grow toward scattered points inside the crown shape (space colonisation).
 function skeleton(o, R) {
-  const { h, r, base, shape, points, step, gap = 0.4, stems = 1, up = 0.12 } = o,
+  const { h, r, base, shape, points, step, gap = 0.4, stems = 1, up = 0.18 } = o,
     y0 = h * base,
     n3 = noise3(o.seed),
     A = [],
@@ -119,8 +119,8 @@ function skeleton(o, R) {
     b.s = b.k.length ? b.k.reduce((s, c) => s + N[c].s, 0) : 1;
     b.far = b.k.length ? 1 + Math.max(...b.k.map((c) => N[c].far)) : 0;
   }
-  const k = (o.trunk * h) / N[0].s ** 0.44;
-  for (const b of N) b.r = Math.max(0.006 * (h / 20) ** 0.5, k * b.s ** 0.44);
+  const k = (o.trunk * h) / N[0].s ** 0.48;
+  for (const b of N) b.r = Math.max(0.006 * (h / 20) ** 0.5, k * b.s ** 0.48 * (b.far > 2 ? 1 : 0.35 + b.far * 0.22));
   return N;
 }
 
@@ -225,7 +225,7 @@ function foliage(N, o, R, keep) {
   const M = new Mesher(),
     cy = o.h * (o.base + (1 - o.base) * 0.42);
   for (const b of N) {
-    if (b.far > (o.depth ?? 2) || b.y < o.h * o.base * 0.75) continue;
+    if (b.far > (o.depth ?? 3) || b.y < o.h * o.base * 0.75) continue;
     const q = N[b.p] || b,
       times = o.per ?? 2;
     for (let t = 0; t < times; t++) {
@@ -249,7 +249,7 @@ function foliage(N, o, R, keep) {
           .addScaledVector(pn, 0.45)
           .normalize(),
         ao = (0.42 + 0.58 * Math.min(1, Math.max(0, (depth - 0.25) / 0.65))) * (0.78 + 0.22 * Math.min(1, (b.y / o.h - o.base) * 2.2)),
-        size = o.leaf * (0.8 + rnd[6] * 0.45) * (keep < 1 ? 1 / Math.sqrt(keep) ** 0.86 : 1);
+        size = o.leaf * (0.8 + rnd[6] * 0.45) * (keep < 1 ? 1 / Math.sqrt(keep) ** 0.8 : 1);
       M.card(V(b.x, b.y, b.z), d, pn, size, 1, o.cells[(R() * o.cells.length) | 0], nor, ao, rnd[1]);
     }
   }
@@ -312,13 +312,13 @@ function shrub(o, R, lod) {
 const egg = (top) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.94 + 0.05), top)), 0.62);
 const KINDS = [
   // Tall shade trees: a bare trunk, then a high open crown.
-  { h: 25, r: 8.2, base: 0.3, shape: egg(0.78), points: 1150, step: 0.62, gap: 0.45, trunk: 0.0165, leaf: 1.45, cells: [0, 1], seed: 3, leader: 0.35 },
-  { h: 24, r: 6.6, base: 0.34, shape: egg(0.7), points: 1000, step: 0.6, gap: 0.45, trunk: 0.0155, leaf: 1.4, cells: [0, 1], seed: 11, leader: 0.5 },
-  { h: 22, r: 7.6, base: 0.28, shape: egg(0.8), points: 1050, step: 0.6, gap: 0.46, trunk: 0.017, leaf: 1.4, cells: [1, 0], seed: 29, leader: 0.3 },
-  { h: 24, r: 4.4, base: 0.26, shape: egg(0.72), points: 820, step: 0.6, gap: 0.42, trunk: 0.013, leaf: 1.3, cells: [0, 1], seed: 37, leader: 0.7 },
+  { h: 25, r: 8.2, base: 0.3, shape: egg(0.78), points: 1900, step: 0.54, gap: 0.4, trunk: 0.0165, leaf: 1.3, cells: [0, 1], seed: 3, leader: 0.35 },
+  { h: 24, r: 6.6, base: 0.34, shape: egg(0.7), points: 1650, step: 0.52, gap: 0.4, trunk: 0.0155, leaf: 1.25, cells: [0, 1], seed: 11, leader: 0.5 },
+  { h: 22, r: 7.6, base: 0.28, shape: egg(0.8), points: 1750, step: 0.53, gap: 0.41, trunk: 0.017, leaf: 1.25, cells: [1, 0], seed: 29, leader: 0.3 },
+  { h: 24, r: 4.4, base: 0.26, shape: egg(0.72), points: 1300, step: 0.5, gap: 0.42, trunk: 0.013, leaf: 1.2, cells: [0, 1], seed: 37, leader: 0.7 },
   // Mid-size maples and pears
-  { h: 13, r: 5.2, base: 0.2, shape: egg(0.72), points: 900, step: 0.4, gap: 0.38, trunk: 0.0145, leaf: 1.0, cells: [1, 2], seed: 41, leader: 0.4 },
-  { h: 13, r: 3.6, base: 0.18, shape: egg(0.62), points: 800, step: 0.38, gap: 0.36, trunk: 0.013, leaf: 0.92, cells: [2, 1], seed: 53, leader: 0.6 },
+  { h: 13, r: 5.2, base: 0.2, shape: egg(0.72), points: 1300, step: 0.36, gap: 0.38, trunk: 0.0145, leaf: 1.0, cells: [1, 2], seed: 41, leader: 0.4 },
+  { h: 13, r: 3.6, base: 0.18, shape: egg(0.62), points: 1150, step: 0.34, gap: 0.36, trunk: 0.013, leaf: 0.92, cells: [2, 1], seed: 53, leader: 0.6 },
   // Small ornamentals, several stems
   { h: 6, r: 2.9, base: 0.16, shape: egg(0.75), points: 560, step: 0.22, gap: 0.36, trunk: 0.014, leaf: 0.66, cells: [2], seed: 61, stems: 3, up: 0.05 },
   { h: 6, r: 2, base: 0.2, shape: egg(0.7), points: 480, step: 0.21, gap: 0.34, trunk: 0.013, leaf: 0.6, cells: [2], seed: 67, leader: 0.5 },
@@ -344,12 +344,15 @@ void leafLight(vec3 w,vec3 n,float ao,float sh,out vec3 refl,out vec3 thru){
   vec3 amb=mix(uGndC,uSkyC,n.y*.5+.5)*ao;
   vec4 s=texture2D(wSite,wUv(w.xz)); float h=w.y-wGround(w.xz);
   vec3 lamp=wLamp.rgb*s.r*s.r*exp(-abs(h-3.)*.3);
-  refl=(uSunC*sh*clamp(c*.75+.25,0.,1.)*mix(ao,1.,.35)+amb+lamp*.7)*.3183;
+  refl=(uSunC*sh*clamp(c*.8+.2,0.,1.)*mix(ao,1.,.3)+amb+lamp*.7)*.3183;
   float f=max(dot(normalize(w-cameraPosition),uSun),0.);
-  thru=(uSunC*sh*mix(ao,1.,.35)*(clamp(-c*.6+.4,0.,1.)*.55+f*f*f*1.1)+amb*.25)*.3183;
+  thru=(uSunC*sh*mix(ao,1.,.35)*(clamp(-c*.6+.4,0.,1.)*.42+f*f*f*1.)+amb*.15)*.3183;
 }`;
-const FADE = `
-float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
+// Detail levels overlap: the next one is fully in before the last one leaves. Coverage goes to the MSAA samples.
+const FADEV = `
+float fade(float d,vec4 r){vec2 m=(r.yw-r.xz)*.5;return smoothstep(r.x,r.x+m.x,d)*(1.-smoothstep(r.z+m.y,r.w,d));}`,
+  FADE = `
+float cover(float a,float f){return clamp((a-.36)/max(fwidth(a)*.45,.03)+.5,0.,1.)*f;}`;
 
 export function trees(list, extra, ground, U, renderer, coarse) {
   const group = new THREE.Group(),
@@ -369,7 +372,7 @@ export function trees(list, extra, ground, U, renderer, coarse) {
   const defs = { wTexelF: (1 / (coarse ? 2048 : 4096)).toFixed(8) };
   const leafVert = `
 attribute vec3 leaf; uniform float uT,uBare,uSnow; uniform vec4 uRange; varying vec2 vUv; varying vec3 vRefl,vThru; varying float vFade,vSnow,vRnd; varying float vFogDepth;
-${SITE_GLSL}${WIND}${LEAF_LIGHT}
+${SITE_GLSL}${WIND}${LEAF_LIGHT}${FADEV}
 void main(){
   mat4 M=modelMatrix*instanceMatrix; vec4 w=M*vec4(position,1.); vec3 n=normalize(mat3(M)*(normal/vec3(dot(M[0],M[0]),dot(M[1],M[1]),dot(M[2],M[2]))));
   w.xyz+=wind(w.xyz,.035*leaf.z*(.5+position.y*.05));
@@ -377,11 +380,14 @@ void main(){
   #ifndef EVERGREEN
   if(uBare>.5) vUv.y-=.5, vUv.x=(vUv.x<.5?vUv.x+.5:vUv.x);
   #endif
-  float d=distance(M[3].xz,cameraPosition.xz); vFade=smoothstep(uRange.x,uRange.y,d)*(1.-smoothstep(uRange.z,uRange.w,d));
+  #ifndef EVERGREEN
+  if(uBare>.5&&fract(leaf.y*37.)<.6) w.y=-1e5;
+  #endif
+  float d=distance(M[3].xz,cameraPosition.xz); vFade=fade(d,uRange);
   leafLight(w.xyz,n,leaf.x,farShade(w.xyz,2.5,.7),vRefl,vThru);
   vSnow=uSnow*smoothstep(-.1,.8,n.y)*(.35+.65*leaf.x);
   #ifndef EVERGREEN
-  vSnow*=.55;
+  vSnow*=.2;
   #endif
   vec4 v=viewMatrix*w; vFogDepth=-v.z; gl_Position=projectionMatrix*v;
 }`;
@@ -390,24 +396,33 @@ uniform sampler2D tLeaf; uniform vec3 fogColor; uniform float fogDensity,uBare; 
 varying vec3 vColA,vColB;${FADE}
 void main(){
   vec4 t=texture2D(tLeaf,vUv); vec2 g=fwidth(vUv)*vec2(2048.,1024.); float lod=max(0.,.5*log2(max(dot(g,g)*.5,1e-6)));
-  float a=t.a*(1.+lod*.22); if(a<.4||ign(gl_FragCoord.xy)>vFade) discard;
-  vec3 q=t.rgb/max(t.a,.01); vec3 alb=mix(vColA,vColB,q.g)*(.35+.95*q.r);
+  
+  #ifdef EVERGREEN
+  float a=step(.4,t.a*(1.+lod*.3))*vFade; // dense plants: hard edges, or the wall behind shines through every overlap
+  #else
+  float a=cover(t.a*(1.+lod*.3),vFade);
+  #endif
+  if(a<.06) discard;
+  vec3 q=t.rgb/max(t.a,.01); vec3 alb=mix(vColA,vColB,q.g)*(.12+1.15*q.r); float tilt=.55+.9*fract(q.g*7.3+vRnd);
   #ifndef EVERGREEN
   if(uBare>.5){alb=uTwig*(.5+.7*q.r);}
   #endif
   alb=mix(alb,vec3(.8,.84,.9),vSnow*smoothstep(.25,.75,q.r+vRnd*.35-.1));
-  vec3 c=alb*vRefl; 
+  vec3 c=alb*vRefl*mix(tilt,1.,.25);
+  #ifdef EVERGREEN
+  c*=1.35;
+  #endif
   #ifndef EVERGREEN
-  if(uBare<.5) c+=alb*vec3(1.25,1.3,.55)*vThru;
+  if(uBare<.5) c+=alb*vec3(1.2,1.25,.4)*vThru;
   #else
   c+=alb*vThru*.25;
   #endif
   float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
-  gl_FragColor=vec4(mix(c,fogColor,f),1.);
+  gl_FragColor=vec4(mix(c,fogColor,f),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-  const twigC = { value: new THREE.Color('#6d625a') };
+  const twigC = { value: new THREE.Color('#5f564d') };
   const leafMat = (range, ever) =>
     new THREE.ShaderMaterial({
       uniforms: { ...uni, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRange: { value: new THREE.Vector4(...range) }, uTwig: twigC },
@@ -418,21 +433,23 @@ void main(){
       fragmentShader: leafFrag,
       side: THREE.DoubleSide,
       fog: true,
+      alphaToCoverage: true,
     });
   const barkMat = (range) => {
-    const m = new THREE.MeshLambertMaterial({ map: bark });
+    const m = new THREE.MeshLambertMaterial({ map: bark, alphaToCoverage: true });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uRange: { value: new THREE.Vector4(...range) }, uT: U.uT, uSnow: U.uSnow });
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uT; uniform vec4 uRange; varying float vFade,vUp;')
+        .replace('#include <common>', `#include <common>
+uniform float uT; uniform vec4 uRange; varying float vFade,vUp;${FADEV}`)
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-vUp=normal.y; float dd=distance(instanceMatrix[3].xz,cameraPosition.xz); vFade=smoothstep(uRange.x,uRange.y,dd)*(1.-smoothstep(uRange.z,uRange.w,dd));`,
+vUp=normal.y; float dd=distance(instanceMatrix[3].xz,cameraPosition.xz); vFade=fade(dd,uRange);`,
         );
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying float vFade,vUp; uniform float uSnow;${FADE}`)
-        .replace('#include <map_fragment>', `if(ign(gl_FragCoord.xy)>vFade) discard;\n#include <map_fragment>`)
+        .replace('#include <map_fragment>', `if(vFade<.05) discard;\n#include <map_fragment>\ndiffuseColor.a=vFade;`)
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*smoothstep(.35,.75,vUp));');
     };
     m.customProgramCacheKey = () => 'bark' + range;
@@ -463,8 +480,8 @@ vUp=normal.y; float dd=distance(instanceMatrix[3].xz,cameraPosition.xz); vFade=s
         s = o.h / 24;
       g = {
         leaf: foliage(N, o, T.rng(o.seed), 1),
-        leafM: foliage(N, o, T.rng(o.seed), 0.26),
-        wood: branches(N, 0.014 * s, 2),
+        leafM: foliage(N, o, T.rng(o.seed), 0.24),
+        wood: branches(N, 0.008 * s, 2),
         woodM: branches(N, 0.05 * s, 4),
       };
     }
@@ -514,7 +531,11 @@ vA=leaf.x;
 if(uBare>.5) vUv.y-=.5, vUv.x=(vUv.x<.5?vUv.x+.5:vUv.x);
 #endif
 #endif
-gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#if defined(LEAFY)&&!defined(EVERGREEN)
+if(uBare>.5&&fract(leaf.y*37.)<.6) gl_Position=vec4(9.,9.,9.,1.);
+#endif
+}`,
       fragmentShader: `
 uniform sampler2D tLeaf,tBark; uniform float uBare; varying vec2 vUv; varying vec3 vN; varying float vA;
 void main(){ vec3 a=vec3(.6,0.,1.);
@@ -597,26 +618,27 @@ gl_FragColor=vec4(normalize(vN)*.5+.5,vA);
       },
       defines: { ...defs, COLS: cols.toFixed(1), ROWS: rows.toFixed(1) },
       fog: true,
+      alphaToCoverage: true,
       vertexShader: `
-attribute vec4 aPos,aSize; attribute vec3 aCol,tint; uniform vec4 uRange; varying vec2 vUv; varying vec3 vW,vColA,vColB,vR,vF; varying float vFade,vFogDepth,vEver,vTop;
+attribute vec4 aPos,aSize; attribute vec3 aCol,tint; uniform vec4 uRange; varying vec2 vUv; varying vec3 vW,vColA,vColB,vR,vF; varying float vFade,vFogDepth,vEver,vTop;${FADEV}
 void main(){ vec2 to=normalize(cameraPosition.xz-aPos.xz); vR=vec3(to.y,0.,-to.x); vF=vec3(to.x,0.,to.y); float e=aSize.x*1.22;
   float fl=fract(aPos.w*13.7)<.5?-1.:1.; vR*=fl;
   vec3 w=aPos.xyz+vR*position.x*e+vec3(0.,position.y*aSize.y*1.06,0.); vW=w; vTop=position.y;
   vec2 q=vec2(position.x*.5+.5,position.y)*.985+.0075; vUv=(vec2(mod(aSize.z,COLS),floor(aSize.z/COLS+.001))+q)/vec2(COLS,ROWS);
-  vColA=aCol; vColB=tint; vEver=aSize.w; float d=distance(aPos.xz,cameraPosition.xz); vFade=smoothstep(uRange.x,uRange.y,d);
+  vColA=aCol; vColB=tint; vEver=aSize.w; float d=distance(aPos.xz,cameraPosition.xz); vFade=fade(d,uRange);
   vec4 v=viewMatrix*vec4(w,1.); vFogDepth=-v.z; gl_Position=projectionMatrix*v; }`,
       fragmentShader: `
 uniform sampler2D tA,tN; uniform vec3 fogColor,uTwig; uniform float fogDensity,uBare,uSnow; varying vec2 vUv; varying vec3 vW,vColA,vColB,vR,vF; varying float vFade,vFogDepth,vEver,vTop;
 ${SITE_GLSL}${LEAF_LIGHT}${FADE}
 void main(){ vec4 t=texture2D(tA,vUv); vec2 g=fwidth(vUv)*vec2(textureSize(tA,0)); float lod=max(0.,.5*log2(max(dot(g,g)*.5,1e-6)));
-  if(t.a*(1.+lod*.25)<.42||ign(gl_FragCoord.xy)>vFade) discard;
+  float cv=cover(t.a*(1.+lod*.3),vFade); if(cv<.06) discard;
   vec4 m=texture2D(tN,vUv); vec3 q=t.rgb/t.a, n=normalize(m.rgb/t.a*2.-1.); n=normalize(vR*n.x+vec3(0.,n.y,0.)+vF*n.z);
   float ao=m.a/t.a; vec3 refl,thru; leafLight(vW,n,ao,farShade(vW+vF*1.5,2.,1.2),refl,thru);
-  vec3 alb=mix(vColA,vColB,q.g)*(.35+.95*q.r); alb=mix(alb,uTwig*(.5+.7*q.r),q.b);
+  vec3 alb=mix(vColA,vColB,q.g)*(.12+1.15*q.r); alb=mix(alb,uTwig*(.5+.7*q.r),q.b);
   alb=mix(alb,vec3(.8,.84,.9),uSnow*smoothstep(.0,.8,n.y)*(vEver>.5?.6:.3));
-  vec3 c=alb*refl+alb*(1.-q.b)*(vEver>.5?vec3(.25):vec3(1.25,1.3,.55))*thru;
+  vec3 c=alb*refl*(vEver>.5?1.35:1.)+alb*(1.-q.b)*(vEver>.5?vec3(.25):vec3(1.2,1.25,.4))*thru;
   float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
-  gl_FragColor=vec4(mix(c,fogColor,f),1.);
+  gl_FragColor=vec4(mix(c,fogColor,f),cv);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
@@ -688,28 +710,29 @@ void main(){ vec4 t=texture2D(tA,vUv); vec2 g=fwidth(vUv)*vec2(textureSize(tA,0)
   }
   const FALL = [
     ['#b8782a', '#8f8f3a'],
-    ['#b5561f', '#d08a2c'],
+    ['#a04c1e', '#b9772a'],
     ['#d0a02c', '#a9a63c'],
-    ['#9c3a22', '#c0672a'],
+    ['#7f3220', '#a5572a'],
     ['#9a7434', '#7d5a2c'],
     ['#8b8a3a', '#b99a35'],
     ['#a86a2c', '#7f4a26'],
   ];
+  const hsl = (c, h, sat, l) => c.setHSL(h, sat, l, THREE.SRGBColorSpace);
   const tint = (season) => {
     for (const t of all) {
       const k = kinds[t.k];
       if (t.con || k.ever) {
-        K.setHSL(0.29 + t.hue * 0.07, 0.24, 0.1 * t.v + 0.035);
-        K2.setHSL(0.245 + t.hue * 0.07, 0.28, 0.16 * t.v + 0.045);
-        if (k.ever && !t.con) K2.setHSL(0.24, 0.42, 0.2);
+        hsl(K, 0.255 + t.hue * 0.07, 0.25, 0.19 * t.v + 0.03);
+        hsl(K2, 0.225 + t.hue * 0.05, 0.28, 0.285 * t.v + 0.03);
+        if (k.ever && !t.con) hsl(K2, 0.24, 0.42, 0.31);
       } else if (season === 'fall' && t.hue < 0.93) {
         const f = FALL[(t.hue * 7.5) | 0];
-        K.set(f[0]).multiplyScalar(t.v * 0.95);
-        K2.set(f[1]).multiplyScalar(t.v);
+        K.set(f[0]).multiplyScalar(t.v * 0.78);
+        K2.set(f[1]).multiplyScalar(t.v * 0.88);
       } else {
         // yellow-green through deep green, as in the campus photos
-        K.setHSL(0.24 + t.hue * 0.05, 0.42 - t.hue * 0.06, 0.135 * t.v + 0.03);
-        K2.setHSL(0.21 + t.hue * 0.045, 0.5, 0.19 * t.v + 0.045);
+        hsl(K, 0.2 + t.hue * 0.05, 0.37, 0.235 * t.v + 0.03);
+        hsl(K2, 0.18 + t.hue * 0.045, 0.42, 0.34 * t.v + 0.03);
         if (k.bush && t.hue > 0.86) K.set('#4a1f2a'), K2.set('#64303c');
         else if (k.bush && t.hue > 0.72) K.set('#626c22'), K2.set('#8a8d30');
       }

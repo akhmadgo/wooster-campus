@@ -15,7 +15,7 @@ const cv = (w, h, f) => {
 const tex = (c, o = {}) => {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = o.data ? 2 : 6;
   if (!o.data) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
@@ -171,22 +171,22 @@ export const tileFloor = () =>
 export const grass = () =>
   tex(
     cv(1024, 1024, (x, w, h, r) => {
-      x.fillStyle = g(112);
+      x.fillStyle = g(38);
       x.fillRect(0, 0, w, h);
       x.lineCap = 'round';
-      for (let i = 0; i < 52000; i++) {
+      for (let i = 0; i < 30000; i++) {
         const a = r() * w,
           b = r() * h,
-          q = i / 52000,
-          v = (48 + q * 120 + r() * 60) | 0,
+          q = i / 30000,
+          v = (30 + q * 125 + r() * 75) | 0,
           t = r() * 6.283,
-          l = 5 + r() * 11,
+          l = 9 + r() * 17,
           cx = Math.cos(t) * l,
           cy = Math.sin(t) * l;
-        x.strokeStyle = `rgba(${v},${v},${v},${0.35 + q * 0.4})`;
-        x.lineWidth = 0.8 + r() * 1.3;
-        for (const dx of a < 16 ? [0, w] : a > w - 16 ? [0, -w] : [0])
-          for (const dy of b < 16 ? [0, h] : b > h - 16 ? [0, -h] : [0]) {
+        x.strokeStyle = `rgba(${v},${v},${v},${0.55 + q * 0.4})`;
+        x.lineWidth = 1.2 + r() * 1.9;
+        for (const dx of a < 28 ? [0, w] : a > w - 28 ? [0, -w] : [0])
+          for (const dy of b < 28 ? [0, h] : b > h - 28 ? [0, -h] : [0]) {
             x.beginPath();
             x.moveTo(a + dx, b + dy);
             x.quadraticCurveTo(a + dx + cx * 0.6 + r() * 3, b + dy + cy * 0.6, a + dx + cx, b + dy + cy);
@@ -297,7 +297,7 @@ export const litter = () =>
   tex(
     cv(1024, 1024, (x, w, h, r) => {
       x.clearRect(0, 0, w, h);
-      const P = ['#8a4a1e', '#a8651f', '#b98a2e', '#6f4a28', '#94331c', '#7f6a34', '#5d3f27'];
+      const P = ['#8a4a1e', '#a8651f', '#b98a2e', '#6f4a28', '#7a3a22', '#7f6a34', '#5d3f27'];
       for (let i = 0; i < 900; i++) {
         const a = 24 + r() * (w - 48),
           b = 24 + r() * (h - 48);
@@ -402,7 +402,7 @@ export const foliage = () => {
           x.translate(q[0] + (q[2] - q[0]) * t + (r() - 0.5) * 40, q[1] + (q[3] - q[1]) * t + (r() - 0.5) * 40);
           x.rotate(Math.atan2(q[3] - q[1], q[2] - q[0]) + (r() - 0.5) * 2.4);
           x.scale(1, 0.5 + r() * 0.5);
-          const v = (70 + f * 105 + r() * 70) | 0,
+          const v = (40 + f * 110 + r() * 105) | 0,
             hue = (r() * 255) | 0,
             s = size * (0.75 + r() * 0.5);
           x.fillStyle = `rgb(${v},${hue},0)`;
@@ -427,45 +427,58 @@ export const foliage = () => {
       cell(2, () => leaves(440, 14, 1, 225));
       cell(3, () => leaves(760, 10, 1, 225));
       const bough = () => {
+        // needles on a fan of thin twigs that hug the main stem
         const twig = (X, Y, a, l, d) => {
-          for (let t = 0; t < l; t += 2.1)
+          x.strokeStyle = 'rgb(60,40,0)';
+          x.lineWidth = 2;
+          x.beginPath();
+          x.moveTo(X, Y);
+          x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l);
+          x.stroke();
+          for (let t = 0; t < l; t += 1.5)
             for (const s of [-1, 1]) {
               const p = X + Math.cos(a) * t,
                 q = Y + Math.sin(a) * t,
-                b = a + s * (0.6 + r() * 0.45),
-                n = 8 + r() * 6,
-                v = (60 + r() * 110 + (t / l) * 60) | 0;
-              x.strokeStyle = `rgb(${v},${(d * 90 + (t / l) * 150) | 0},0)`;
-              x.lineWidth = 1.9;
+                b = a + s * (0.35 + r() * 0.5),
+                n = 7 + r() * 7,
+                v = (35 + r() * 135 + (t / l) * 60) | 0;
+              x.strokeStyle = `rgb(${v},${Math.min(255, d * 90 + (t / l) ** 2 * 165) | 0},0)`;
+              x.lineWidth = 1.5;
               x.beginPath();
               x.moveTo(p, q);
               x.lineTo(p + Math.cos(b) * n, q + Math.sin(b) * n);
               x.stroke();
             }
         };
-        for (let a = 30; a < 470; a += 21)
+        for (let a = 16; a < 440; a += 11 + r() * 9)
           for (const s of [-1, 1]) {
-            const l = 200 * Math.pow(1 - a / 500, 0.75) * Math.min(1, a / 110 + 0.25) * (0.72 + r() * 0.4),
-              t = s * (0.75 + r() * 0.3);
+            const l = (60 + 150 * r()) * Math.pow(1 - a / 520, 0.6),
+              t = s * (0.4 + r() * 0.55);
             twig(a, 0, t, l, 0);
-            if (l > 80) twig(a + Math.cos(t) * l * 0.45, Math.sin(t) * l * 0.45, t - s * 0.6, l * 0.5, 0.4);
+            for (let k = 0.3; k < 0.8; k += 0.22) twig(a + Math.cos(t) * l * k, Math.sin(t) * l * k, t + (r() - 0.5) * 1.5, l * 0.42, 0.25);
           }
-        twig(20, 0, 0, 470, 0.4);
+        twig(12, 0, 0, 480, 0.4);
       };
       cell(4, bough);
       cell(5, bough);
       const bare = () => {
         const b = (X, Y, a, l, t) => {
-          if (l < 9) return;
-          const p = X + Math.cos(a) * l,
-            q = Y + Math.sin(a) * l,
-            v = (110 + r() * 110) | 0;
-          stick([X, Y, (X + p) / 2 + r() * 10 - 5, (Y + q) / 2 + r() * 10 - 5, p, q], t, v);
-          const n = r() < 0.4 ? 3 : 2;
-          for (let i = 0; i < n; i++) b(p, q, a + (r() - 0.5) * 1.5, l * (0.6 + r() * 0.24), Math.max(1.5, t * 0.62));
+          let v = (90 + r() * 90) | 0;
+          for (let i = 0; i < 4; i++) {
+            const p = X + (Math.cos(a) * l) / 4,
+              q = Y + (Math.sin(a) * l) / 4;
+            stick([X, Y, (X + p) / 2, (Y + q) / 2, p, q], t, v);
+            if (l > 34) b(p, q, a + (i % 2 ? 1 : -1) * (0.4 + r() * 0.45), l * (0.3 + r() * 0.3), Math.max(1.5, t * 0.62));
+            a += (r() - 0.5) * 0.3;
+            X = p;
+            Y = q;
+            t = Math.max(1.5, t * 0.86);
+            v += 8;
+          }
         };
-        for (let i = 0; i < 4; i++) b(20 + i * 70, 0, (i % 2 ? 1 : -1) * (0.25 + r() * 0.3), 88, 4.5);
-        stick([18, 0, 200, 10, 330, 0], 5, 130);
+        b(14, 0, 0, 440, 5.5);
+        b(40, 0, 0.5, 260, 3.5);
+        b(80, 0, -0.5, 260, 3.5);
       };
       cell(6, bare);
       cell(7, bare);
