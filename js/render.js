@@ -28,6 +28,24 @@ export const G = {
   wSkyE: { value: shared(new THREE.Vector3()) }, // sky light for simple (Lambert) materials, which ignore the environment map
   wGndE: { value: shared(new THREE.Vector3()) },
   wLamp: { value: shared(new THREE.Vector4(0, 0, 0, 0)) }, // lamp colour, height offset of wHgt
+  wClear: { value: shared(new THREE.Vector4(0, 0, -1, 0)) }, // the person as the camera sees them; w = 0 turns it off
+};
+// Dissolves posts and branches that stand between the camera and the person. Call nearClear(vViewPosition).
+export const NEAR_GLSL = `
+uniform vec4 wClear;
+void nearClear(vec3 v){
+  if(wClear.w>0.){
+    vec3 q=wClear.xyz,p=-v; float t=dot(p,q)/dot(q,q);
+    if(t<.86){ t=max(t,0.); vec3 o=p-q*t; o.y*=.5; float r=.22+.5*t, k=smoothstep(r*.6,r,length(o));
+      if(k<fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))) discard; }
+  }
+}`;
+export const seeThrough = (m) => {
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + NEAR_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\nnearClear(vViewPosition);');
+  };
+  m.customProgramCacheKey = () => 'near';
+  return m;
 };
 
 // Site maps and light terms, also used by the foliage and ground shaders.

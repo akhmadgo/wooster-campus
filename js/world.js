@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { Buf, col, inPoly, edgeDist } from './geo.js';
 import * as T from './textures.js';
-import { SITE_GLSL, scenery } from './render.js';
+import { SITE_GLSL, scenery, seeThrough } from './render.js';
+import { LAND_GLSL, leaves, birds, squirrel } from './life.js';
+import { furnish, flowerBeds, saplings, pads } from './props.js';
 
 export function terrain(t, blds) {
   const raw = Uint8Array.from(atob(t.b), (c) => c.charCodeAt(0)),
@@ -146,6 +148,7 @@ export function terrain(t, blds) {
       group.add(M);
     }
     group.userData.update = (x, z) => {
+      mat.userData.around?.(x, z);
       for (const t of tiles) {
         const d = Math.hypot(t.x - x, t.z - z);
         t.M.geometry = t.g[d < 150 ? 0 : d < 330 ? 1 : 2];
@@ -175,19 +178,60 @@ const isBrick = (w) => {
     z = w.p.reduce((s, p) => s + p[1], 0) / n;
   return (x > -226 && x < -160 && z > -2 && z < 240) || (x > -290 && x < -70 && z > -84 && z < 0);
 };
-export function paint(D, ground, k) {
-  // colour-coded ground cover: red concrete, green brick, blue asphalt, yellow clay
-  const c = document.createElement('canvas');
-  c.width = ground.w * k;
-  c.height = ground.d * k;
+// Corrections to the map data, read off the 2023 aerial photo.
+const amend = (D) => {
+  if (D.amended) return;
+  D.amended = true;
+  for (const w of D.ways) {
+    if (/Beall/.test(w.n)) w.w = 12; // two lanes and a turning lane
+    w.brick = isBrick(w);
+  }
+  for (const p of [
+    [[-117, -299], [-76, -299], [-76, -258], [-160, -258], [-160, -279], [-117, -279]],
+    [[-121, 212], [-92, 212], [-83, 222], [-83, 232], [-121, 243]],
+  ])
+    D.areas.push({ k: 'parking', n: '', p });
+  for (const p of [
+    [[-1, -16], [15.4, -16], [15.4, -5], [-1, -9]],
+    [[78.7, -28], [94, -28], [94, 2], [78.7, 2]],
+    [[88, -2], [116, -2], [116, 2], [88, 2]],
+    [[82, 14], [122, 5], [129, 14], [110, 28], [105, 47], [106, 54], [91, 45], [84, 30]],
+  ])
+    D.areas.push({ k: 'plaza', n: '', p });
+};
+// Colour-coded ground cover: red concrete, green brick, blue asphalt, yellow clay. k: pixels per metre.
+// With `view` ({ x, z, size, canvas }) only that square is painted, for the sharp picture around the camera.
+export function paint(D, ground, k, view) {
+  amend(D);
+  const c = view ? view.canvas : document.createElement('canvas');
+  if (!view) {
+    c.width = ground.w * k;
+    c.height = ground.d * k;
+  }
   const x = c.getContext('2d', { willReadFrequently: k < 3 });
+  x.setTransform(1, 0, 0, 1, 0, 0);
   x.fillStyle = '#000';
   x.fillRect(0, 0, c.width, c.height);
   x.scale(k, k);
-  x.translate(-ground.x0, -ground.z0);
+  x.translate(-(view ? view.x : ground.x0), -(view ? view.z : ground.z0));
   x.lineCap = 'butt';
   x.lineJoin = 'round';
+  const seen = (p, m) => {
+    if (!view) return true;
+    let a = 1e9,
+      b = 1e9,
+      e = -1e9,
+      f = -1e9;
+    for (const [X, Z] of p) {
+      if (X < a) a = X;
+      if (X > e) e = X;
+      if (Z < b) b = Z;
+      if (Z > f) f = Z;
+    }
+    return a - m < view.x + view.size && e + m > view.x && b - m < view.z + view.size && f + m > view.z;
+  };
   const line = (w, q, st) => {
+      if (!seen(w.p, q)) return;
       x.strokeStyle = st;
       x.lineWidth = q;
       x.beginPath();
@@ -195,19 +239,24 @@ export function paint(D, ground, k) {
       x.stroke();
     },
     poly = (p, st) => {
+      if (!seen(p, 1)) return;
       x.fillStyle = st;
       x.beginPath();
       p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q)));
       x.fill();
     };
-  const road = (w) => !/footway|path|cycleway|steps/.test(w.h) && !isBrick(w);
-  for (const w of D.ways) if (road(w) && w.h !== 'service') line(w, w.w + 0.5, '#f00');
+  const road = (w) => !/footway|path|cycleway|steps/.test(w.h) && !w.brick,
+    street = (w) => road(w) && w.h !== 'service';
+  for (const w of D.ways) if (street(w)) line(w, w.w + 0.5, '#f00');
   x.lineCap = 'round';
   for (const a of D.areas) if (a.k === 'parking') poly(a.p, '#00f');
-  for (const w of D.ways) if (road(w)) line(w, w.w, '#00f');
-  for (const w of D.ways) if (!road(w) && !isBrick(w)) line(w, w.w, /crossing/.test(w.c) ? '#f00' : '#f00');
+  for (const w of D.ways) if (road(w) && !street(w)) line(w, w.w, '#00f');
+  for (const a of D.areas) if (a.k === 'plaza') poly(a.p, '#f00');
+  // sidewalks run on across drives, but stop at the kerb of a street
+  for (const w of D.ways) if (!road(w) && !w.brick) line(w, w.w, '#f00');
+  for (const w of D.ways) if (street(w)) line(w, w.w, '#00f');
   // The broad walk to Kauke arch is wider than the mapped line. All kerbs go down before any brick, so junctions stay open.
-  const bricks = D.ways.filter(isBrick),
+  const bricks = D.ways.filter((w) => w.brick),
     broad = { w: 3.4, p: [[-195.4, 16], [-195.4, 122]] };
   for (const w of [...bricks, broad]) line(w, w.w + 1, '#f00');
   for (const w of [...bricks, broad]) line(w, w.w + 0.4, '#0f0');
@@ -215,17 +264,24 @@ export function paint(D, ground, k) {
     [273, -145, 21],
     [-200.6, -381.5, 17],
   ]) {
+    if (!seen([[X, Z]], r)) continue;
     x.fillStyle = '#ff0';
     x.beginPath();
     x.arc(X, Z, r, 0, 7);
     x.fill();
   }
-  x.save();
-  x.translate(273, -145);
-  x.rotate(0.785);
-  x.fillStyle = '#000';
-  x.fillRect(-10, -10, 20, 20);
-  x.restore();
+  if (seen([[273, -145]], 15)) {
+    x.save();
+    x.translate(273, -145);
+    x.rotate(0.785);
+    x.fillStyle = '#000';
+    x.fillRect(-10, -10, 20, 20);
+    x.restore();
+  }
+  if (view) return c;
+  if (k === 2) paint.low = { data: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+  // Repaints the sharp square around a point
+  c.close = (canvas, X, Z, size) => paint(D, ground, canvas.width / size, { canvas, x: X, z: Z, size });
   return c;
 }
 
@@ -275,11 +331,12 @@ export function planting(blds, isGrass, kind) {
         next = u + gap * (0.85 + R() * 0.45);
         const k = size * (0.85 + R() * 0.3),
           p = at(off + 0.1);
+        solids.push([p[0], p[1], r * k * 0.55]);
         shrubs.push([p[0], p[1], h * k, r * k, kind + type, (type ? (((Math.floor(b.data.parts[0].p[0][0] + u / 9) * 0.377) % 1) + 1) % 1 : 0.3) * 0.9 + R() * 0.1]);
       }
     }
   }
-  return { beds, shrubs };
+  return { beds: [...beds, ...flowerBeds], shrubs };
 }
 
 // Where blades may grow: lawn, minus buildings and painted fields. One byte per half metre.
@@ -296,7 +353,7 @@ export function lawnMask(cover, ground, blocked) {
   x.translate(-ground.x0, -ground.z0);
   x.fillStyle = x.strokeStyle = '#fff';
   x.lineWidth = 0.5;
-  for (const p of blocked) {
+  for (const p of [...blocked, ...pads]) {
     x.beginPath();
     p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q)));
     x.fill();
@@ -310,7 +367,7 @@ export function lawnMask(cover, ground, blocked) {
 // Woodland and yard trees past the edge of the survey, so the land does not end in an empty plain. Invented.
 export function horizon(ground) {
   const R = T.rng(31),
-    out = [];
+    out = [...saplings];
   for (let i = 0; out.length < 3600 && i < 30000; i++) {
     const a = R() * 6.283,
       d = 470 + R() ** 1.5 * 750,
@@ -458,12 +515,31 @@ export function groundMaterial(mask, ground, U) {
   tx.flipY = false;
   const m = new THREE.MeshLambertMaterial();
   U.tNoise = { value: T.noise() };
+  // The same picture at 16 pixels a metre for the 64 m around you, repainted as you walk on
+  const near = document.createElement('canvas'),
+    size = 64;
+  near.width = near.height = 1024;
+  const fine = new THREE.CanvasTexture(near),
+    square = { value: new THREE.Vector4(1e6, 1e6, 1 / size, 0) };
+  fine.flipY = false;
+  fine.generateMipmaps = false;
+  fine.minFilter = THREE.LinearFilter;
+  m.userData.around = (x, z) => {
+    const X = Math.round(x - size / 2),
+      Z = Math.round(z - size / 2);
+    if (X === square.value.x && Z === square.value.y) return;
+    mask.close(near, X, Z, size);
+    square.value.set(X, Z, 1 / size, 0);
+    fine.needsUpdate = true;
+  };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       uSnow: U.uSnow,
       uFall: U.uFall,
       tNoise: U.tNoise,
       tMask: { value: tx },
+      tFine: { value: fine },
+      uFine: square,
       tGrass: { value: T.grass() },
       tBrick: { value: T.paver() },
       tCon: { value: T.concrete() },
@@ -474,7 +550,7 @@ export function groundMaterial(mask, ground, U) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D tMask,tGrass,tBrick,tCon,tAsp,tLitter;${LAWN}
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D tMask,tFine,tGrass,tBrick,tCon,tAsp,tLitter; uniform vec4 uFine;${LAWN}
 // Smooth (B-spline) lookup up close, so path edges are curves instead of stair steps
 vec3 maskAt(vec2 uv,vec2 px,vec2 py){
   if(max(dot(px,px),dot(py,py))>.01) return texture2D(tMask,uv).rgb;
@@ -486,10 +562,17 @@ vec3 maskAt(vec2 uv,vec2 px,vec2 py){
         '#include <map_fragment>',
         `
 vec2 p=vW.xz, uv=wUv(p), px=dFdx(p), py=dFdy(p); vec4 na=texture2D(tNoise,p/83.), nb=texture2D(tNoise,p.yx/13.7+.31), nc=texture2D(tNoise,p/2.6+.6), site=texture2D(wSite,uv);
-vec3 k=maskAt(uv,px,py)*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995); float edge=max(max(k.r,k.g),k.b);
+vec3 k=maskAt(uv,px,py)*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995);
+// sharp picture nearby; grass and dirt creep over the edges by a few centimetres
+vec2 fq=(p-uFine.xy)*uFine.z; float inF=1.-smoothstep(.4,.49,max(abs(fq.x-.5),abs(fq.y-.5))), creep=0.;
+if(inF>0.){ vec4 nd=texture2D(tNoise,p/.71+.13); vec2 cr=(nc.rg-.5)*.045+(nd.gb-.5)*.045;
+  vec3 kf=texture2D(tFine,(p+cr-uFine.xy)*uFine.z).rgb; vec2 off=vec2(.16,0.)*uFine.z; vec2 cq=fq+cr*uFine.z;
+  float wide=.25*(dot(texture2D(tFine,cq+off).rgb,vec3(1.))+dot(texture2D(tFine,cq-off).rgb,vec3(1.))+dot(texture2D(tFine,cq+off.yx).rgb,vec3(1.))+dot(texture2D(tFine,cq-off.yx).rgb,vec3(1.)));
+  creep=(1.-min(wide,1.))*inF*smoothstep(.35,.7,nb.g*.55+nd.r*.45); k=mix(k,kf,inF); }
+float edge=min(1.,k.r+k.g+k.b);
 float e=max(length(px)+length(py),.02), lo=.5-min(.45,e)+(nc.b-.5)*.03, hi=lo+2.*min(.45,e);
 float cl=smoothstep(.7,.9,min(k.r,k.g)), co=smoothstep(lo,hi,k.r)*(1.-cl), br=smoothstep(lo,hi,k.g)*(1.-cl), as=smoothstep(lo,hi,k.b);
-float hard=max(max(as,co),max(br,cl)), far=smoothstep(8.,70.,distance(vW,cameraPosition)), blade=1.;
+float hard=max(smoothstep(lo,hi,edge),max(max(as,co),max(br,cl))), far=smoothstep(8.,70.,distance(vW,cameraPosition)), blade=1.;
 // Each part is only worked out where it shows; tx() keeps texture detail right inside the branches.
 #define tx(t,q,s) textureGrad(t,(q)/(s),px/(s),py/(s))
 vec3 c=vec3(0.);
@@ -510,6 +593,7 @@ if(hard>0.){
   if(br>0.) h=mix(h,tx(tBrick,p,2.).rgb*stain*mix(vec3(1.),vec3(.93,.95,.9),nb.b),br/max(br,max(as,co)));
   if(cl>0.) h=mix(h,vec3(.34,.17,.09)*mix(.85,1.1,nb.r),cl);
   h*=1.-.28*(1.-smoothstep(.55,1.,edge));
+  h=mix(h,mix(vec3(.05,.045,.028),vec3(.07,.085,.03),nc.g),creep*.8*(1.-uSnow)); // soil and moss along the rim
   c=mix(c,h,hard);
 }
 if(uFall>0.){
@@ -575,11 +659,7 @@ export function grass(U, ground, mask, coarse) {
       .replace(
         '#include <common>',
         `#include <common>
-attribute float tip; attribute vec4 seed; uniform float uT; uniform vec2 uCentre; uniform sampler2D tCover; varying vec3 vCol;${SITE_GLSL}${LAWN}
-float hAt(ivec2 i){return texelFetch(wHgt,i,0).r;}
-float land(vec2 p){vec2 q=(p-wBox.xy)/${ground.s.toFixed(1)};ivec2 i=ivec2(floor(q));vec2 f=q-vec2(i);
-  float b=hAt(i+ivec2(1,0)),c=hAt(i+ivec2(0,1));
-  if(f.x+f.y<1.){float a=hAt(i);return a+(b-a)*f.x+(c-a)*f.y;} float d=hAt(i+1);return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}`,
+attribute float tip; attribute vec4 seed; uniform float uT; uniform vec2 uCentre; uniform sampler2D tCover; varying vec3 vCol;${SITE_GLSL}${LAWN}${LAND_GLSL(ground.s)}`,
       )
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
       .replace(
@@ -607,7 +687,10 @@ vCol=lawn(na,nb,st.b)*mix(.55,1.75,tip)*(.75+.6*seed.w);`,
   return M;
 }
 
-export function props(D, ground, blds, isGrass) {
+const solids = []; // round obstacles: [x, z, radius]. planting() adds the shrubs.
+export const seats = []; // places to sit: { x, y, z, heading, kind }, y = height of the seat, heading 0 = facing south
+
+export function props(D, ground, blds, isGrass, U) {
   const G = new THREE.Group(),
     std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.75, vertexColors: true, ...o }),
     add = (b, m, sh = true) => {
@@ -621,9 +704,8 @@ export function props(D, ground, blds, isGrass) {
     bk = col('#1d1f21'),
     post = new Buf(),
     globe = new Buf(),
-    misc = new Buf(),
-    stoneB = new Buf(),
-    solids = [];
+    misc = new Buf();
+  solids.length = 0;
   const clear = (x, z) =>
     isGrass(x, z) &&
     !blds.some((b) => b.data.parts.some((p) => inPoly(x, z, p.p) || edgeDist(x, z, p.p) < 1.4)) &&
@@ -668,62 +750,15 @@ export function props(D, ground, blds, isGrass) {
     G.add(q);
     return q;
   };
-  inst(post, std({ roughness: 0.5, metalness: 0.4 }), true);
-  const glow = std({ color: '#fff7e4', emissive: '#ffd694', emissiveIntensity: 0.15 });
+  inst(post, seeThrough(std({ roughness: 0.5, metalness: 0.4 })), true);
+  const glow = seeThrough(std({ color: '#fff7e4', emissive: '#ffd694', emissiveIntensity: 0.15 }));
   inst(globe, glow, false);
   for (const l of lamps) solids.push([l[0], l[2], 0.15]);
-  // benches beside the brick walks
-  let k = 0;
-  for (const w of D.ways)
-    if (isBrick(w))
-      for (let i = 1; i < w.p.length; i++) {
-        const [ax, az] = w.p[i - 1],
-          [bx, bz] = w.p[i],
-          L = Math.hypot(bx - ax, bz - az);
-        if (L < 14 || ++k % 2) continue;
-        const d = [(bx - ax) / L, (bz - az) / L],
-          s = k % 4 ? 1 : -1,
-          t = L * 0.42,
-          n = [-d[1] * s, d[0] * s],
-          x = ax + d[0] * t + n[0] * (w.w / 2 + 0.9),
-          z = az + d[1] * t + n[1] * (w.w / 2 + 0.9);
-        if (!isGrass(x, z)) continue;
-        const y = ground.sample(x, z),
-          W = col('#7b5836');
-        for (let q = 0; q < 4; q++) misc.box(x + n[0] * (q * 0.13 - 0.2), z + n[1] * (q * 0.13 - 0.2), d, 0.85, 0.055, y + 0.43, y + 0.47, W);
-        for (let q = 0; q < 3; q++) misc.box(x + n[0] * 0.3, z + n[1] * 0.3, d, 0.85, 0.02, y + 0.55 + q * 0.14, y + 0.65 + q * 0.14, W);
-        for (const e of [-0.6, 0, 0.6]) solids.push([x + d[0] * e, z + d[1] * e, 0.3]);
-        for (const e of [-0.7, 0.7]) misc.box(x + d[0] * e + n[0] * 0.05, z + d[1] * e + n[1] * 0.05, n, 0.3, 0.03, y - 0.1, y + 0.44, bk);
-      }
-  // College sign at the foot of the walk
-  {
-    const x = -211,
-      z = 236,
-      y = ground.sample(x, z),
-      S = col('#c9bea8');
-    stoneB.box(x, z, [1, 0], 3.2, 0.3, y - 0.5, y + 1.25, S, 1.5);
-    stoneB.box(x, z, [1, 0], 3.35, 0.4, y + 1.25, y + 1.4, col('#e4dcc9'), 1.5);
-    for (const s of [-1, 1]) stoneB.box(x + s * 3.5, z, [1, 0], 0.45, 0.45, y - 0.5, y + 1.7, S, 1.5);
-    const t = T.label('THE COLLEGE OF WOOSTER', { bg: '#d9c9a4', color: '#26221c' }),
-      q = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.62), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
-    q.position.set(x, y + 0.78, z + 0.31);
-    G.add(q);
-    solids.push([x - 2, z, 0.8], [x, z, 0.8], [x + 2, z, 0.8]);
-  }
-  // Red steel sculpture between Scovel and Severance
-  {
-    const x = -207,
-      z = 146,
-      y = ground.sample(x, z),
-      r1 = col('#7d2733'),
-      r2 = col('#2b2a2d');
-    stoneB.box(x, z, [1, 0], 2.1, 1.5, y - 0.4, y + 0.45, col('#8f8c84'), 1.5);
-    misc.box(x, z, [0.96, 0.28], 0.85, 0.75, y + 0.45, y + 1.6, r1);
-    misc.beam([x - 0.7, y + 1.7, z - 0.3], [x + 0.8, y + 2.7, z + 0.2], 1.05, r2);
-    misc.beam([x + 0.7, y + 2.5, z], [x - 0.7, y + 3.6, z + 0.3], 1.1, r1);
-    misc.beam([x - 0.3, y + 3.3, z], [x + 0.5, y + 4.3, z - 0.2], 0.7, r1);
-    solids.push([x, z, 1.8]);
-  }
+  performance.mark('fa');
+  const yard = furnish({ D, ground, blds, isGrass, cover: paint.low, lamps, solids, U, glow, root: G });
+  performance.measure('furnish','fa');
+  seats.length = 0;
+  seats.push(...yard.seats);
   // Flags on Kauke
   const kb = blds.find((b) => b.key === 'kauke'),
     flags = [];
@@ -745,9 +780,9 @@ export function props(D, ground, blds, isGrass) {
           c.fillStyle = '#fff';
           for (let i = 0; i < 30; i++) c.fillRect(0.08 + (i % 6) * 0.2, 0.08 + ((i / 6) | 0) * 0.18, 0.06, 0.06);
         } else {
-          c.fillStyle = '#16161a';
+          c.fillStyle = '#eeb111';
           c.fillRect(0, 0, w, h);
-          c.fillStyle = '#f2b51d';
+          c.fillStyle = '#141416';
           c.font = '700 1.5px Georgia';
           c.textAlign = 'center';
           c.fillText('W', w / 2, h * 0.8);
@@ -759,63 +794,7 @@ export function props(D, ground, blds, isGrass) {
       flags.push(f);
     }
   }
-  // Parked cars
-  {
-    const cb = new Buf(),
-      gl = new Buf(),
-      W = [1, 1, 1],
-      blk = col('#17181a');
-    cb.box(0, 0, [1, 0], 2.2, 0.86, 0.32, 0.78, W);
-    cb.box(-0.1, 0, [1, 0], 2.05, 0.84, 0.78, 0.92, W);
-    gl.box(-0.25, 0, [1, 0], 1.2, 0.74, 0.92, 1.36, col('#20272c'));
-    cb.box(-0.25, 0, [1, 0], 1.0, 0.7, 1.36, 1.44, W);
-    for (const a of [-1.35, 1.35])
-      for (const s of [-0.8, 0.8]) {
-        gl.box(a, s, [1, 0], 0.32, 0.1, 0.02, 0.64, blk);
-      }
-    gl.box(2.15, 0, [1, 0], 0.08, 0.7, 0.55, 0.72, col('#e9e6da'));
-    gl.box(-2.15, 0, [1, 0], 0.08, 0.7, 0.6, 0.74, col('#9b1f1f'));
-    const P = [],
-      R = T.rng(5);
-    for (const a of D.areas)
-      if (a.k === 'parking')
-        for (let i = 1; i < a.p.length; i++) {
-          const [ax, az] = a.p[i - 1],
-            [bx, bz] = a.p[i],
-            L = Math.hypot(bx - ax, bz - az),
-            d = [(bx - ax) / L, (bz - az) / L];
-          for (let t = 2; t < L - 1.5; t += 2.8)
-            for (const s of [1, -1]) {
-              const n = [-d[1] * s, d[0] * s],
-                x = ax + d[0] * t + n[0] * 2.9,
-                z = az + d[1] * t + n[1] * 2.9;
-              if (inPoly(x, z, a.p) && edgeDist(x, z, a.p) > 1.8 && R() < 0.62 && !P.some((q) => Math.hypot(q.x - x, q.z - z) < 2.7))
-                P.push({ x, z, a: Math.atan2(-n[1], n[0]) + (R() < 0.5 ? Math.PI : 0) });
-            }
-        }
-    const pal = ['#b9bcbf', '#e8e8e6', '#2a2c30', '#7a1f24', '#27405f', '#5b6268', '#8a8f76', '#c8c3b6'],
-      M = new THREE.Matrix4(),
-      I = [
-        [cb, std({ roughness: 0.3, metalness: 0.35 })],
-        [gl, std({ roughness: 0.3 })],
-      ].map(([b, m]) => {
-        const q = new THREE.InstancedMesh(b.geometry(), m, P.length);
-        q.castShadow = q.receiveShadow = true;
-        q.frustumCulled = false;
-        G.add(q);
-        return q;
-      });
-    P.forEach((c, i) => {
-      M.makeRotationY(c.a);
-      M.setPosition(c.x, ground.sample(c.x, c.z), c.z);
-      I[0].setMatrixAt(i, M);
-      I[1].setMatrixAt(i, M);
-      I[0].setColorAt(i, new THREE.Color(pal[(R() * 8) | 0]));
-      for (const t of [-1.35, 0, 1.35]) solids.push([c.x + Math.cos(c.a) * t, c.z - Math.sin(c.a) * t, 0.88]);
-    });
-  }
   add(misc, std());
-  add(stoneB, std({ map: T.stone() }));
   // Sports fields as draped, painted sheets
   const drape = (cx, cz, a, w, d, tex) => {
     const nx = Math.ceil(w / 2),
@@ -974,13 +953,7 @@ export function props(D, ground, blds, isGrass) {
   // Black squirrels, a familiar sight in Wooster
   const sq = [];
   {
-    const b = new Buf(),
-      k3 = col('#1c1a1b');
-    b.box(0, 0, [1, 0], 0.13, 0.05, 0.05, 0.17, k3);
-    b.box(0.15, 0, [1, 0], 0.055, 0.04, 0.13, 0.23, k3);
-    b.beam([-0.12, 0.1, 0], [-0.22, 0.32, 0], 0.09, k3);
-    b.beam([-0.22, 0.32, 0], [-0.3, 0.3, 0], 0.08, k3);
-    const g = b.geometry(),
+    const g = squirrel().geometry(),
       m = std();
     for (let i = 0; i < 12; i++) {
       const q = new THREE.Mesh(g, m);
@@ -993,5 +966,15 @@ export function props(D, ground, blds, isGrass) {
       sq.push(q);
     }
   }
-  return { G, lamps, glow, flags, sq, solids };
+  const litter = leaves(U, ground, matchMedia('(pointer: coarse)').matches),
+    flock = birds(ground, isGrass);
+  G.add(litter, flock.root);
+  // Called every frame with the camera's place and direction
+  const update = (dt, x, z, yaw) => {
+    yard.update(x, z);
+    litter.visible = U.uFall.value > 0.5;
+    litter.userData.follow(x, z, yaw);
+    flock.update(dt, U.uT.value, x, z, glow.emissiveIntensity > 2);
+  };
+  return { G, lamps, glow, flags, sq, solids, seats, update };
 }

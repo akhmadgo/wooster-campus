@@ -277,7 +277,7 @@ async function boot(saved) {
         return Math.hypot(s.a[0] + s.d[0] * d.u + s.n[0] * 3 - x, s.a[1] + s.d[1] * d.u + s.n[1] * 3 - z) < 3;
       }),
     );
-  const props = W.props(D, ground, list, isGrass);
+  const props = W.props(D, ground, list, isGrass, U);
   const tl = D.trees.filter((t) => doorClear(t[0], t[1]) && !(Math.abs(t[0] + 195.4) < 3.4 && t[1] > 14 && t[1] < 122)),
     { beds, shrubs } = W.planting(list, isGrass, SHRUB),
     trees = plantTrees(
@@ -769,6 +769,7 @@ async function boot(saved) {
       }
     }
     const t = U.uT.value;
+    props.update(dt, px, pz, cam.rotation.y);
     for (const f of props.flags) {
       const p = f.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) p.setZ(i, (Math.sin(p.getX(i) * 2.6 - t * 5) * 0.16 * (p.getX(i) + 1.3)) / 2);
