@@ -16,6 +16,8 @@ import { skyLight, skyUniforms } from './sky.js';
 import { streamer } from './stream.js';
 import { loadEast, joinLand, eastMesh } from './sports/land.js';
 import { fields, neutralEdge } from './sports/fields.js';
+import { TRACK_EDGE } from './sports/places.js';
+import { createSports } from './sports/index.js';
 
 const $ = (i) => document.getElementById(i),
   coarse = matchMedia('(pointer: coarse)').matches,
@@ -266,7 +268,7 @@ async function boot(saved) {
   scene.add(land);
   const lowC = W.paint(D, ground, 2),
     lowD = lowC.getContext('2d').getImageData(0, 0, lowC.width, lowC.height).data;
-  const fieldsBox = D.areas.filter((a) => /football|soccer/.test(a.k) || a.n === 'Cindy Barr Field').map((a) => a.p).concat([ground.edge]);
+  const fieldsBox = D.areas.filter((a) => /football|soccer/.test(a.k) || a.n === 'Cindy Barr Field').map((a) => a.p).concat([ground.edge, TRACK_EDGE]);
   const isGrass = (x, z) => {
     const i = Math.round((x - ground.x0) * 2),
       j = Math.round((z - ground.z0) * 2);
@@ -436,7 +438,8 @@ async function boot(saved) {
     return [s.a[0] + s.d[0] * o.u + s.n[0] * D2, s.a[1] + s.d[1] * o.u + s.n[1] * D2, Math.atan2(s.n[0], s.n[1])];
   };
 
-  const tour = createTour({ player, ground, byKey });
+  const tour = createTour({ player, ground, byKey }),
+    sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night' });
   $('go').onclick = () =>
     jump(() => {
       place(-195.4, 96, 0, null, 0.06);
@@ -448,7 +451,7 @@ async function boot(saved) {
   });
 
   // --- Map ---
-  const EXT = { x0: -350, x1: 300, z0: -410, z1: 330 },
+  const EXT = { x0: -350, x1: 300, z0: -410, z1: 330, x2: 795 }, // up to x2 with the courts and the golf course
     drawMap = (c, S, ox, oz, me2, sel) => {
       // S px per metre
       const X = (v) => (v - ox) * S,
@@ -479,6 +482,7 @@ async function boot(saved) {
         path(w.p);
         c.stroke();
       }
+      sports.paint(c, path, S);
       c.fillStyle = 'rgba(70,104,52,.5)';
       for (const t of trees.data) {
         c.beginPath();
@@ -518,12 +522,21 @@ async function boot(saved) {
     for (const b of sorted.filter(f).sort((p, q) => p.name.localeCompare(q.name))) g.append(new Option(b.name, b.key));
     $('find').append(g);
   }
+  {
+    const g = document.createElement('optgroup');
+    g.label = 'Sports';
+    for (const v of sports.venues) g.append(new Option(v.name, v.key));
+    $('find').prepend(g);
+  }
   const pick = (b) => {
     sel = b;
     $('find').value = b.key;
     $('bName').textContent = b.name;
     $('bNote').textContent = (b.spec.year && b.key !== 'kauke' ? `Built ${b.spec.year}. ` : '') + (b.spec.note || '');
-    $('bSrc').textContent = !b.enter
+    $('bGo').textContent = b.go || 'Go to the door';
+    $('bSrc').textContent = b.src
+      ? b.src
+      : !b.enter
       ? 'The outside is measured. The inside is not modelled.'
       : b.spec.approx
         ? 'The outside is measured. No floor plan is published for this one, so the inside is an impression.'
@@ -544,8 +557,14 @@ async function boot(saved) {
       k = Math.min(devicePixelRatio, 2);
     c.width = r.width * k;
     c.height = r.height * k;
-    const S = Math.min(c.width / (EXT.x1 - EXT.x0), c.height / (EXT.z1 - EXT.z0)),
-      ox = (EXT.x0 + EXT.x1) / 2 - c.width / S / 2,
+    // the whole width if it fits well; on a phone the part you are looking at
+    const fit = (a, b) => Math.min(c.width / (b - a), c.height / (EXT.z1 - EXT.z0)),
+      all = fit(EXT.x0, EXT.x2) > fit(EXT.x0, EXT.x1) * 0.62,
+      east = !all && (sel.venue && sel.key !== 'track'),
+      x0 = east ? EXT.x2 - (EXT.x1 - EXT.x0) : EXT.x0,
+      x1 = all || east ? EXT.x2 : EXT.x1,
+      S = fit(x0, x1),
+      ox = (x0 + x1) / 2 - c.width / S / 2,
       oz = (EXT.z0 + EXT.z1) / 2 - c.height / S / 2,
       x = c.getContext('2d');
     view = { S: S / k, ox, oz };
@@ -556,7 +575,7 @@ async function boot(saved) {
     x.strokeStyle = 'rgba(255,252,243,.92)';
     x.fillStyle = '#1d1b18';
     const used = [];
-    for (const b of [sel, ...sorted.filter((q) => q !== sel && (DORMS.includes(q.key) || q.enter)), ...sorted.filter((q) => !q.enter)]) {
+    for (const b of [sel, ...sports.venues.filter((q) => q !== sel), ...sorted.filter((q) => q !== sel && (DORMS.includes(q.key) || q.enter)), ...sorted.filter((q) => !q.enter)]) {
       const cx = ((b.box[0] + b.box[2]) / 2 - ox) * S,
         cy = ((b.box[1] + b.box[3]) / 2 - oz) * S + 4 * k,
         t = short(b).replace(/ (Hall|Lodge)$/, ''),
@@ -612,7 +631,7 @@ async function boot(saved) {
     };
   $('mapBtn').onclick = $('mini').onclick = openMap;
   $('mapX').onclick = closeMap;
-  $('find').onchange = (e) => pick(byKey(e.target.value));
+  $('find').onchange = (e) => pick(byKey(e.target.value) || sports.venues.find((v) => v.key === e.target.value));
   $('mapC').onclick = (e) => {
     const r = $('mapC').getBoundingClientRect(),
       x = view.ox + (e.clientX - r.left) / view.S,
@@ -627,13 +646,15 @@ async function boot(saved) {
           best = b;
         }
       }
+    best ||= sports.venues.find((v) => Math.hypot(v.mark[0] - x, v.mark[1] - z) < (v.key === 'golf' ? 190 : 55));
     if (best) pick(best);
   };
   $('bGo').onclick = () => {
     closeMap();
     tour.close();
+    sports.stop();
     jump(() => {
-      const [x, z, y] = door(sel);
+      const [x, z, y] = sel.venue ? sel.at : door(sel);
       const q = pushOut(x, z, ground.sample(x, z));
       place(q[0], q[1], y, null, 0.08);
       begin();
@@ -642,6 +663,7 @@ async function boot(saved) {
   $('rGo').onclick = () => {
     closeMap();
     tour.close();
+    sports.stop();
     const r = sel.rooms[$('room').value];
     jump(() => {
       const q = player.inRoom(r);
@@ -662,7 +684,7 @@ async function boot(saved) {
   const mc = $('mini').getContext('2d'),
     base = document.createElement('canvas');
   {
-    base.width = 1300;
+    base.width = 2290;
     base.height = 1480;
     drawMap(base.getContext('2d'), 2, EXT.x0, EXT.z0);
   }
@@ -716,6 +738,8 @@ async function boot(saved) {
                 r = w.n;
               }
             }
+        const v = sports.where();
+        if (v) return ($('pName').textContent = v[0]), ($('pSub').textContent = v[1]);
         if (r) t = r;
         else if (me.x > -300 && me.x < -45 && me.z > -85 && me.z < 0) t = 'Oak grove';
         else if (me.x > -200 && me.x < -45 && me.z > -240 && me.z < -120) t = 'Residential quad';
@@ -896,6 +920,7 @@ async function boot(saved) {
       time = t;
       setSeason();
     },
+    sports,
     step: player.step,
     keys: player.keys,
     STOPS: tour.STOPS,

@@ -21,6 +21,14 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press E to get in: up goes, down brakes and backs up, left and right steer, Space brakes, N turns the motor sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
+## Sports
+
+Pick one under Sports on the map, or walk there. E starts, Esc or the Leave button ends.
+
+- **Track** at Papp Stadium: 100, 400 or 800 m against three runners. You keep your lane; hold Space (or the button) to sprint.
+- **Golf** on holes 1, 2 and 9 of L.C. Boles: left and right aim, hold Space and let go at the gold mark, C changes the club. Go to the ball on foot, by cart, or straight away with G.
+- **Tennis** on the new courts: you run by yourself, Space (or a tap) swings, the moment you press decides where the ball goes. First to two games.
+
 ## Files
 
 - `campus.json`: terrain, buildings, trees and paths, in local metres (x east, z south)
@@ -38,6 +46,9 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 - `js/trees.js`: grown tree and shrub models, in three levels of detail
 - `js/render.js`, `js/sky.js`: shadows, shared lighting, sky, seasons and times of day
 - `js/stream.js`: builds interiors a little per frame as you approach
+- `js/sports/`: `places.js` (where track, courts and holes are), `land.js` and `fields.js` (ground, lines, nets, flags), `run.js`, `golf.js`, `tennis.js` (the games), `flight.js` (how balls fly), `gear.js`, `sounds.js`, `ui.js`
+- `js/moves.js`: golf swing, tennis strokes
+- `campus-east.json`: ground, trees and houses east of Gasche Street, made by `tools/build-east.py`
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
 - `tools/reachability.js`: test snippet that walks every room from the front doors. Run it inside an async function with `c = window.campus` and `KEYS` set to a list of building keys.
 
@@ -46,6 +57,8 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. The interiors of Douglass and Bornhuetter and of all non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
 
 Finishes and furniture styles in Andrews, Armington, Babcock, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
+
+Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers and fairways are traced, and the shape of the ground is surveyed; how deep the bunkers are and how fast the greens roll is guessed. Hole 1 is 253 yards here, shorter than on the college's card. Holes 3 to 8 are not modelled.
 
 Known gaps: curved, corner and spiral stairs are drawn as straight ones (Brush, Babcock's north stair, Luce); the attic and ground floor of Gault Manor, the Compton rooms above Kittredge and a few of its corner rooms are missing; Bissman's rooms are shown as singles although an older plan marks many for two.
 
@@ -57,7 +70,7 @@ Known gaps: curved, corner and spiral stairs are drawn as straight ones (Brush, 
 
 ## License
 
-Code: [MIT](LICENSE). `campus.json` is derived from OpenStreetMap and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+Code: [MIT](LICENSE). `campus.json` and `campus-east.json` are derived from OpenStreetMap and are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Corrections from people who lived there are welcome: open an issue or edit `js/plans.js`.
 

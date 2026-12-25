@@ -442,7 +442,7 @@ if(uSnow>0.) c=mix(c,vec3(.72,.77,.85),uSnow*smoothstep(.12,.4,ns(q*1.3)*.6+.3))
     light(time) {
       const on = time === 'night' ? 1 : 0;
       lampM.emissiveIntensity = on * 3;
-      L.wFloodC.value.set(2.5, 2.55, 2.6, on);
+      L.wFloodC.value.set(0.95, 0.97, 1, on);
     },
   };
 }

@@ -22,6 +22,7 @@
   display: block;
 }
 #gSay {
+  white-space: pre-line;
   position: absolute;
   left: 50%;
   top: 21%;
@@ -101,6 +102,9 @@
   user-select: none;
   -webkit-user-select: none;
 }
+#gBtns.quiet button:not(:last-child) {
+  visibility: hidden;
+}
 #gBtns button.lit {
   background: #fff;
   outline: 4px solid var(--gold);
@@ -140,8 +144,17 @@
 .sporting.busy #foot {
   display: none;
 }
-.sporting.boxed #stick {
+.sporting.busy #stick {
   display: none !important;
+}
+.side #gFoot {
+  justify-items: end;
+}
+.side #gTip {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 @media (pointer: coarse) {
   #gFoot {
@@ -155,6 +168,14 @@
     width: 100%;
     flex-direction: column-reverse;
     align-items: flex-end;
+  }
+  .sporting.busy ~ #game #gBtns {
+    flex-flow: row-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .sporting.busy ~ #game #gBtns button:last-child {
+    margin-right: auto;
   }
   #gBtns button.main {
     min-height: 74px;
@@ -174,5 +195,18 @@
   #gInfo,
   #gTip {
     font-size: 15px;
+  }
+  #game #gTip {
+    transform: none;
+    position: absolute;
+    top: 88px;
+    left: 10px;
+    right: 10px;
+    padding: 7px 12px;
+    text-align: left;
+  }
+  #gSay {
+    font-size: 23px;
+    top: 24%;
   }
 }

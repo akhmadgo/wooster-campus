@@ -197,6 +197,7 @@ export function player(tool) {
     phase: 'ready', // ready, back, hit, through
     t: 0,
     moving: 0,
+    up: 0, // how much higher than usual the ball is met
     lift: 0, // the free arm throws the ball up
     set(phase, stroke) {
       if (stroke) a.stroke = stroke;
@@ -228,6 +229,7 @@ export function player(tool) {
       rig.setFrom('chest', back(Q0, k[2], k[1]));
       headTo(rig, clamp(a.eyeTurn ?? 0, -1.2, 1.2), a.eyeDown ?? 0.1);
       g.set(k[3], k[4] - k[9], k[5]);
+      g.y += a.up * (a.phase === 'hit' ? clamp(a.t, 0, 1) : a.phase === 'through' ? 1 - clamp(a.t, 0, 1) : 0);
       dir.set(k[6], k[7], k[8]).normalize();
       inReach(rig, 'R', g, 0.605);
       hold(rig, 'R', g, dir, [0.6, -1, -0.35]);

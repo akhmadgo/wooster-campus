@@ -153,7 +153,8 @@ export const CLUBS = [
   for (const c of CLUBS) {
     if (c.putt) continue;
     const q = b.launch({ x: 3000, y: 0.02, z: 0 }, 0, c, 1);
-    while (!q.stop && !(q.y < 0.022 && q.vy < 0)) b.step(q);
+    let down = false;
+    while (!down) b.step(q, null, () => (down = true));
     c.carry = q.z;
   }
 }

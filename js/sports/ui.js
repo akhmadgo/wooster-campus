@@ -67,8 +67,10 @@ export function createPanel() {
     return b;
   };
   return {
-    open(t) {
+    // side: buttons in the corner and tips at the top, so that the middle stays free
+    open(t, side) {
       root.hidden = false;
+      root.classList.toggle('side', !!side);
       text(title, t);
       text(info, '');
       tip.hidden = meter.hidden = say.hidden = box.hidden = true;
@@ -124,6 +126,10 @@ export function createPanel() {
         ),
       );
     },
+    // while a shot is under way only the last button stays; the others keep their place
+    quiet(on) {
+      btns.classList.toggle('quiet', on);
+    },
     light(on) {
       btns.querySelector('.main')?.classList.toggle('lit', on);
     },
@@ -144,11 +150,13 @@ export function createPanel() {
       }
       const row = make('div', '', box);
       row.className = 'row';
+      const since = performance.now(); // a tap meant for the game must not answer the question
       for (const c of choices)
         button(
           {
             ...c,
             go: () => {
+              if (performance.now() - since < 400) return;
               this.unask();
               c.go();
             },

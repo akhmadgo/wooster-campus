@@ -89,15 +89,16 @@ export function createRun({ me, player, ui, crowd, ground, collide, calm, quit }
   const finish = () => {
     state = 'after';
     const old = best(dist),
-      record = !old || t < old;
-    place = 1 + rivals.filter((r) => r.done && r.done <= t).length;
-    if (record) best(dist, t.toFixed(2));
-    game.result = { dist, time: t, place };
+      time = t, // t itself runs on while the others finish
+      record = !old || time < old;
+    place = 1 + rivals.filter((r) => r.done && r.done <= time).length;
+    if (record) best(dist, time.toFixed(2));
+    game.result = { dist, time, place };
     sound.play(place === 1 ? 'win' : 'finish');
     mine.win = place === 1;
     mine.blend = 0;
     const nth = ['', 'First', 'Second', 'Third', 'Fourth'][place];
-    ui.say(clock(t), 0);
+    ui.say(clock(time), 0);
     ui.meter(null);
     ui.tip('');
     ui.buttons([]);
@@ -106,7 +107,7 @@ export function createRun({ me, player, ui, crowd, ground, collide, calm, quit }
       if (state !== 'after') return;
       ui.say('');
       ui.ask(
-        `${nth} place, ${clock(t)}`,
+        `${nth} place, ${clock(time)}`,
         record ? (old ? `A new best time. The old one was ${clock(old)}.` : 'Your first time over this distance is saved.') : `Your best time is still ${clock(old)}.`,
         [
           { text: 'Run again', main: 1, go: () => start(dist) },
@@ -193,6 +194,7 @@ export function createRun({ me, player, ui, crowd, ground, collide, calm, quit }
         // the moment the line was crossed, between two frames
         t -= (s - dist) / Math.max(v, 1);
         finish();
+        ui.info(`${clock(game.result.time)}\nFinished`);
       } else if (running) {
         const ahead = 1 + rivals.filter((r) => r.s > s).length;
         ui.info(`${clock(t)}\n${Math.max(0, Math.ceil(dist - s))} m to go, ${['', 'first', 'second', 'third', 'fourth'][ahead]} of 4`);

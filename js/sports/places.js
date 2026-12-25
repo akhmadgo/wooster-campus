@@ -54,6 +54,13 @@ export const TRACK = { x: 272.04, z: 27.93, a: 0.54915, r: R, half: (400 - 2 * M
   };
 }
 
+// Outline of the track with a little margin
+export const TRACK_EDGE = Array.from({ length: 90 }, (_, i) => {
+  const a = (i / 90) * Math.PI * 2,
+    r = R + LANES * WIDE + 0.6;
+  return TRACK.at(r * Math.cos(a) + Math.sign(Math.cos(a)) * TRACK.half, r * Math.sin(a));
+});
+
 // Twelve courts in two fenced blocks, long side north to south
 export const COURTS = { y: 332.4, pad: [421, -300, 531, -226], blocks: [[429, -299.5, 519.5, -265.75], [430, -261.5, 520.5, -226.75]], list: [] };
 [-281.5, -243.2].forEach((z, k) => {

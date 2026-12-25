@@ -29,6 +29,7 @@ const CARTS = [
   [-276, -158, 0], // Kenarden
   [-84, -334, Math.PI / 2], // Bornhuetter
   [20, 226, -Math.PI / 2], // Luce
+  [394.5, -201, 0], // first tee of the golf course
 ];
 
 export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport }) {
