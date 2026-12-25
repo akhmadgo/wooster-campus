@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
 import { layout, roomAt, roomName, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
+import { sound } from './sound.js';
+import { styleOf } from './interior-kit.js';
 import { colliders, interiorSteps, dropInterior, prepareInteriors } from './interior.js';
 import { materials as roomMaterials } from './interior-textures.js';
 import { inPoly, edgeDist, segDist } from './geo.js';
@@ -397,6 +399,34 @@ async function boot(saved) {
     keep: coarse ? 4 : 12,
   });
 
+  // --- What is underfoot, for the sound of steps ---
+  const FLOOR = { carpet: 'carpet', greycarpet: 'carpet', darkvct: 'tile', tile: 'tile', terrazzo: 'tile', grey: 'tile', vct: 'tile' };
+  const surface = (x, z, p) => {
+    if (p.b) {
+      const r = roomAt(p.b, x, z, p.y).room,
+        s = styleOf(p.b);
+      if (r && 'bUVXS'.includes(r.type)) return 'tile';
+      const k = r ? s.floor : (s.hall ?? s.floor);
+      return FLOOR[k] || (/carpet/.test(k) ? 'carpet' : 'wood');
+    }
+    if (fieldsBox.some((q) => inPoly(x, z, q))) return 'track';
+    if (!isGrass(x, z) || Math.abs(p.y - ground.sample(x, z)) > 0.08) return 'stone';
+    return season === 'winter' ? 'snow' : season === 'fall' && near(x, z) ? 'leaves' : 'grass';
+  };
+  let atX = 1e9,
+    atZ = 0,
+    trunks = 0;
+  // Trees within 14 m; looked up again after a few steps
+  const near = (x, z) => {
+    if (Math.hypot(x - atX, z - atZ) > 4) {
+      atX = x;
+      atZ = z;
+      trunks = 0;
+      for (const t of trees.data) if (Math.abs(t.x - x) < 14 && Math.abs(t.z - z) < 14) trunks++;
+    }
+    return trunks;
+  };
+
   // --- Player ---
   let tx = 1e9, // where the trees were last sorted from
     tz = 0;
@@ -408,6 +438,8 @@ async function boot(saved) {
       coarse,
       calm,
       isNight: () => time === 'night',
+      surface,
+      air: (p) => ({ season, time, quiet: /lib/.test(p.b?.key), trees: p.b ? 0 : Math.min(1, near(p.x, p.z) / 7) }),
       onTeleport: (x, z) => {
         halls.now(x, z);
         tx = 1e9;
@@ -764,8 +796,11 @@ async function boot(saved) {
     for (const d of doors) {
       const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - me.x, d.z - me.z) < 3.4 ? 1 : 0;
       if (d.t !== o) {
+        const was = d.t;
+        if (!was && playing) sound.play('door-open', { at: [d.x, d.y + 1, d.z] });
         d.t += Math.sign(o - d.t) * Math.min(Math.abs(o - d.t), dt * 2.6);
         d.g.rotation.y = d.a + d.sg * -1.5 * d.t * d.t * (3 - 2 * d.t) * -1;
+        if (!d.t && was) sound.play('door-shut', { at: [d.x, d.y + 1, d.z] });
       }
     }
     const t = U.uT.value;
@@ -860,6 +895,9 @@ async function boot(saved) {
   $('go').disabled = $('tourBtn').disabled = $('lookBtn0').disabled = false;
   $('go').focus({ preventScroll: true });
   window.campus = {
+    sound,
+    playSound: (n) => sound.play(n, { power: 0.8 }),
+    surface: () => surface(me.x, me.z, me),
     me,
     player,
     avatar: player.avatar,

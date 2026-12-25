@@ -1,5 +1,6 @@
 // What a crash does to a golf cart: dents where it was hit, broken lamps, a cracked windscreen, bits flying off and smoke.
 import * as THREE from 'three';
+import { sound } from './sound.js';
 
 const noise = (x, y, z) => {
   const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
@@ -243,6 +244,7 @@ export function createCrashes({ scene, G, ground, calm }) {
         const x = side ? 0.42 : -0.42;
         if (hard < need || c.broken[k + side] || Math.hypot(p[0] - x, p[1] - z) > 0.62) continue;
         c.broken[k + side] = 1;
+        sound.play('glass', { at: [at[0], c.y, at[1]] });
         const g = c[k].geometry.clone(),
           a = g.attributes.position.array;
         for (let i = 0; i < a.length; i += 3) if (a[i] > 0 === !!side) a.set([x, 0.6, Math.sign(z) * 0.9], i);

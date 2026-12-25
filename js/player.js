@@ -1,4 +1,5 @@
 // You: moving around, looking around, getting in and out of carts, and choosing how you look.
+import { sound, around } from './sound.js';
 import { createAvatar } from './avatar.js';
 import { createCamera } from './camera.js';
 import { createCarts, createMotor } from './cart.js';
@@ -31,7 +32,7 @@ const CARTS = [
   [20, 226, -Math.PI / 2], // Luce
 ];
 
-export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport }) {
+export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport, surface, air }) {
   const V = $('view'),
     // heading: the way the body faces (0 = +z); yaw: the way you look (0 = -z)
     me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0, heading: 0, cart: null },
@@ -99,6 +100,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     scene.add(avatar.group);
     avatar.still();
     motor.stop();
+    sound.play('seat');
     avatar.bones.neck.scale.setScalar(1);
     $('hint').classList.remove('on');
     return c;
@@ -114,7 +116,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     c.body.add(avatar.group);
     avatar.group.position.set(0, 0, 0);
     avatar.group.rotation.set(0, 0, 0);
-    motor.start();
+    sound.play('seat');
     if (coarse) hint('Push the left thumb up to go, pull it down to brake and back up. Left and right steer.', 7000);
     else hint('Up arrow goes, down arrow brakes and backs up, left and right steer. Press E to get out.', 7000);
     refresh();
@@ -146,6 +148,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (!me.cart || me.cart.health >= 1) return;
     carts.fix(me.cart);
     me.cart.told = false;
+    sound.play('fix');
     hint('Good as new.', 2500);
     refresh();
   };
@@ -191,7 +194,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (e.code === 'KeyE' || e.code === 'KeyF') act();
     if (e.code === 'KeyR') repair();
     if (e.code === 'KeyV' || e.code === 'KeyC') setView(view === 'first' ? 'third' : 'first');
-    if (e.code === 'KeyN' && me.cart) setMute(!motor.muted);
+    if (e.code === 'KeyN') setMute(!sound.muted);
+    if (e.code === 'KeyB' && me.cart) sound.play('horn');
     if (e.code === 'KeyH') showHelp(true);
   });
   addEventListener('keyup', (e) => {
@@ -282,15 +286,13 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     refresh();
   };
   const setMute = (m) => {
-    motor.mute(m);
-    if (!m && me.cart) motor.start();
+    sound.mute(m);
     refresh();
   };
   let shown = '';
   const refresh = () => {
     $('viewBtn').textContent = view === 'first' ? 'See myself' : 'Through my eyes';
-    $('soundBtn').hidden = !me.cart;
-    $('soundBtn').textContent = motor.muted ? 'Sound on' : 'Sound off';
+    $('soundBtn').textContent = sound.muted ? 'Sound on' : 'Sound off';
     let t = '';
     if (playing && !tour?.on() && !busy()) {
       if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
@@ -321,9 +323,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     V.focus({ preventScroll: true });
   };
   // Opening the audio device can take a few hundred ms, so do it during the fade after the first click, not when getting into a cart
-  for (const id of ['go', 'tourBtn']) $(id).addEventListener('click', () => setTimeout(motor.start, 320), { once: true });
+  document.addEventListener('click', (e) => e.target.closest?.('button') && sound.play('click'));
+  for (const id of ['go', 'tourBtn']) $(id).addEventListener('click', () => setTimeout(sound.start, 320), { once: true });
   $('soundBtn').onclick = () => {
-    setMute(!motor.muted);
+    setMute(!sound.muted);
     V.focus({ preventScroll: true });
   };
   $('moreBtn').onclick = () => {
@@ -493,14 +496,28 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   const pose = { floor: collide.footing },
     eye = [0, 0, 0];
 
+  // A step sounds when a foot lands
+  const down = [true, true];
+  const steps = () => {
+    avatar.feet.forEach((f, i) => {
+      if (f.on && !down[i] && playing && !me.cart) {
+        const v = Math.hypot(me.vx, me.vz);
+        if (v > 0.3) sound.play('step-' + surface(f.x, f.z, me), { at: [f.x, f.y, f.z], power: clamp(v / 9, 0.12, 1), gain: 0.75 });
+      }
+      down[i] = f.on;
+    });
+  };
   let tick = 0;
   const update = (dt) => {
     step(dt);
+    const look = playing ? me.yaw : 0;
+    sound.listen(me.x, me.y + 1.5, me.z, look, me.b ? (/chapel|gym|track/.test(me.b.zones?.[0]?.kind) ? 0.5 : 0.13) : 0);
+    around(dt, { x: me.x, y: me.y, z: me.z, inside: me.b, speed: me.cart ? Math.abs(me.cart.v) : 0, ...air(me) });
     for (const c of carts.list) {
       if (c !== me.cart) carts.park(c, dt);
       if (c.crash) {
         const far = Math.hypot(c.x - me.x, c.z - me.z);
-        if (far < 40) motor.crash(c.crash / (1 + far * 0.12));
+        if (far < 60) sound.play('crash', { at: [c.x, c.y, c.z], power: c.crash / 8 });
         c.crash = 0;
         refresh();
       }
@@ -523,6 +540,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     }
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
     avatar.update(dt, pose);
+    steps();
     carts.lights(c, isNight());
     carts.crashes.update(dt, carts.list, me);
 

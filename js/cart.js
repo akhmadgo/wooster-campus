@@ -1,5 +1,6 @@
 // Golf carts: the model, how it drives, and the hum of the motor. Each cart faces +z at heading 0.
 import * as THREE from 'three';
+import { sound } from './sound.js';
 import { createCrashes, pane } from './crash.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -466,110 +467,17 @@ export function createCarts({ scene, ground, collide, spots, calm }) {
   return { list, drive, park, seat, exit, nearest, lights, free, TOP, looks: [mat.cracked, mat.lensOn, mat.tailOn], crashes, fix: crashes.fix };
 }
 
-// Soft electric motor: two quiet tones that rise with speed, plus tyre noise. Never starts by itself.
+// Soft electric motor: two quiet tones that rise with speed, and the tyres.
 export function createMotor() {
-  let ctx = null,
-    n = null,
-    muted = false;
-  try {
-    muted = localStorage.getItem('campus-mute') === '1';
-  } catch {}
-  const start = () => {
-    if (muted) return;
-    try {
-      if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const out = ctx.createGain(),
-          low = ctx.createBiquadFilter(),
-          a = ctx.createOscillator(),
-          b = ctx.createOscillator(),
-          whine = ctx.createGain(),
-          tone = ctx.createGain(),
-          hiss = ctx.createBufferSource(),
-          band = ctx.createBiquadFilter(),
-          road = ctx.createGain(),
-          buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate),
-          d = buf.getChannelData(0);
-        for (let i = 0, v = 0; i < d.length; i++) d[i] = (v = v * 0.96 + (Math.random() * 2 - 1) * 0.04) * 6;
-        hiss.buffer = buf;
-        hiss.loop = true;
-        a.type = 'triangle';
-        b.type = 'sine';
-        low.type = 'lowpass';
-        low.frequency.value = 900;
-        band.type = 'bandpass';
-        band.frequency.value = 320;
-        band.Q.value = 0.5;
-        out.gain.value = 0;
-        whine.gain.value = 0.25;
-        a.connect(tone).connect(low);
-        b.connect(whine).connect(low);
-        hiss.connect(band).connect(road).connect(low);
-        low.connect(out).connect(ctx.destination);
-        a.start();
-        b.start();
-        hiss.start();
-        const N = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate),
-          w = N.getChannelData(0);
-        for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
-        n = { noise: N, out, a, b, tone, whine, road };
-      }
-      ctx.resume?.()?.catch?.(() => {});
-    } catch {
-      ctx = n = null; // sound is refused here; the cart still drives
-    }
-  };
+  const low = sound.loop('motor', 'triangle', { freq: 900, ease: 0.1 }),
+    whine = sound.loop('whine', 'sine', { freq: 1400, ease: 0.1 }),
+    road = sound.loop('road', 'noise', { type: 'bandpass', freq: 320, q: 0.5 });
   const set = (speed, load) => {
-    if (!n) return;
-    const t = ctx.currentTime,
-      v = Math.abs(speed) / TOP,
-      to = (p, x, k = 0.08) => p.setTargetAtTime(x, t, k);
-    to(n.a.frequency, 62 + v * 150);
-    to(n.b.frequency, 190 + v * 640);
-    to(n.tone.gain, 0.16 + 0.3 * load);
-    to(n.whine.gain, 0.02 + 0.07 * v + 0.05 * load);
-    to(n.road.gain, v * 0.5);
-    to(n.out.gain, muted ? 0 : 0.05 + 0.13 * v + 0.05 * load, 0.12);
+    const v = Math.abs(speed) / TOP;
+    low.set(0.03 + 0.07 * v + 0.05 * load, { pitch: 62 + v * 150 });
+    whine.set(0.004 + 0.02 * v + 0.012 * load, { pitch: 190 + v * 640 });
+    road.set(v * 0.16);
   };
-  // Thud, crunch and a rattle of metal; hard is the closing speed
-  const crash = (hard) => {
-    if (!n || muted) return;
-    const t = ctx.currentTime,
-      loud = Math.min(1, hard / 7),
-      voice = (node, type, freq, q, gain, len, delay = 0) => {
-        const f = ctx.createBiquadFilter(),
-          g = ctx.createGain();
-        f.type = type;
-        f.frequency.value = freq;
-        f.Q.value = q;
-        g.gain.setValueAtTime(0, t + delay);
-        g.gain.linearRampToValueAtTime(gain * loud, t + delay + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + delay + len);
-        node.connect(f).connect(g).connect(ctx.destination);
-        node.start(t + delay, node.buffer ? Math.random() : undefined);
-        node.stop(t + delay + len + 0.05);
-      },
-      grit = () => Object.assign(ctx.createBufferSource(), { buffer: n.noise }),
-      thud = ctx.createOscillator();
-    thud.frequency.setValueAtTime(120, t);
-    thud.frequency.exponentialRampToValueAtTime(42, t + 0.16);
-    voice(thud, 'lowpass', 400, 0.5, 0.5, 0.26);
-    voice(grit(), 'bandpass', 900, 0.6, 0.5, 0.22);
-    if (hard > 2.4) {
-      voice(grit(), 'bandpass', 2600, 5, 1.0, 0.35, 0.02);
-      voice(grit(), 'bandpass', 4300, 9, 1.1, 0.5, 0.06);
-    }
-  };
-  const stop = () => {
-    if (!n) return;
-    n.out.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
-  };
-  const mute = (m) => {
-    muted = m;
-    try {
-      localStorage.setItem('campus-mute', m ? '1' : '0');
-    } catch {}
-    if (m) stop();
-  };
-  return { start, set, stop, mute, crash, get muted() { return muted; }, get running() { return !!n && ctx.state === 'running'; } };
+  const stop = () => [low, whine, road].forEach((l) => l.set(0));
+  return { set, stop };
 }

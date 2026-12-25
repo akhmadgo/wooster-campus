@@ -51,7 +51,7 @@ const start = () => {
   try {
     if (!ctx) build();
     ctx.resume?.()?.catch?.(() => {});
-    bus.gain.setTargetAtTime(0.9, ctx.currentTime, 0.25);
+    bus.gain.setTargetAtTime(2, ctx.currentTime, 0.25);
   } catch {
     ctx = null; // sound is refused here; everything else still works
   }
