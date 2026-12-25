@@ -299,7 +299,7 @@ async function boot(saved) {
           return e < 0.6 ? null : [x, z, h, Math.max(1.1, Math.min(r, (e - 0.1) / 1.35))];
         })
         .filter(Boolean),
-      [...shrubs, ...W.horizon(ground)],
+      [...shrubs.filter((s) => !list.some((b) => b.data.parts.some((p) => inPoly(s[0], s[1], p.p)))), ...W.horizon(ground)],
       ground,
       U,
       renderer,

@@ -5,7 +5,7 @@ import { doorway, stairs } from './interior.js';
 import { LOOK, furnishFloor, furnishRoom } from './library-rooms.js';
 
 const T = 0.055, // half a partition
-  IN = 0.3, // thickness of the outside walls
+  IN = 0.315, // thickness of the outside walls
   CEIL = [1.16, 1.14, 1.08];
 
 export function* library(kit, open) {
@@ -409,7 +409,7 @@ function* lining(kit, F, lines) {
         H = h.y1 - h.y0,
         e = 0.075,
         k = S.frame || S.trim,
-        deep = h.o.type === 'win' ? 0.12 : IN;
+        deep = h.o.type === 'win' ? 0.02 : IN;
       if (h.o.type === 'gap') {
         const g = f.at(0, y - h.y0, 0),
           H2 = h.y1 - y;

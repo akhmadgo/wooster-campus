@@ -292,6 +292,19 @@ export const styleOf = (b) => (cache[b.key] ??= { ...BASE, ...STYLE[b.key] });
 export const IN = 0,
   OUT = Math.PI;
 
+// Furniture people sit on: height of the seat, places along its width, turn if it does not face +z
+const SEATS = {
+  chairWood: [0.45, [0]],
+  chairSlat: [0.45, [0]],
+  chairShell: [0.45, [0]],
+  chairSwivel: [0.52, [0]],
+  armchair: [0.44, [0]],
+  loveseat: [0.44, [-0.32, 0.32]],
+  sofa: [0.44, [-0.6, 0.6]],
+  stool: [0.76, [0]],
+  tabletDesk: [0.45, [0]],
+  pew: [0.44, [0], Math.PI],
+};
 class Frame {
   constructor(kit, x, y, z, th) {
     Object.assign(this, { kit, x, y, z, th, c: Math.cos(th), s: Math.sin(th) });
@@ -305,7 +318,10 @@ class Frame {
   }
   // Put a model here. k: colour, cell: pattern, s: scale (number or [x, y, z])
   add(name, o = {}) {
-    if (!this.kit.build) return this;
+    if (!this.kit.build) {
+      if (name in SEATS) this.kit.sit(this, name, o);
+      return this;
+    }
     const { x = 0, y = 0, z = 0, a = 0, k, cell, s = 1 } = o,
       [X, Z] = this.p(x, z),
       t = this.th + a,
@@ -358,6 +374,16 @@ export class Kit {
   }
   seed(s) {
     this.r = seedOf(this.b.key + s);
+  }
+  // Notes a seat in b.seats: where a person sits (y is the height of the seat), which way they face, and the floor below.
+  // Done once per building, with the colliders.
+  sit(f, name, { x = 0, y = 0, z = 0, a = 0 }) {
+    const [h, places, turn = 0] = SEATS[name],
+      t = f.th + a;
+    for (const q of places) {
+      const [X, Z] = f.p(x + q * Math.cos(a), z - q * Math.sin(a));
+      (this.b.seats ||= []).push({ x: X, y: f.y + y + h, z: Z, heading: Math.atan2(Math.sin(t + turn), Math.cos(t + turn)), floor: f.y, kind: name });
+    }
   }
   rnd() {
     // mulberry32: neighbouring seeds give unrelated rooms
@@ -692,7 +718,12 @@ class Storey extends THREE.LOD {
     // the first time everything is drawn, so that it reaches the graphics card before you do
     const all = this.first;
     this.first = false;
-    if (this.deep) for (const m of this.rest) m.visible = all || y < this.deep;
+    // out of sight, but still casting shadows (layer 2, see render.js)
+    if (this.deep) {
+      const l = all || y < this.deep ? 1 : 2;
+      if (l !== this.layer) for (const m of this.rest) m.layers.set(l);
+      this.layer = l;
+    }
     for (const g of this.groups) g.visible = all || (on && g.userData.box.distanceToPoint(at.set(e[12], y, e[14])) < g.userData.range);
   }
 }
