@@ -293,7 +293,7 @@ const TOPS = {
   jacket: { e: 0.019, loose: 0.026, hem: 0.945, cuff: 0.5, sl: (t) => 0.0155 + 0.006 * smooth(0.3, 0.46, t), rib: 1 },
   coat: { e: 0.034, loose: 0.028, hem: 0.835, cuff: 0.515, sl: (t) => 0.026 - 0.004 * smooth(0.36, 0.5, t) },
 };
-const HOLE = (type, fem) => limb([0, 1.4, -0.012], [0, 1.6, -0.03], type === 'coat' || type === 'hoodie' ? (fem ? 0.044 : 0.051) : fem ? 0.053 : 0.061, type === 'coat' || type === 'hoodie' ? 0.055 : fem ? 0.053 : 0.061);
+const HOLE = (fem) => limb([0, 1.4, -0.012], [0, 1.6, -0.03], fem ? 0.053 : 0.061, fem ? 0.053 : 0.061);
 const topField = (type, body, build, arms = true) =>
   once(`top ${type} ${body} ${build} ${arms}`, () => {
     const B = bodyOf(body, build),
@@ -303,7 +303,6 @@ const topField = (type, body, build, arms = true) =>
       sleeve = B.arm(T.sl),
       { armT } = B,
       hood = blend([ring([0, 1.463, -0.014], 0.08, 0.086, 0.0175, 0.4), 0], [egg([0, 1.408, -0.104], [0.092, 0.07, 0.036]), 0.05]),
-      hole = HOLE(type, B.fem),
       collar = type === 'coat' ? ring([0, 1.478, -0.01], 0.07, 0.076, 0.02, 0.25) : null,
       drape = (y) => mix(B.fem ? 0.102 : 0.122, 0.178, smooth(1.18, 0.93, y)),
       shift = B.SH[0] - 0.172;
@@ -316,7 +315,6 @@ const topField = (type, body, build, arms = true) =>
           r = ((x / w) ** 2.5 + (Math.abs(z + 0.008) / k) ** 2.5) ** 0.4;
         d = smin(d, Math.max((r - 1) * 0.13, y - 1.12), 0.05);
       }
-      if (type === 'hoodie' || collar) d = smax(d, -hole(x, y, z), 0.01);
       if (arms) d = smin(d, sleeve(x, y, z), 0.035);
       if (type === 'hoodie') {
         d = smin(d, hood(x, y, z), 0.022);
@@ -331,7 +329,6 @@ const topField = (type, body, build, arms = true) =>
         // quilting
         if (x > B.SH[0] && t > 0.02) d += 0.0075 * bump(((t / 0.085) % 1) - 0.5, 0, 0.13);
         else if (y < 1.42) d += 0.0085 * bump((((y - 0.83) / 0.096) % 1) - 0.5, 0, 0.11) * smooth(1.42, 1.38, y);
-        d += 0.005 * bump(x, 0, 0.0045) * (z > 0 ? 1 : 0);
       } else if (x > 0.17 + shift && t > 0.1) {
         // folds: inside the elbow and piled up above the cuff
         d -= 0.0024 * Math.sin(t * 120 + z * 80) * bump(t, ARM.up, 0.06) * (0.5 + 0.5 * smooth(-0.03, 0.03, z));
@@ -854,8 +851,8 @@ const topParts = (type, body, build, c) => {
     sleeveAt = (x, y, z) => Math.abs(x) > B.SH[0] + 0.02 && B.armT(x, y) > 0.06 && tube(Math.abs(x), y, z) < 0.014,
     shell = polygonise(f, [-0.5, T.hem - 0.05, -0.2, 0.5, 1.55, 0.21], 0.0115 * c),
     cut = clip(clip(shell, (x, y, z) => (sleeveAt(x, y, z) ? -1 : T.hem - y)), (x, y, z) => (sleeveAt(x, y, z) ? B.armT(x, y) - T.cuff : -1));
-  const neck = HOLE(type, B.fem),
-    body2 = type === 'hoodie' || type === 'coat' ? cut : clip(cut, (x, y, z) => (y > 1.38 ? -neck(x, y, z) : -1));
+  const neck = HOLE(B.fem),
+    body2 = clip(cut, (x, y, z) => (y > 1.38 ? -neck(x, y, z) : -1));
   if (type === 'jacket') {
     // sleeves in another colour, set in along a seam round the armhole
     const c0 = B.torso(T.e, T.loose),
@@ -877,9 +874,10 @@ const topParts = (type, body, build, c) => {
   }
   // neckline
   const lace = (P, r, k = 5) => curve(P, k).map(([x, y]) => [x, y, cast(f, [x, y, 0], [0, 0, 1], 0.22) + r * 0.6, r]);
-  if (type === 'tee' || type === 'crew' || type === 'jacket') {
+  {
     // a knitted collar along the edge of the opening
-    const r = type === 'tee' ? 0.005 : 0.0066,
+    const own = type !== 'crew' && type !== 'jacket',
+      r = type === 'tee' ? 0.005 : 0.0066,
       m = c < 1.4 ? 44 : c < 3 ? 24 : 12,
       q = (B.fem ? 0.053 : 0.061) + 0.001,
       ringAt = Array.from({ length: m }, (_, i) => {
@@ -890,9 +888,9 @@ const topParts = (type, body, build, c) => {
         return [x, y, Math.cos(b) * q - 0.018 - (y - 1.44) * 0.09, b];
       });
     out.push({
-      slot: type === 'tee' ? 'top' : 'trim',
+      slot: own ? 'top' : 'trim',
       bind: B.bind.chest,
-      tint: type === 'tee' ? () => [0.9, 0.9, 0.9] : null,
+      tint: own ? () => [0.9, 0.9, 0.9] : null,
       ...grid(
         ringAt.concat([ringAt[0]]).map(([x, y, z, b]) =>
           Array.from({ length: 8 }, (_, j) => {
@@ -913,8 +911,13 @@ const topParts = (type, body, build, c) => {
     if (type === 'jacket' || type === 'coat') {
       const top = type === 'coat' ? 1.462 : 1.405,
         ys = Array.from({ length: 14 }, (_, i) => mix(top, T.hem + 0.01, i / 13)),
-        z = (x, y) => cast(f, [x, y, 0], [0, 0, 1], 0.24);
-      if (type === 'coat') out.push({ slot: 'accent', bind: B.bind.hem, ...grid(ys.map((y) => [-0.005, 0.005].map((x) => [x, y, z(x, y) + 0.0014])), { from: [0, 1.2, 0] }) });
+        z = (x, y) => cast(f, [x, y, 0], [0, 0, 1], 0.24),
+        // the zip lies over the quilting, not in it
+        over = (y) => {
+          const front = Math.max(...[-0.03, -0.015, 0, 0.015, 0.03].map((h) => z(0, y + h))) + 0.0025;
+          return [[-0.008, -0.005], [-0.0055, 0], [0.0055, 0], [0.008, -0.005]].map(([x, d]) => [x, y, front + d]);
+        };
+      if (type === 'coat') out.push({ slot: 'accent', bind: B.bind.hem, ...grid(ys.map(over), { from: [0, 1.2, 0] }) });
       else {
         // snaps
         const d = [];
