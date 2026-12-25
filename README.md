@@ -26,7 +26,9 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 - `js/plans.js`: room lists, doors and notes for each building. Fix a wrong room here.
 - `js/facades.js`: what each building looks like outside (brick, windows, gables, doors). Fix a wrong facade here.
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
-- `js/exterior.js`, `js/interior.js`, `js/world.js`: geometry
+- `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
+- `js/interior-kit.js`: building blocks and the look of each hall; `js/furniture.js`, `js/interior-textures.js`: models and materials
+- `js/exterior.js`, `js/world.js`: geometry outside
 - `js/main.js`: loading, light, map, frame loop
 - `js/player.js`: movement, input, prompts, choosing your look
 - `js/person.js`, `js/avatar.js`: the person's body (made in code from blended shapes in `js/surface.js`) and how it moves
@@ -40,7 +42,11 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 
 ## Accuracy
 
-Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans. The interiors of Douglass, Bornhuetter and all non-dorm buildings are guesses, as are furniture and colours. The orientation of Armington and Stevenson is assumed. Tree positions, heights and crown sizes are surveyed, but species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
+Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. The interiors of Douglass and Bornhuetter and of all non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
+
+Finishes and furniture styles in Andrews, Armington, Babcock, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
+
+Known gaps: curved, corner and spiral stairs are drawn as straight ones (Brush, Babcock's north stair, Luce); the attic and ground floor of Gault Manor, the Compton rooms above Kittredge and a few of its corner rooms are missing; Bissman's rooms are shown as singles although an older plan marks many for two.
 
 ## Data credits
 

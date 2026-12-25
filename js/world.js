@@ -35,7 +35,7 @@ export function terrain(t, blds) {
         const X = P.p.map((p) => p[0]),
           Z = P.p.map((p) => p[1]);
         each(Math.min(...X) - 3, Math.min(...Z) - 3, Math.max(...X) + 3, Math.max(...Z) + 3, (x, z, o) => {
-          if (inPoly(x, z, P.p)) h[o] = Math.min(h[o], b.f0 - 0.6);
+          if (inPoly(x, z, P.p)) h[o] = Math.min(h[o], b.f0 - 0.6 - (b.sink || 0));
           else if (edgeDist(x, z, P.p) < 2.3) h[o] = Math.min(h[o], b.f0 - 0.1);
         });
       }
