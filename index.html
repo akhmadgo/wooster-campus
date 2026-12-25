@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>College of Wooster campus walk</title>
+<meta name="claude:search" content="A first-person 3D walk around the College of Wooster campus in Ohio, played like a video game. Stroll the brick paths, go through Kauke arch, walk into residence halls, climb the stairs and find a dorm room by number. Built from laser-scan heights, map footprints and published floor plans, with seasons, day and night, a campus map and a guided tour.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the campus"></canvas>
+<div id="fade"></div>
+
+<section id="start">
+  <h1>Walk the College of Wooster</h1>
+  <p id="intro">The whole campus at true scale. Go through Kauke arch, walk into the halls, climb the stairs, find your old room.</p>
+  <div class="row"><button id="go" class="main" disabled>Loading campus…</button><button id="tourBtn" disabled>Guided tour</button></div>
+  <p class="how"><span class="desk"><b>Walk</b> with the arrow keys or W A S D. <b>Look</b> by moving the mouse after you click, or by dragging. Hold <b>Shift</b> to run. Doors open by themselves.</span><span class="touch"><b>Walk</b> with the left thumb. <b>Look</b> by dragging on the right. Doors open by themselves.</span></p>
+</section>
+
+<div id="hud" hidden>
+  <div id="place"><strong id="pName"></strong><span id="pSub"></span></div>
+  <div id="tools">
+    <button id="mapBtn">Map and rooms</button>
+    <select id="season" aria-label="Season"><option value="summer">Summer</option><option value="fall">Fall</option><option value="winter">Winter</option></select>
+    <select id="time" aria-label="Time of day"><option value="day">Midday</option><option value="gold">Late afternoon</option><option value="night">Night</option></select>
+  </div>
+  <canvas id="mini" width="340" height="340" aria-hidden="true"></canvas>
+  <p id="hint"></p>
+  <div id="stick" aria-hidden="true"><i></i></div>
+</div>
+
+<section id="tour" hidden>
+  <h2 id="tTitle"></h2><p id="tText"></p>
+  <div class="row"><button id="tPrev">Back</button><button id="tNext" class="main">Next stop</button><button id="tEnd">Explore from here</button></div>
+</section>
+
+<section id="map" hidden>
+  <header><h2>Campus map</h2><button id="mapX">Close</button></header>
+  <div id="mapBody">
+    <div id="mapBox"><canvas id="mapC"></canvas></div>
+    <aside>
+      <label for="find">Building</label><select id="find"></select>
+      <h3 id="bName"></h3><p id="bNote"></p>
+      <div class="row"><button id="bGo" class="main">Go to the door</button></div>
+      <div id="roomRow"><label for="room">Room</label><div class="row"><select id="room"></select><button id="rGo">Go inside</button></div></div>
+      <p id="bSrc"></p>
+      <p id="key"><i style="background:#8c3b2c"></i>Residence halls <i style="background:#3b4a5f"></i>Others you can enter <i style="background:#8b8171"></i>Outside only</p>
+    </aside>
+  </div>
+  <footer>Building heights, trees and ground: USGS laser survey. Footprints and paths: © OpenStreetMap contributors, Overture Maps. Dorm layouts follow the college's published plans. Unofficial, not made by the college.</footer>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
