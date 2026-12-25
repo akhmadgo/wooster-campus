@@ -2,10 +2,14 @@ import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
 import { layout, floorsAt, inside, roomAt, roomName, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
-import { interior } from './interior.js';
+import { interior, interiorSteps } from './interior.js';
 import { inPoly, edgeDist, segDist } from './geo.js';
 import * as T from './textures.js';
 import * as W from './world.js';
+import { trees as plantTrees, SHRUB } from './trees.js';
+import { G, scenery, sunlight } from './render.js';
+import { skyLight, skyUniforms } from './sky.js';
+import { streamer } from './stream.js';
 
 const $ = (i) => document.getElementById(i),
   EYE = 1.66,
@@ -36,13 +40,14 @@ async function boot(saved) {
     return;
   }
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.BasicShadowMap; // filtering happens in render.js
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   let ratio = Math.min(devicePixelRatio, coarse ? 1.5 : 1.75);
   renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(66, 1, 0.08, 2600);
   cam.rotation.order = 'YXZ';
+  cam.layers.enable(1);
   scene.fog = new THREE.FogExp2(0xffffff, 0.0011);
 
   // --- Buildings ---
@@ -57,15 +62,10 @@ async function boot(saved) {
   const U = {
     uT: { value: 0 },
     uSun: { value: new THREE.Vector3(0, 1, 0) },
-    uTop: { value: new THREE.Color() },
-    uHor: { value: new THREE.Color() },
-    uGlow: { value: new THREE.Color() },
-    uCloud: { value: 0.5 },
-    uStar: { value: 0 },
     uSnow: { value: 0 },
-    uAmb: { value: 0.3 },
     uFall: { value: 0 },
   };
+  skyUniforms(U);
   const tb = T.brick(),
     bump = T.brickBump(),
     ts = T.stone(),
@@ -252,11 +252,14 @@ async function boot(saved) {
   }
 
   // --- Ground, trees, props ---
+  scenery(campus);
+  for (const d of doors) d.g.traverse((o) => o.layers.set(0));
   say('Planting trees…');
   await pause();
   const big = Math.min(4.76, (renderer.capabilities.maxTextureSize >= 8192 && !coarse ? 5100 : 4000) / ground.d),
-    mask = W.paint(D, ground, big);
-  scene.add(ground.mesh(W.groundMaterial(mask, ground, U)));
+    mask = W.paint(D, ground, big),
+    land = ground.mesh(W.groundMaterial(mask, ground, U));
+  scene.add(land);
   const lowC = W.paint(D, ground, 2),
     lowD = lowC.getContext('2d').getImageData(0, 0, lowC.width, lowC.height).data;
   const fieldsBox = D.areas.filter((a) => /football|soccer/.test(a.k) || a.n === 'Cindy Barr Field').map((a) => a.p);
@@ -275,8 +278,10 @@ async function boot(saved) {
         return Math.hypot(s.a[0] + s.d[0] * d.u + s.n[0] * 3 - x, s.a[1] + s.d[1] * d.u + s.n[1] * 3 - z) < 3;
       }),
     );
+  const props = W.props(D, ground, list, isGrass);
   const tl = D.trees.filter((t) => doorClear(t[0], t[1]) && !(Math.abs(t[0] + 195.4) < 3.4 && t[1] > 14 && t[1] < 122)),
-    trees = W.trees(
+    { beds, shrubs } = W.planting(list, isGrass, SHRUB),
+    trees = plantTrees(
       tl
         .map(([x, z, h, r]) => {
           let e = 1e9;
@@ -290,127 +295,43 @@ async function boot(saved) {
           return e < 0.6 ? null : [x, z, h, Math.max(1.1, Math.min(r, (e - 0.1) / 1.35))];
         })
         .filter(Boolean),
+      [...shrubs, ...W.horizon(ground)],
       ground,
       U,
+      renderer,
+      coarse,
     );
   scene.add(trees.group);
   for (const t of trees.data) pin(t.x, t.z, 0.14 + t.h * 0.011);
-  const props = W.props(D, ground, list, isGrass);
+  scenery(props.G);
+  for (const q of props.sq) q.layers.set(0);
   scene.add(props.G);
   for (const s of props.solids) pin(...s);
   const inFoot = (x, z) => nearB(x, z, 0.3),
-    blades = W.grassBlades(U, (x, z) => isGrass(x, z) && !inFoot(x, z), ground);
-  if (!coarse) scene.add(blades);
+    footprints = D.b.flatMap((b) => b.parts.map((p) => p.p)),
+    blades = W.grass(U, ground, W.lawnMask(lowC, ground, [...footprints, ...fieldsBox]), coarse);
+  scene.add(blades);
+  G.wHgt.value = ground.texture();
+  G.wLamp.value.w = 320;
+  G.wBox.value.set(ground.x0, ground.z0, 1 / ground.w, 1 / ground.d);
+  G.wSite.value = W.siteMap(ground, footprints, trees.data, props.lamps, beds, isGrass);
 
-  // --- Light ---
-  const sky = W.sky(U);
-  scene.add(sky);
-  const sun = new THREE.DirectionalLight(0xffffff, 3),
-    hemi = new THREE.HemisphereLight(0xffffff, 0x777766, 1);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(coarse ? 1536 : 3072, coarse ? 1536 : 3072);
-  const sc = sun.shadow.camera,
-    SR = 62;
-  Object.assign(sc, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 420 });
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.05;
-  scene.add(sun, sun.target, hemi);
-  const lampL = Array.from({ length: 5 }, () => {
-      const l = new THREE.PointLight('#ffd08a', 0, 26, 1.6);
-      scene.add(l);
-      return l;
-    }),
-    room = new THREE.PointLight('#fff3df', 0, 14, 1.2);
-  scene.add(room);
-  const pm = new THREE.PMREMGenerator(renderer),
-    envS = new THREE.Scene();
+  // --- Light: see render.js and sky.js ---
+  const sunny = sunlight(renderer, scene, [ground.x0, ground.z0, ground.w, ground.d], coarse, trees.casters),
+    sky = skyLight(renderer, scene, U, sunny.sun, coarse);
   let time = 'day',
-    season = 'summer',
-    envRT;
-  const TIMES = {
-    day: {
-      sun: [0.42, 0.8, 0.55],
-      c: '#fff3e2',
-      i: 3.6,
-      top: '#2f6fb8',
-      hor: '#b9d3e6',
-      glow: '#fff0d0',
-      hemi: 0.95,
-      hs: '#e3e9ee',
-      hg: '#8b8464',
-      exp: 0.78,
-      cloud: 0.5,
-      star: 0,
-      lamp: 0.1,
-      win: 0,
-    },
-    gold: {
-      sun: [-0.86, 0.3, 0.42],
-      c: '#ffc07a',
-      i: 3.9,
-      top: '#3f6fa6',
-      hor: '#f0c9a0',
-      glow: '#ff9a45',
-      hemi: 0.8,
-      hs: '#cbd3e6',
-      hg: '#8a6f4e',
-      exp: 0.84,
-      cloud: 0.55,
-      star: 0,
-      lamp: 0.9,
-      win: 0.55,
-    },
-    night: {
-      sun: [-0.45, 0.65, -0.35],
-      c: '#9db4e6',
-      i: 1.05,
-      top: '#0a1430',
-      hor: '#26304e',
-      glow: '#202c4c',
-      hemi: 0.62,
-      hs: '#6f80ad',
-      hg: '#3a3736',
-      exp: 1.2,
-      cloud: 0.35,
-      star: 1,
-      lamp: 2.6,
-      win: 1.5,
-    },
-  };
+    season = 'summer';
   const light = () => {
-    const t = TIMES[time],
-      w = season === 'winter';
-    U.uSun.value.set(...t.sun).normalize();
-    U.uTop.value.set(t.top).multiplyScalar(w ? 0.9 : 1);
-    U.uHor.value.set(w && time === 'day' ? '#cfd9e2' : t.hor);
-    U.uGlow.value.set(t.glow);
-    U.uCloud.value = w ? 0.85 : t.cloud;
-    U.uStar.value = t.star;
-    U.uAmb.value = { day: 0.34, gold: 0.22, night: 0.015 }[time];
-    sun.color.set(t.c);
-    sun.intensity = t.i * (w ? 0.8 : 1);
-    hemi.color.set(t.hs);
-    hemi.groundColor.set(w ? '#b9c0ca' : t.hg);
-    hemi.userData.i = t.hemi;
-    renderer.toneMappingExposure = t.exp;
-    scene.fog.color.copy(U.uHor.value).multiplyScalar(time === 'night' ? 0.55 : 0.93);
-    scene.fog.density = w ? 0.0016 : 0.0011;
+    const t = sky.set(time, season);
+    sunny.reset(U.uSun.value);
     props.glow.emissiveIntensity = t.lamp;
     mat.lit.emissiveIntensity = t.win;
-    envS.add(sky);
-    const o = envRT;
-    envRT = pm.fromScene(envS, 0, 0.1, 10);
-    scene.add(sky);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = time === 'night' ? 0.5 : 0.8;
-    o?.dispose();
   };
   const setSeason = () => {
     U.uSnow.value = season === 'winter' ? 1 : 0;
     U.uFall.value = season === 'fall' ? 1 : 0;
     trees.season(season);
     blades.visible = season !== 'winter';
-    blades.userData.fall(season === 'fall');
     tx = 1e9;
     snow.visible = season === 'winter';
     light();
@@ -436,13 +357,15 @@ async function boot(saved) {
   };
   for (const b of list) b.box = bbox(b);
   const boxD = (b, x, z) => Math.hypot(Math.max(b.box[0] - x, 0, x - b.box[2]), Math.max(b.box[1] - z, 0, z - b.box[3]));
-  const build = (b) => {
-    const { M, plates } = interior(b, null, true),
-      G = new THREE.Group();
+  const finish = function* (b, { M, plates }) {
+    const G = new THREE.Group();
+    b.mesh = G;
+    G.visible = false;
     for (const k in M)
       if (!M[k].empty) {
         const q = mesh(M[k], mat[k], k === 'paint');
         G.add(q);
+        yield;
       }
     if (plates.length) {
       const cw = 128,
@@ -495,8 +418,21 @@ async function boot(saved) {
       t.anisotropy = 8;
       G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.5 })));
     }
-    b.mesh = G;
+    scenery(G);
+    // Send the meshes to the graphics card one per frame, before they are needed.
     scene.add(G);
+    for (const q of G.children) {
+      const c = q.geometry.index.count;
+      for (const o of G.children) o.visible = o === q;
+      q.frustumCulled = false;
+      q.geometry.setDrawRange(0, 0);
+      G.visible = true;
+      yield 'frame';
+      q.geometry.setDrawRange(0, c);
+      q.frustumCulled = true;
+    }
+    G.visible = false;
+    for (const o of G.children) o.visible = true;
   };
   const drop = (b) => {
     scene.remove(b.mesh);
@@ -511,17 +447,16 @@ async function boot(saved) {
     });
     b.mesh = null;
   };
-  const interiors = (x, z, all) => {
-    let made = 0;
-    for (const b of list) {
-      if (!b.enter) continue;
-      const d = boxD(b, x, z);
-      if (d < 26 && !b.mesh && (all || !made)) {
-        build(b);
-        made++;
-      } else if (b.mesh && d > 70) drop(b);
-    }
-  };
+  const halls = streamer({
+    list,
+    scene,
+    dist: boxD,
+    open: (b) => interiorSteps(b, null, true),
+    finish,
+    drop,
+    changed: () => sunny.touch(),
+    keep: coarse ? 4 : 12,
+  });
 
   // --- Player ---
   const me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0 };
@@ -612,7 +547,7 @@ async function boot(saved) {
     const s = standing(x, z, y ?? 1e4);
     me.y = s.y;
     me.b = s.b;
-    interiors(x, z, true);
+    halls.now(x, z);
     tx = 1e9;
   };
   const door = (b) => {
@@ -1086,13 +1021,10 @@ async function boot(saved) {
     drawBig();
   };
   addEventListener('resize', size);
-  const WARM = new THREE.Color('#fff0da'),
-    WARM2 = new THREE.Color('#c2ab8c');
   let last = performance.now(),
     acc = 0,
     slow = 0,
-    orbit = 0,
-    inK = 0;
+    orbit = 0;
   const step = (dt) => {
     if (playing && $('map').hidden) {
       const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - (stick ? stick.dy : 0),
@@ -1143,22 +1075,13 @@ async function boot(saved) {
       tx = px;
       tz = pz;
       trees.update(px, pz);
+      land.userData.update(px, pz);
     }
-    if (!coarse && blades.visible) blades.userData.update(px, pz);
-    const g = 4,
-      sx = Math.round((px - Math.sin(cam.rotation.y) * 26) / g) * g,
-      sz = Math.round((pz - Math.cos(cam.rotation.y) * 26) / g) * g,
-      sy = playing ? me.y : 334;
-    sun.target.position.set(sx, sy, sz);
-    sun.position.set(sx, sy, sz).addScaledVector(U.uSun.value, 190);
-    inK +=
-      ((me.b && playing && !(me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.4) ? 1 : me.b && playing ? 0.7 : 0) - inK) * Math.min(1, dt * 4);
-    hemi.intensity = hemi.userData.i * (1 + inK * (time === 'night' ? 2.2 : 0.75));
-    hemi.color.set(TIMES[time].hs).lerp(WARM, inK);
-    hemi.groundColor.set(season === 'winter' ? '#b9c0ca' : TIMES[time].hg).lerp(WARM2, inK);
-    scene.environmentIntensity = (time === 'night' ? 0.5 : 0.8) * (1 - inK * 0.72);
-    room.intensity = inK * (time === 'night' ? 9 : 5);
-    room.position.set(px, cam.position.y + 0.75, pz);
+    blades.userData.follow(px, pz, cam.rotation.y);
+    sunny.follow(px, playing ? me.y : 334, pz, cam.rotation.y, me.x, me.y, me.z);
+    const inside = !me.b || !playing ? 0 : me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.4 ? 0.7 : 1;
+    sky.frame(dt, inside, px, cam.position.y, pz);
+    halls.tick(me.x, me.z, 3);
     for (const d of doors) {
       const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - px, d.z - pz) < 3.4 ? 1 : 0;
       if (d.t !== o) {
@@ -1194,14 +1117,6 @@ async function boot(saved) {
         }
       }
     }
-    if (time === 'night') {
-      const L = props.lamps.map((l) => [Math.hypot(l[0] - px, l[2] - pz), l]).sort((a, b) => a[0] - b[0]);
-      lampL.forEach((l, i) => {
-        const q = L[i][1];
-        l.position.set(q[0], q[1] + 3.6, q[2]);
-        l.intensity = 34;
-      });
-    } else for (const l of lampL) l.intensity = 0;
     if (snow.visible) {
       snow.position.set(px - 20, cam.position.y - 14, pz - 20);
       snow.visible = true;
@@ -1217,7 +1132,6 @@ async function boot(saved) {
     if ((acc += dt) > 0.2) {
       acc = 0;
       if (playing) {
-        interiors(me.x, me.z);
         where();
         mini();
       }
@@ -1233,7 +1147,6 @@ async function boot(saved) {
     renderer.render(scene, cam);
     requestAnimationFrame(frameFn);
   };
-  light();
   setSeason();
   size();
   if (saved?.x != null) {

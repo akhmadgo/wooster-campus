@@ -17,7 +17,15 @@ const ACC = ['#e0ad2b', '#4a6584', '#4f8a88', '#e0ad2b', '#b65b3a', '#6a7f55'].m
   FAB = ['#5f676c', '#7b6650', '#39506b', '#7a3034', '#6d7358', '#8d8470'].map(col),
   BED = ['#2b3d5c', '#8c2f39', '#50705c', '#c7b48a', '#5a4a78', '#d6d3cc', '#37393f', '#b26b3c'].map(col);
 
+// Runs to completion. `interiorSteps` is the same work with pauses between rooms, for building ahead while you walk.
 export function interior(b, solids, build = true) {
+  const g = interiorSteps(b, solids, build);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+export function* interiorSteps(b, solids, build = true) {
   const M = { paint: new Buf(), wood: new Buf(), carpet: new Buf(), tile: new Buf(), furn: new Buf(), books: new Buf(), light: new Buf() },
     plates = [],
     S = b.spec,
@@ -401,7 +409,8 @@ export function interior(b, solids, build = true) {
     pt(r, r.W / 2, r.D + (r.solo ? 0.1 : 0.02)),
     pt(r, -r.W / 2, r.D + (r.solo ? 0.1 : 0.02)),
   ];
-  for (const w of b.wings)
+  for (const w of b.wings) {
+    yield;
     w.floors.forEach((f, fi) => {
       const y = b.f0 + fi * H,
         { at, cw, hw, d } = w;
@@ -495,7 +504,9 @@ export function interior(b, solids, build = true) {
         });
       }
     });
+  }
   for (const r of b.solos) {
+    yield;
     if (build) {
       slab(rectOf(r, -0.3), r.y, 'wood');
       ceil(rectOf(r, -0.3), r.y);
@@ -516,6 +527,7 @@ export function interior(b, solids, build = true) {
 
   for (const z of b.zones)
     for (let fi = z.from; fi < z.to; fi++) {
+      yield;
       const y = b.f0 + fi * H,
         k = z.kind,
         P = z.poly;

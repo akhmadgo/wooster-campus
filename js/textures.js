@@ -167,142 +167,314 @@ export const tileFloor = () =>
       }
     }),
   );
+// Lawn seen from above: blade detail only, around mid grey. The ground shader supplies the colour.
 export const grass = () =>
   tex(
     cv(1024, 1024, (x, w, h, r) => {
-      x.fillStyle = '#5d7d38';
+      x.fillStyle = g(112);
       x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 700; i++) {
-        const R = 20 + r() * 80,
-          a = r() * w,
-          b = r() * h,
-          q = r();
-        for (const dx of [-w, 0, w])
-          for (const dy of [-h, 0, h]) {
-            const gr = x.createRadialGradient(a + dx, b + dy, 0, a + dx, b + dy, R);
-            gr.addColorStop(0, q < 0.5 ? 'rgba(110,138,62,.12)' : 'rgba(52,80,34,.12)');
-            gr.addColorStop(1, 'rgba(0,0,0,0)');
-            if (a + dx > -R && a + dx < w + R && b + dy > -R && b + dy < h + R) {
-              x.fillStyle = gr;
-              x.fillRect(a + dx - R, b + dy - R, 2 * R, 2 * R);
-            }
-          }
-      }
-      for (let i = 0; i < 70000; i++) {
+      x.lineCap = 'round';
+      for (let i = 0; i < 52000; i++) {
         const a = r() * w,
           b = r() * h,
-          q = r();
-        x.strokeStyle = `rgba(${60 + q * 90},${95 + q * 85},${35 + q * 45},.5)`;
-        x.beginPath();
-        x.moveTo(a, b);
-        x.lineTo(a + r() * 6 - 3, b - 3 - r() * 7);
-        x.stroke();
+          q = i / 52000,
+          v = (48 + q * 120 + r() * 60) | 0,
+          t = r() * 6.283,
+          l = 5 + r() * 11,
+          cx = Math.cos(t) * l,
+          cy = Math.sin(t) * l;
+        x.strokeStyle = `rgba(${v},${v},${v},${0.35 + q * 0.4})`;
+        x.lineWidth = 0.8 + r() * 1.3;
+        for (const dx of a < 16 ? [0, w] : a > w - 16 ? [0, -w] : [0])
+          for (const dy of b < 16 ? [0, h] : b > h - 16 ? [0, -h] : [0]) {
+            x.beginPath();
+            x.moveTo(a + dx, b + dy);
+            x.quadraticCurveTo(a + dx + cx * 0.6 + r() * 3, b + dy + cy * 0.6, a + dx + cx, b + dy + cy);
+            x.stroke();
+          }
       }
     }),
+    { data: 1 },
   );
+// Smooth tiling noise. R and G are broad patches, B is finer, A is speckle.
+export const noise = () => {
+  const n = 256,
+    d = new Uint8Array(n * n * 4),
+    r = rng(99),
+    f = (t) => t * t * (3 - 2 * t);
+  const layer = (c, first, count) => {
+    const o = [];
+    for (let k = 0; k < count; k++) {
+      const s = first << k;
+      o.push([s, Float32Array.from({ length: s * s }, r)]);
+    }
+    const v = new Float32Array(n * n);
+    let lo = 9,
+      hi = -9;
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        let q = 0,
+          a = 1;
+        for (const [s, L] of o) {
+          const X = (x / n) * s,
+            Y = (y / n) * s,
+            i = X | 0,
+            j = Y | 0,
+            u = f(X - i),
+            w = f(Y - j),
+            i1 = (i + 1) % s,
+            j1 = (j + 1) % s;
+          q += a * ((L[j * s + i] * (1 - u) + L[j * s + i1] * u) * (1 - w) + (L[j1 * s + i] * (1 - u) + L[j1 * s + i1] * u) * w);
+          a *= 0.52;
+        }
+        v[y * n + x] = q;
+        lo = Math.min(lo, q);
+        hi = Math.max(hi, q);
+      }
+    for (let i = 0; i < n * n; i++) d[i * 4 + c] = ((v[i] - lo) / (hi - lo)) * 255;
+  };
+  layer(0, 4, 6);
+  layer(1, 4, 6);
+  layer(2, 16, 4);
+  layer(3, 64, 2);
+  const t = new THREE.DataTexture(d, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+};
 export const paver = () =>
   tex(
     cv(1024, 1024, (x, w, h, r) => {
-      // running bond, 2 m tile
-      x.fillStyle = '#8e7466';
+      // worn clay pavers, running bond, 2 m tile
+      x.fillStyle = '#8c8072';
       x.fillRect(0, 0, w, h);
+      speckle(x, w, h, r, 9000, 0.12);
       const bh = 51.2,
         bw = 102.4;
-      for (let j = 0; j < 20; j++)
+      for (let j = 0; j < 20; j++) {
+        const row = Array.from({ length: 10 }, () => [r(), r(), r()]);
         for (let i = -1; i < 10; i++) {
-          const q = r(),
-            c = [150 + q * 44, 92 + q * 36, 76 + q * 34];
+          const [q, t, u] = row[(i + 10) % 10],
+            c = u < 0.16 ? [138 + q * 26, 112 + q * 22, 100 + q * 20] : [156 + q * 36, 112 + q * 34 + t * 14, 95 + q * 30 + t * 14],
+            X = i * bw + ((j % 2) * bw) / 2 + 2,
+            Y = j * bh + 2;
           x.fillStyle = `rgb(${c.map((v) => v | 0)})`;
-          x.fillRect(i * bw + ((j % 2) * bw) / 2 + 2, j * bh + 2, bw - 4, bh - 4);
+          x.fillRect(X, Y, bw - 4, bh - 4);
+          x.fillStyle = 'rgba(255,235,215,.13)';
+          x.fillRect(X, Y, bw - 4, 2.5);
+          x.fillStyle = 'rgba(40,20,10,.2)';
+          x.fillRect(X, Y + bh - 7, bw - 4, 3);
+          x.fillRect(X + bw - 6.5, Y, 2.5, bh - 4);
         }
-      speckle(x, w, h, r, 12000, 0.12);
+      }
+      speckle(x, w, h, r, 22000, 0.14);
     }),
   );
 export const asphalt = () =>
   tex(
     cv(512, 512, (x, w, h, r) => {
-      x.fillStyle = '#66676a';
+      x.fillStyle = '#626263';
       x.fillRect(0, 0, w, h);
-      speckle(x, w, h, r, 26000, 0.16);
+      speckle(x, w, h, r, 40000, 0.22);
     }),
   );
 export const concrete = () =>
   tex(
     cv(512, 512, (x, w, h, r) => {
-      x.fillStyle = '#c3beb3';
+      x.fillStyle = '#b3aca0';
       x.fillRect(0, 0, w, h);
-      speckle(x, w, h, r, 20000, 0.1);
-      x.fillStyle = 'rgba(70,64,54,.4)';
-      x.fillRect(0, 0, w, 3);
-      x.fillRect(0, 0, 3, h);
+      speckle(x, w, h, r, 26000, 0.12);
+      x.fillStyle = 'rgba(60,54,46,.5)';
+      x.fillRect(0, 0, w, 4);
+      x.fillRect(0, 0, 4, h);
     }),
   );
-export const bark = () =>
+// Fallen leaves on transparent ground, 2.4 m tile
+export const litter = () =>
   tex(
-    cv(128, 256, (x, w, h, r) => {
-      x.fillStyle = '#6e6456';
-      x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 260; i++) {
-        const v = r();
-        x.fillStyle = `rgba(${40 + v * 90},${36 + v * 80},${30 + v * 66},.5)`;
-        x.fillRect(r() * w, r() * h, 2 + r() * 5, 20 + r() * 60);
-      }
-    }),
-  );
-export const leaves = () =>
-  tex(
-    cv(512, 512, (x, w, h, r) => {
+    cv(1024, 1024, (x, w, h, r) => {
       x.clearRect(0, 0, w, h);
-      for (let i = 0; i < 1150; i++) {
-        const a = r() * 6.283,
-          d = Math.sqrt(r()) * 225,
-          X = 256 + Math.cos(a) * d,
-          Y = 256 + Math.sin(a) * d,
-          s = 8 + r() * 9,
-          v = (130 + r() * 125) | 0;
+      const P = ['#8a4a1e', '#a8651f', '#b98a2e', '#6f4a28', '#94331c', '#7f6a34', '#5d3f27'];
+      for (let i = 0; i < 900; i++) {
+        const a = 24 + r() * (w - 48),
+          b = 24 + r() * (h - 48);
         x.save();
-        x.translate(X, Y);
+        x.translate(a, b);
         x.rotate(r() * 6.283);
-        x.fillStyle = `rgb(${v},${v},${(v * 0.92) | 0})`;
-        x.beginPath();
-        x.moveTo(-s, 0);
-        x.quadraticCurveTo(-s * 0.2, -s * 0.75, s, 0);
-        x.quadraticCurveTo(-s * 0.2, s * 0.75, -s, 0);
-        x.fill();
-        x.strokeStyle = 'rgba(0,0,0,.18)';
-        x.beginPath();
-        x.moveTo(-s, 0);
-        x.lineTo(s, 0);
-        x.stroke();
+        x.scale(1, 0.55 + r() * 0.45);
+        x.fillStyle = 'rgba(20,12,6,.35)';
+        lobed(x, 21, 2);
+        x.fillStyle = P[(r() * 7) | 0];
+        lobed(x, 13 + r() * 8, 0);
         x.restore();
       }
     }),
-    { clamp: 1 },
   );
-export const twigs = () =>
+const lobed = (x, s, o) => {
+  // oak-like outline, stem at the origin, pointing along +x
+  x.beginPath();
+  x.moveTo(o, o);
+  for (const k of [1, -1]) {
+    const P = k > 0 ? [0.12, 0.1, 0.3, 0.36, 0.42, 0.16, 0.62, 0.42, 0.72, 0.17, 0.88, 0.26, 1, 0] : [0.88, -0.26, 0.72, -0.17, 0.62, -0.42, 0.42, -0.16, 0.3, -0.36, 0.12, -0.1, 0, 0];
+    for (let i = 0; i < P.length; i += 2) x.lineTo(o + (P[i] - 0.5) * 2 * s, o + P[i + 1] * 1.7 * s);
+  }
+  x.fill();
+};
+// Wood of a shade tree: vertical plates with dark furrows
+export const bark = () =>
   tex(
-    cv(512, 512, (x, w, h, r) => {
+    cv(256, 512, (x, w, h, r) => {
+      x.fillStyle = '#57504a';
+      x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 520; i++) {
+        const v = 92 + r() * 70,
+          a = r() * w,
+          b = r() * h,
+          q = 7 + r() * 12,
+          l = 26 + r() * 64;
+        x.fillStyle = `rgba(${v + 6},${v},${v - 8},.62)`;
+        for (const dx of [-w, 0, w])
+          for (const dy of [-h, 0, h]) {
+            x.beginPath();
+            x.ellipse(a + dx, b + dy, q / 2, l / 2, (r() - 0.5) * 0.16, 0, 7);
+            x.fill();
+          }
+      }
+      for (let i = 0; i < 150; i++) {
+        x.strokeStyle = `rgba(28,24,20,${0.2 + r() * 0.35})`;
+        x.lineWidth = 1 + r() * 2.5;
+        const a = r() * w,
+          b = r() * h;
+        x.beginPath();
+        x.moveTo(a, b);
+        x.quadraticCurveTo(a + r() * 14 - 7, b + 30, a + r() * 10 - 5, b + 50 + r() * 50);
+        x.stroke();
+      }
+      speckle(x, w, h, r, 6000, 0.12);
+    }),
+  );
+// Foliage atlas, 4 x 2 pictures. Each spray starts at the left edge and grows right.
+// Top row: oak, mixed, small leaves, evergreen shrub. Bottom row: two spruce boughs, two bare twigs.
+// Red is brightness, green picks between the two leaf colours, alpha is the cut-out.
+export const foliage = () => {
+  const S = 512,
+    c = cv(S * 4, S * 2, (x, w, h, r) => {
       x.clearRect(0, 0, w, h);
-      x.strokeStyle = '#fff';
       x.lineCap = 'round';
-      const b = (X, Y, a, l, t) => {
-        if (l < 9) return;
-        const p = X + Math.cos(a) * l,
-          q = Y + Math.sin(a) * l,
-          v = (150 + r() * 80) | 0;
-        x.strokeStyle = g(v);
+      const cell = (i, f) => {
+        x.save();
+        x.beginPath();
+        x.rect((i % 4) * S + 3, (i >> 2) * S + 3, S - 6, S - 6);
+        x.clip();
+        x.translate((i % 4) * S, (i >> 2) * S + S / 2);
+        f();
+        x.restore();
+      };
+      const stick = (P, t, v) => {
+        x.strokeStyle = `rgb(${v},90,0)`;
         x.lineWidth = t;
         x.beginPath();
-        x.moveTo(X, Y);
-        x.lineTo(p, q);
+        x.moveTo(P[0], P[1]);
+        x.quadraticCurveTo(P[2], P[3], P[4], P[5]);
         x.stroke();
-        const n = r() < 0.35 ? 3 : 2;
-        for (let i = 0; i < n; i++) b(p, q, a + (r() - 0.5) * 1.5, l * (0.62 + r() * 0.2), Math.max(1.6, t * 0.66));
       };
-      for (let i = 0; i < 5; i++) b(256 + r() * 80 - 40, 470, -1.57 + (i - 2) * 0.32, 95, 9);
+      const leaves = (n, size, kind, spread) => {
+        const tw = [];
+        stick([20, 0, 200, r() * 40 - 20, 440, r() * 40 - 20], 7, 70);
+        for (let i = 0; i < 11; i++) {
+          const a = 60 + i * 34,
+            s = i % 2 ? 1 : -1,
+            l = spread * (1 - Math.abs(i - 4.5) / 11) * (0.75 + r() * 0.4),
+            b = a + l * (0.45 + r() * 0.35),
+            y = s * l;
+          stick([a, 0, a + l * 0.2, y * 0.6, b, y], 3.5, 80);
+          tw.push([a, 0, b, y]);
+        }
+        tw.push([330, 0, 455, 0], [100, 0, 330, 0]);
+        for (let i = 0; i < n; i++) {
+          const q = tw[(r() * tw.length) | 0],
+            t = 0.25 + r() * 0.8,
+            f = i / n;
+          x.save();
+          x.translate(q[0] + (q[2] - q[0]) * t + (r() - 0.5) * 40, q[1] + (q[3] - q[1]) * t + (r() - 0.5) * 40);
+          x.rotate(Math.atan2(q[3] - q[1], q[2] - q[0]) + (r() - 0.5) * 2.4);
+          x.scale(1, 0.5 + r() * 0.5);
+          const v = (70 + f * 105 + r() * 70) | 0,
+            hue = (r() * 255) | 0,
+            s = size * (0.75 + r() * 0.5);
+          x.fillStyle = `rgb(${v},${hue},0)`;
+          if (kind) {
+            x.beginPath();
+            x.moveTo(-s, 0);
+            x.quadraticCurveTo(-s * 0.1, -s * 0.85, s, 0);
+            x.quadraticCurveTo(-s * 0.1, s * 0.85, -s, 0);
+            x.fill();
+          } else lobed(x, s, 0);
+          x.strokeStyle = `rgba(${Math.min(255, v + 45)},${hue},0,.8)`;
+          x.lineWidth = 1.4;
+          x.beginPath();
+          x.moveTo(-s, 0);
+          x.lineTo(s * 0.9, 0);
+          x.stroke();
+          x.restore();
+        }
+      };
+      cell(0, () => leaves(430, 16.5, 0, 235));
+      cell(1, () => leaves(430, 14.5, 1, 235));
+      cell(2, () => leaves(440, 14, 1, 225));
+      cell(3, () => leaves(760, 10, 1, 225));
+      const bough = () => {
+        const twig = (X, Y, a, l, d) => {
+          for (let t = 0; t < l; t += 2.1)
+            for (const s of [-1, 1]) {
+              const p = X + Math.cos(a) * t,
+                q = Y + Math.sin(a) * t,
+                b = a + s * (0.6 + r() * 0.45),
+                n = 8 + r() * 6,
+                v = (60 + r() * 110 + (t / l) * 60) | 0;
+              x.strokeStyle = `rgb(${v},${(d * 90 + (t / l) * 150) | 0},0)`;
+              x.lineWidth = 1.9;
+              x.beginPath();
+              x.moveTo(p, q);
+              x.lineTo(p + Math.cos(b) * n, q + Math.sin(b) * n);
+              x.stroke();
+            }
+        };
+        for (let a = 30; a < 470; a += 21)
+          for (const s of [-1, 1]) {
+            const l = 200 * Math.pow(1 - a / 500, 0.75) * Math.min(1, a / 110 + 0.25) * (0.72 + r() * 0.4),
+              t = s * (0.75 + r() * 0.3);
+            twig(a, 0, t, l, 0);
+            if (l > 80) twig(a + Math.cos(t) * l * 0.45, Math.sin(t) * l * 0.45, t - s * 0.6, l * 0.5, 0.4);
+          }
+        twig(20, 0, 0, 470, 0.4);
+      };
+      cell(4, bough);
+      cell(5, bough);
+      const bare = () => {
+        const b = (X, Y, a, l, t) => {
+          if (l < 9) return;
+          const p = X + Math.cos(a) * l,
+            q = Y + Math.sin(a) * l,
+            v = (110 + r() * 110) | 0;
+          stick([X, Y, (X + p) / 2 + r() * 10 - 5, (Y + q) / 2 + r() * 10 - 5, p, q], t, v);
+          const n = r() < 0.4 ? 3 : 2;
+          for (let i = 0; i < n; i++) b(p, q, a + (r() - 0.5) * 1.5, l * (0.6 + r() * 0.24), Math.max(1.5, t * 0.62));
+        };
+        for (let i = 0; i < 4; i++) b(20 + i * 70, 0, (i % 2 ? 1 : -1) * (0.25 + r() * 0.3), 88, 4.5);
+        stick([18, 0, 200, 10, 330, 0], 5, 130);
+      };
+      cell(6, bare);
+      cell(7, bare);
     }),
-    { clamp: 1 },
-  );
+    t = tex(c, { data: 1, clamp: 1 });
+  t.premultiplyAlpha = true;
+  t.anisotropy = 4;
+  return t;
+};
 export const books = () =>
   tex(
     cv(1024, 256, (x, w, h, r) => {
@@ -320,51 +492,6 @@ export const books = () =>
         a += q;
       }
     }),
-  );
-export const needles = () =>
-  tex(
-    cv(256, 512, (x, w, h, r) => {
-      x.clearRect(0, 0, w, h);
-      const twig = (X, Y, a, l) => {
-        for (let t = 0; t < l; t += 1.6)
-          for (const s of [-1, 1]) {
-            const p = X + Math.cos(a) * t,
-              q = Y + Math.sin(a) * t,
-              b = a + s * (0.75 + r() * 0.3),
-              n = 9 + r() * 6,
-              v = (110 + r() * 120) | 0;
-            x.strokeStyle = g(v);
-            x.lineWidth = 1.7;
-            x.beginPath();
-            x.moveTo(p, q);
-            x.lineTo(p + Math.cos(b) * n, q + Math.sin(b) * n);
-            x.stroke();
-          }
-      };
-      for (let y = 500; y > 30; y -= 15)
-        for (const s of [-1, 1]) twig(128, y, -Math.PI / 2 + s * 1.05, 14 + 105 * Math.min(1, (1 - y / 512) * 3.2) * Math.min(1, y / 260 + 0.12));
-      twig(128, 508, -Math.PI / 2, 480);
-    }),
-    { clamp: 1 },
-  );
-export const blade = () =>
-  tex(
-    cv(128, 128, (x, w, h, r) => {
-      x.clearRect(0, 0, w, h);
-      for (let i = 0; i < 26; i++) {
-        const a = 14 + r() * 100,
-          t = 40 + r() * 75,
-          l = (r() - 0.5) * 34,
-          v = (150 + r() * 100) | 0;
-        x.fillStyle = `rgb(${v},${v},${(v * 0.8) | 0})`;
-        x.beginPath();
-        x.moveTo(a - 3, h);
-        x.quadraticCurveTo(a, h - t * 0.5, a + l, h - t);
-        x.quadraticCurveTo(a + 3, h - t * 0.5, a + 3, h);
-        x.fill();
-      }
-    }),
-    { clamp: 1 },
   );
 export const label = (text, o = {}) => {
   const c = document.createElement('canvas');
