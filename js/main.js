@@ -34,7 +34,11 @@ async function boot(saved) {
 
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+    // An opaque canvas: three.js always asks for alpha, and soft leaf edges would then let the page show through.
+    const want = { alpha: false, antialias: true, stencil: false, powerPreference: 'high-performance' };
+    const context = $('view').getContext('webgl2', want);
+    if (!context) throw new Error('no WebGL 2');
+    renderer = new THREE.WebGLRenderer({ canvas: $('view'), context, ...want });
   } catch (e) {
     say('This browser cannot show 3D graphics.');
     return;

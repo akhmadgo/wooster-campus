@@ -463,8 +463,8 @@ export function siteMap(ground, footprints, trees, lamps, beds, isGrass) {
 const LAWN = `
 uniform sampler2D tNoise; uniform float uSnow,uFall;
 vec3 lawn(vec4 a,vec4 b,float shade){
-  vec3 c=mix(vec3(.082,.118,.028),vec3(.135,.178,.044),smoothstep(.2,.7,a.r*.55+b.g*.45));
-  c=mix(c,vec3(.21,.235,.072),smoothstep(.45,.85,b.r*.5+a.g*.5)*.65);
+  vec3 c=mix(vec3(.092,.142,.032),vec3(.158,.222,.05),smoothstep(.2,.7,a.r*.55+b.g*.45));
+  c=mix(c,vec3(.225,.265,.075),smoothstep(.45,.85,b.r*.5+a.g*.5)*.65);
   c=mix(c,vec3(.19,.17,.075),smoothstep(.62,.9,b.b*.45+a.r*.55)*.4);
   c=mix(c,vec3(.075,.078,.032),smoothstep(.35,.95,shade)*.55*smoothstep(.3,.7,b.a*.4+b.g*.6));
   c=mix(c,c*vec3(1.35,1.05,.85),uFall*.55);

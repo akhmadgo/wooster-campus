@@ -46,7 +46,7 @@ const TIMES = {
     top: '#0a1530',
     hor: '#263150',
     glow: '#202c4c',
-    hemi: 0.42,
+    hemi: 0.62,
     hs: '#6f82b4',
     hg: '#33313a',
     env: 0.5,

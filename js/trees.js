@@ -397,11 +397,7 @@ varying vec3 vColA,vColB;${FADE}
 void main(){
   vec4 t=texture2D(tLeaf,vUv); vec2 g=fwidth(vUv)*vec2(2048.,1024.); float lod=max(0.,.5*log2(max(dot(g,g)*.5,1e-6)));
   
-  #ifdef EVERGREEN
-  float a=step(.4,t.a*(1.+lod*.3))*vFade; // dense plants: hard edges, or the wall behind shines through every overlap
-  #else
   float a=cover(t.a*(1.+lod*(uBare>.5?.1:.3)),vFade);
-  #endif
   if(a<.06) discard;
   vec3 q=t.rgb/max(t.a,.01); vec3 alb=mix(vColA,vColB,q.g)*(.12+1.15*q.r); float tilt=.55+.9*fract(q.g*7.3+vRnd);
   #ifndef EVERGREEN
@@ -437,6 +433,7 @@ void main(){
     });
   const barkMat = (range) => {
     const m = new THREE.MeshLambertMaterial({ map: bark, alphaToCoverage: true });
+    m.color.setRGB(1.2, 1.32, 1.46); // greyer than the raw texture, as in the photos
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uRange: { value: new THREE.Vector4(...range) }, uT: U.uT, uSnow: U.uSnow });
       s.vertexShader = s.vertexShader
