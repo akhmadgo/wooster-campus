@@ -1,6 +1,6 @@
 // Moves the person: planted feet, legs and arms solved from where feet and hands must be.
 import * as THREE from 'three';
-import { personGeometry, paint, REST, NAMES, ARM, LEG } from './person.js';
+import { personGeometry, paint, partsOf, sizeOf, skeleton, NAMES, ARM, LEG } from './person.js';
 import { smooth } from './surface.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -21,9 +21,9 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 const GAIT = [
   [0.2, 0.55, 0.66],
   [1.4, 0.95, 0.59],
-  [2.8, 1.36, 0.44],
-  [3.8, 1.5, 0.37],
-  [5.2, 1.62, 0.3],
+  [2.8, 1.45, 0.4],
+  [3.8, 1.55, 0.32],
+  [5.2, 1.66, 0.265],
   [8.5, 2.0, 0.22],
 ];
 const FORWARD = V(0, 0, 1),
@@ -60,9 +60,10 @@ const reach = (root, target, l1, l2, pole, d1, d2) => {
     .normalize();
 };
 
-export function createAvatar(look, fine = true) {
+// A skeleton that walks, stands and sits, without a mesh. Used by the player's avatar and by every student.
+export function createRig(look) {
   const group = new THREE.Group(),
-    mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, envMapIntensity: 0.6 }),
+    REST = skeleton(look.body),
     B = {},
     bones = NAMES.map((n) => {
       const b = new THREE.Bone(),
@@ -74,23 +75,21 @@ export function createAvatar(look, fine = true) {
       if (p) B[p].add(b);
       return (B[n] = b);
     });
-  mat.onBeforeCompile = cloth;
-  let mesh = new THREE.SkinnedMesh(personGeometry(look, fine), mat);
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  mesh.add(B.hips);
-  mesh.updateMatrixWorld(true);
-  mesh.bind(new THREE.Skeleton(bones));
-  group.add(mesh);
-  let cur = { ...look };
-  const setLook = (l) => {
-    if (l.hair !== cur.hair) {
-      const g = mesh.geometry;
-      mesh.geometry = personGeometry(l, fine);
-      g.dispose();
-    } else paint(mesh.geometry, l);
-    cur = { ...l };
+  group.add(B.hips);
+  let size = 1;
+  // Shoulders and height follow the body
+  const setBody = (l) => {
+    const R = skeleton(l.body);
+    size = (l.size || 1) * sizeOf(l);
+    group.scale.setScalar(size);
+    for (const n of NAMES) {
+      const [p, at] = R[n],
+        q = p ? R[p][1] : [0, 0, 0];
+      B[n].position.set(at[0] - q[0], at[1] - q[1], at[2] - q[2]);
+    }
+    return R;
   };
+  setBody(look);
 
   // Bone frames in the person's own space
   const fk = (n) => {
@@ -117,8 +116,9 @@ export function createAvatar(look, fine = true) {
   const foot = (s) => ({ s, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: true, t: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fp: 0, tx: 0, ty: 0, tz: 0, ph: s > 0 ? 0 : 0.5 });
   const L = foot(1),
     R = foot(-1);
-  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, blink: 2, drop: 0, vf: 0 };
+  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0 };
   let blend = 1,
+    pace = 0.38,
     was = null;
   const snap = bones.map(() => Q()),
     snapHip = V();
@@ -136,8 +136,8 @@ export function createAvatar(look, fine = true) {
     // resting place of a foot beside a standing person
     const c = Math.cos(o.heading),
       s = Math.sin(o.heading),
-      a = f.s * 0.098,
-      b = f.s * 0.018;
+      a = f.s * 0.098 * size,
+      b = f.s * 0.018 * size;
     f.tx = o.x + a * c + b * s;
     f.tz = o.z - a * s + b * c;
     f.ty = floor(f.tx, f.tz, o.y);
@@ -215,7 +215,7 @@ export function createAvatar(look, fine = true) {
           const u = (p - duty) / air,
             left = (1 - p) / freq,
             m = left + hold * mix(0.45, 0.4, st.run),
-            w = f.s * mix(0.085, 0.045, st.run);
+            w = f.s * mix(0.085, 0.045, st.run) * size;
           // aim for where the body will be, along the curve it is walking
           const bend = clamp(st.om * m, -1, 1),
             cb = Math.cos(bend / 2),
@@ -261,7 +261,7 @@ export function createAvatar(look, fine = true) {
     }
 
     // Each foot keeps to its own side: in a sharp turn a planted foot pivots along instead of crossing the other
-    const own = mix(0.06, 0.035, st.run);
+    const own = mix(0.06, 0.035, st.run) * size;
     for (const f of [L, R]) {
       const out = f.s * ((f.x - o.x) * cs - (f.z - o.z) * sn);
       if (out < own) {
@@ -280,10 +280,12 @@ export function createAvatar(look, fine = true) {
       idle = 1 - a,
       bobW = -Math.cos((ph - mid) * 2) * -0.016 * a * (1 - run),
       bobR = -Math.cos((ph - mid) * 2) * 0.036 * run,
-      sway = Math.cos(ph - mid) * mix(0.022, 0.01, run) * a + Math.sin(st.t * 0.5) * 0.012 * idle;
+      // standing: the weight rests on one leg, then on the other
+      rests = Math.tanh(Math.sin(st.t * 0.42 + st.own) * 5) * idle,
+      sway = Math.cos(ph - mid) * mix(0.022, 0.01, run) * a + rests * 0.02;
     let hy = 0.95 - 0.002 - 0.034 * run + bobW + bobR + Math.sin(st.t * 1.6) * 0.0015;
     const H = B.hips;
-    e.set(st.lean * 0.45, -swing * mix(0.1, 0.2, run) * a, Math.cos(ph - mid) * -0.045 * a + st.roll + Math.sin(st.t * 0.5) * 0.018 * idle, 'YXZ');
+    e.set(st.lean * 0.45, -swing * mix(0.1, 0.2, run) * a, Math.cos(ph - mid) * -0.045 * a + st.roll + rests * 0.035, 'YXZ');
     H.quaternion.setFromEuler(e);
     H.position.set(sway, hy, -st.lean * 0.05);
     // keep both feet within reach
@@ -303,7 +305,7 @@ export function createAvatar(look, fine = true) {
 
     // Spine and head
     const tw = swing * mix(0.09, 0.2, run) * a;
-    e.set(st.lean * 0.3 + st.drop * 0.5, tw, -st.roll * 0.3 - Math.sin(st.t * 0.5) * 0.012 * idle, 'YXZ');
+    e.set(st.lean * 0.3 + st.drop * 0.5, tw, -st.roll * 0.3 - rests * 0.03, 'YXZ');
     B.spine.quaternion.setFromEuler(e);
     fk('spine');
     e.set(st.lean * 0.25 + Math.sin(st.t * 1.6) * 0.01 + 0.02, tw * 1.1, Math.cos(ph - mid) * 0.03 * a, 'YXZ');
@@ -318,8 +320,8 @@ export function createAvatar(look, fine = true) {
     ]) {
       const w = -swing * s,
         sw = w * mix(0.42, 0.78, run) * a + mix(0.02, -0.18, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
-        out = mix(0.13, 0.17, run),
-        bend = mix(0.2 + (0.16 + 0.16 * w) * a, 1.55 + 0.25 * w, run),
+        out = mix(0.12 + 0.03 * idle, 0.17, run),
+        bend = mix(0.3 + (0.08 + 0.16 * w) * a, 1.55 + 0.25 * w, run),
         ca = Math.cos(sw),
         sa = Math.sin(sw);
       d1.set(s * Math.sin(out), -Math.cos(out) * ca, Math.cos(out) * sa);
@@ -328,6 +330,99 @@ export function createAvatar(look, fine = true) {
       e.set(-0.05, 0, -s * 0.06);
       B['hand' + S].quaternion.setFromEuler(e);
     }
+    gesture(dt, o);
+  };
+
+  // What the hands do besides swinging. o.act: 'phone', 'talk', 'straps', 'pockets', 'lap' or nothing.
+  // Hand places are given in the rest pose, so they follow the chest.
+  const qa = [Q(), Q(), Q()],
+    HOLD = {
+      phone: (s, t, p) => (s < 0 ? p.set(-0.055, 1.245, 0.29) : null),
+      straps: (s, t, p) => p.set(s * 0.105, 1.29, 0.165),
+      pockets: (s, t, p) => p.set(s * 0.2, 0.965, 0.1),
+      lap: (s, t, p) => p.set(s * 0.11, 1.03, 0.3),
+      talk: (s, t, p) => p.set(s * (0.17 + 0.05 * Math.sin(t * 2.3 + s)), 1.1 + 0.06 * Math.sin(t * 3.1 + s * 1.3) * Math.sin(t * 0.7 + s), 0.25 + 0.05 * Math.sin(t * 1.9 + s * 2)),
+    },
+    TURN = { phone: [-0.35, 1.15, 0], straps: [-0.5, 0, 0.5], pockets: [0.1, 0, 0], lap: [-0.3, 0, 0], talk: [-0.4, 0, 0.3] };
+  const gesture = (dt, o) => {
+    if (o.act !== st.act && (st.hold -= dt * 3.5) <= 0) st.act = o.act;
+    if (o.act === st.act) st.hold = st.act ? Math.min(1, st.hold + dt * 2.8) : 0;
+    if (!st.act || st.hold <= 0) return;
+    const k = smooth(0, 1, st.hold),
+      C = B.chest.userData,
+      at = REST.chest[1];
+    for (const [S, s] of [
+      ['L', 1],
+      ['R', -1],
+    ]) {
+      const h = HOLD[st.act](s, st.t + st.own, hv);
+      if (!h) continue;
+      const A3 = [B['arm' + S], B['fore' + S], B['hand' + S]];
+      A3.forEach((b, i) => qa[i].copy(b.quaternion));
+      h.set(h.x - at[0], h.y - at[1], h.z - at[2]).applyQuaternion(C.q).add(C.p);
+      root.copy(B['arm' + S].position).applyQuaternion(C.q).add(C.p);
+      pole.set(s * 0.45, -1, -0.35).applyQuaternion(C.q);
+      reach(root, h, ARM.up, ARM.fore, pole, d1, d2);
+      p2.copy(pole).negate();
+      arm(S, s, d1, d2, hv.copy(p2), null);
+      const T = TURN[st.act];
+      e.set(T[0], s * T[1], -s * T[2]);
+      B['hand' + S].quaternion.setFromEuler(e);
+      A3.forEach((b, i) => b.quaternion.slerpQuaternions(qa[i], tq2.copy(b.quaternion), k));
+    }
+  };
+  const hv = V();
+
+  // Sitting down. o.rest: 'chair' (o.seat: its height), 'lawn' (legs drawn up), 'cross' (cross-legged)
+  const REPOSE = {
+    chair: { hip: 0.075, lean: -0.1, back: 0.03, foot: [0.1, 0.09, 0.42], knee: [0.12, 1, 0.5], hand: [0.105, 0.17, 0.33], hr: [-0.2, 0, 0] },
+    lawn: { hip: 0.1, lean: -0.42, back: 0.16, foot: [0.13, 0.09, 0.52], knee: [0.1, 1, 0.1], hand: [0.27, -0.02, -0.27], hr: [-1.2, 0, 0] },
+    cross: { hip: 0.1, lean: 0.02, back: 0.12, foot: [-0.07, 0.075, 0.27], knee: [1, 0.45, 0.35], hand: [0.22, 0.17, 0.27], hr: [-0.3, 0, 0] },
+  };
+  const repose = (dt, o) => {
+    const R = REPOSE[o.rest],
+      H = B.hips,
+      br = Math.sin(st.t * 1.5 + st.own) * 0.008;
+    st.ready = false;
+    group.position.set(o.x, o.y, o.z);
+    group.rotation.set(0, o.heading, 0);
+    e.set(R.lean, 0, 0, 'YXZ');
+    H.quaternion.setFromEuler(e);
+    H.position.set(0, (o.seat || 0) / size + R.hip, 0);
+    fk('hips');
+    for (const [i, S] of ['L', 'R'].entries()) {
+      const s = i ? -1 : 1,
+        q = st.own * 0.02 * s;
+      root.copy(B['leg' + S].position).applyQuaternion(H.userData.q).add(H.userData.p);
+      pole.set(s * R.knee[0], R.knee[1], R.knee[2]);
+      hv.set(s * R.foot[0], R.foot[1] + (o.rest === 'cross' && i ? 0.05 : 0), R.foot[2] + q + (o.rest === 'cross' && i ? 0.07 : 0));
+      reach(root, hv, LEG.up, LEG.fore, pole, d1, d2);
+      setFrom('leg' + S, aim(tq, DOWN, FORWARD, d1, pole));
+      p2.copy(pole).addScaledVector(d1, 0.6);
+      setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, p2));
+      if (o.rest === 'cross') e.set(0.5, -s * 0.9, s * 0.9, 'YXZ');
+      else e.set(o.rest === 'lawn' ? -0.05 : 0, s * 0.14, 0, 'YXZ');
+      setFrom('foot' + S, tq.setFromEuler(e));
+      B['toe' + S].quaternion.identity();
+    }
+    e.set(R.back + 0.04, 0, 0, 'YXZ');
+    B.spine.quaternion.setFromEuler(e);
+    fk('spine');
+    e.set(R.back + br, 0, 0, 'YXZ');
+    B.chest.quaternion.setFromEuler(e);
+    fk('chest');
+    head(dt, o, -(R.lean + R.back * 2) * 0.9, 0);
+    for (const [i, S] of ['L', 'R'].entries()) {
+      const s = i ? -1 : 1;
+      root.copy(B['arm' + S].position).applyQuaternion(B.chest.userData.q).add(B.chest.userData.p);
+      hv.set(s * R.hand[0], H.position.y + R.hand[1], R.hand[2]);
+      pole.set(s * 0.55, o.rest === 'lawn' ? -0.1 : -1, -0.6);
+      reach(root, hv, ARM.up, ARM.fore, pole, d1, d2);
+      arm(S, s, d1, d2, p2.copy(pole).negate().clone(), null);
+      e.set(R.hr[0], 0, -s * 0.1);
+      B['hand' + S].quaternion.setFromEuler(e);
+    }
+    gesture(dt, o);
   };
 
   // Ankle position in the person's space, rolling over the ball or the heel
@@ -336,9 +431,9 @@ export function createAvatar(look, fine = true) {
       s = Math.sin(f.pitch),
       z = f.pitch > 0 ? 0.108 - 0.108 * c + 0.09 * s : -0.06 + 0.06 * c + 0.09 * s,
       y = f.pitch > 0 ? 0.108 * s + 0.09 * c : -0.06 * s + 0.09 * c,
-      x = f.x - o.x + Math.sin(f.yaw) * z,
-      w = f.z - o.z + Math.cos(f.yaw) * z;
-    return goal.set(x * cs - w * sn, f.y - o.y + y, x * sn + w * cs);
+      x = (f.x - o.x) / size + Math.sin(f.yaw) * z,
+      w = (f.z - o.z) / size + Math.cos(f.yaw) * z;
+    return goal.set(x * cs - w * sn, (f.y - o.y) / size + y, x * sn + w * cs);
   };
   const legs = (o, cs, sn) => {
     for (const f of [L, R]) {
@@ -379,7 +474,7 @@ export function createAvatar(look, fine = true) {
     B.head.quaternion.setFromEuler(e);
     st.blink -= dt;
     if (st.blink < -0.16) st.blink = 1.8 + Math.random() * 4;
-    e.set(st.blink < 0 ? 1.25 * Math.sin((Math.PI * -st.blink) / 0.16) : 0, 0, 0);
+    e.set(st.blink < 0 ? 0.8 * Math.sin((Math.PI * -st.blink) / 0.16) : 0, 0, 0);
     B.lids.quaternion.setFromEuler(e);
   };
 
@@ -390,12 +485,12 @@ export function createAvatar(look, fine = true) {
     st.ready = false;
     e.set(-0.2, 0, s.lean * 0.5, 'YXZ');
     H.quaternion.setFromEuler(e);
-    H.position.copy(s.hip);
+    H.position.copy(s.hip).divideScalar(size);
     fk('hips');
     for (const [i, S] of ['L', 'R'].entries()) {
       root.copy(B['leg' + S].position).applyQuaternion(H.userData.q).add(H.userData.p);
       pole.set(i ? -0.12 : 0.12, 0.8, 0.6);
-      reach(root, s.feet[i], LEG.up, LEG.fore, pole, d1, d2);
+      reach(root, p2.copy(s.feet[i]).divideScalar(size), LEG.up, LEG.fore, pole, d1, d2);
       setFrom('leg' + S, aim(tq, DOWN, FORWARD, d1, pole));
       p2.set(0, 0.3, 1);
       setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, p2));
@@ -414,7 +509,7 @@ export function createAvatar(look, fine = true) {
       const sd = i ? -1 : 1;
       root.copy(B['arm' + S].position).applyQuaternion(B.chest.userData.q).add(B.chest.userData.p);
       pole.set(sd * 0.55, -1, -0.1);
-      reach(root, s.hands[i], ARM.up, ARM.fore, pole, d1, d2);
+      reach(root, p2.copy(s.hands[i]).divideScalar(size), ARM.up, ARM.fore, pole, d1, d2);
       // elbows point down and out, so the inner side of the arm faces up
       p2.copy(pole).negate();
       arm(S, sd, d1, d2, p2, null);
@@ -425,43 +520,81 @@ export function createAvatar(look, fine = true) {
 
   const update = (dt, o) => {
     st.t += dt;
-    const mode = o.sit ? 'sit' : 'walk';
+    const mode = o.sit ? 'sit' : o.rest || 'walk';
     if (was && was !== mode) {
       bones.forEach((b, i) => snap[i].copy(b.quaternion));
       snapHip.copy(B.hips.position);
       blend = 0;
+      pace = o.rest || (was && was !== 'sit' && mode === 'walk') ? 0.75 : 0.38;
     }
     was = mode;
-    o.sit ? drive(dt, o) : walk(dt, o);
+    o.sit ? drive(dt, o) : o.rest ? repose(dt, o) : walk(dt, o);
     if (blend < 1) {
-      blend = Math.min(1, blend + dt / 0.38);
+      blend = Math.min(1, blend + dt / pace);
       const k = smooth(0, 1, blend);
       bones.forEach((b, i) => b.quaternion.slerpQuaternions(snap[i], tq2.copy(b.quaternion), k));
       B.hips.position.lerpVectors(snapHip, p2.copy(B.hips.position), k);
     }
+  };
+  return { group, bones: B, list: bones, feet: [L, R], state: st, update, setBody, still: () => (st.ready = false), get size() { return size; } };
+}
+
+// The player's person: a rig with one skinned mesh on it. The mesh is modelled in the background; `ready` tells when it is there.
+export function createAvatar(look, fine = true) {
+  const rig = createRig(look),
+    mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.6 }),
+    empty = new THREE.BufferGeometry(),
+    mesh = new THREE.SkinnedMesh(empty, mat),
+    bones = NAMES.map((n) => rig.bones[n]);
+  mat.onBeforeCompile = cloth;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  mesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
+  rig.group.add(mesh);
+  const fit = (l) => {
+    const R = rig.setBody(l);
+    NAMES.forEach((n, i) => mesh.skeleton.boneInverses[i].makeTranslation(-R[n][1][0], -R[n][1][1], -R[n][1][2]));
+  };
+  let cur = { ...look },
+    made = '',
+    asked = '';
+  const setLook = async (l) => {
+    const key = partsOf(l).join();
+    cur = { ...l };
+    asked = key;
+    if (key !== made) {
+      const g = await personGeometry(l, fine);
+      if (asked !== key) return g.dispose(); // a later choice is on its way
+      mesh.geometry.dispose();
+      mesh.geometry = g;
+      made = key;
+      fit(cur);
+      mesh.visible = true;
+    }
+    paint(mesh.geometry, cur);
   };
   // First person: the body is not drawn but still casts its shadow.
   const show = (on) => {
     if (mat.colorWrite === on) return;
     mat.colorWrite = mat.depthWrite = on;
   };
-  return { group, mesh, update, setLook, show, bones: B, feet: [L, R], state: st, get look() { return cur; }, still: () => (st.ready = false) };
+  return { ...rig, mesh, setLook, show, ready: setLook(look), get look() { return cur; }, get size() { return rig.size; } };
 }
 
-// A faint weave so that cloth does not look like plastic; strength is zero on skin and eyes.
-function cloth(s) {
+// Skin, hair, cloth and eyes each shine in their own way, and cloth has a faint weave close up.
+export function cloth(s) {
   s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
+    .replace('#include <common>', '#include <common>\nattribute float rough; varying float vRough; varying vec3 vRest;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position; vRough=rough;');
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+    .replace('#include <common>', '#include <common>\nvarying float vRough; varying vec3 vRest;')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRough;')
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
-{float far=1.-smoothstep(.0006,.0025,fwidth(vRest.y));
-float arm=step(.2,abs(vRest.x));
-float body=step(vRest.y,1.44)*(1.-step(.525,(abs(vRest.x)-.17)*.4386-(vRest.y-1.392)*.8987)*arm)*step(.06,vRest.y);
-float w=sin(vRest.y*2600.)*sin((vRest.x+vRest.z)*2300.);
-diffuseColor.rgb*=1.+w*.16*far*body;}`,
+{float far=1.-smoothstep(.0002,.0008,length(fwidth(vRest)));
+if(far>0.){float w=sin(vRest.y*2100.)*sin((vRest.x+vRest.z)*1900.);
+diffuseColor.rgb*=1.+w*.1*far*smoothstep(.72,.8,vRough);}}`,
     );
 }

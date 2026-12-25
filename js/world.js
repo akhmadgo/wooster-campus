@@ -673,6 +673,7 @@ export function props(D, ground, blds, isGrass) {
   inst(globe, glow, false);
   for (const l of lamps) solids.push([l[0], l[2], 0.15]);
   // benches beside the brick walks
+  const benches = []; // x, y, z and the way someone sitting there faces
   let k = 0;
   for (const w of D.ways)
     if (isBrick(w))
@@ -690,6 +691,7 @@ export function props(D, ground, blds, isGrass) {
         if (!isGrass(x, z)) continue;
         const y = ground.sample(x, z),
           W = col('#7b5836');
+        benches.push([x, y, z, Math.atan2(-n[0], -n[1])]);
         for (let q = 0; q < 4; q++) misc.box(x + n[0] * (q * 0.13 - 0.2), z + n[1] * (q * 0.13 - 0.2), d, 0.85, 0.055, y + 0.43, y + 0.47, W);
         for (let q = 0; q < 3; q++) misc.box(x + n[0] * 0.3, z + n[1] * 0.3, d, 0.85, 0.02, y + 0.55 + q * 0.14, y + 0.65 + q * 0.14, W);
         for (const e of [-0.6, 0, 0.6]) solids.push([x + d[0] * e, z + d[1] * e, 0.3]);
@@ -993,5 +995,5 @@ export function props(D, ground, blds, isGrass) {
       sq.push(q);
     }
   }
-  return { G, lamps, glow, flags, sq, solids };
+  return { G, lamps, glow, flags, sq, solids, benches };
 }
