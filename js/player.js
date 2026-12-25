@@ -142,6 +142,13 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   };
   let stopping = false,
     boarded = null;
+  const repair = () => {
+    if (!me.cart || me.cart.health >= 1) return;
+    carts.fix(me.cart);
+    me.cart.told = false;
+    hint('Good as new.', 2500);
+    refresh();
+  };
   const act = () => (me.cart ? getOut() : getIn());
 
   // --- Input ---
@@ -182,6 +189,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     }
     if (e.repeat) return;
     if (e.code === 'KeyE' || e.code === 'KeyF') act();
+    if (e.code === 'KeyR') repair();
     if (e.code === 'KeyV' || e.code === 'KeyC') setView(view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyN' && me.cart) setMute(!motor.muted);
     if (e.code === 'KeyH') showHelp(true);
@@ -288,10 +296,21 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
       else if (!me.b && carts.nearest(me.x, me.z, 1.5)) t = 'Get in the cart';
     }
+    const hurt = !!me.cart && me.cart.health < 0.995 && !tour?.on() && !busy();
+    $('wear').hidden = !hurt;
+    if (hurt) {
+      const h = Math.ceil(me.cart.health * 100);
+      $('wearText').textContent = `Cart condition ${h}%`;
+      $('wearBar').style.width = `${h}%`;
+    }
     if (t === shown) return;
     shown = t;
     $('act').hidden = !t;
     if (t) $('actText').textContent = t;
+  };
+  $('fixBtn').onclick = () => {
+    repair();
+    V.focus({ preventScroll: true });
   };
   $('act').onclick = () => {
     act();
@@ -403,14 +422,17 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         if (ahead > 0.12) stopping = false; // you drove on instead
         else if (Math.abs(c.v) < 0.5) return void getOut();
       }
-      if (c.bump > 2.5 && !calm) c.dip = 0.05;
       // nose against something: say how to get away
-      jam = ahead > 0.3 && c.v < 0.4 && !stopping ? jam + dt : 0;
+      jam = ahead > 0.3 && c.v < 0.4 && !stopping && c.health > 0 ? jam + dt : 0;
       if (jam > 1.6) {
         jam = -6;
         hint(coarse ? 'Something is in the way. Pull the left thumb down to back up.' : 'Something is in the way. Hold the down arrow to back up.', 4000);
       }
-      motor.set(c.v, Math.abs(ahead));
+      motor.set(c.v, c.health > 0 ? Math.abs(ahead) : 0);
+      if (c.health <= 0 && !c.told) {
+        c.told = true;
+        hint(coarse ? 'The cart broke down. Tap Fix the cart, or get out and find another.' : 'The cart broke down. Press R to fix it, or E to get out and find another.', 8000);
+      }
       me.x = c.x;
       me.z = c.z;
       me.y = c.y;
@@ -461,9 +483,9 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     }
     me.bob += v * dt;
     // the body turns to where it is going, or with the view when you turn on the spot
-    const want = view === 'first' ? me.yaw + Math.PI : l > 0.05 && v > 0.2 ? Math.atan2(wx, wz) : Math.abs(turnV) > 0.4 ? me.yaw + Math.PI : me.heading,
+    const want = l > 0.05 && v > 0.2 ? Math.atan2(wx, wz) : view === 'first' || Math.abs(turnV) > 0.4 ? me.yaw + Math.PI : me.heading,
       d = wrap(want - me.heading);
-    me.heading += d * (1 - Math.exp(-dt * (view === 'first' ? 20 : 11)));
+    me.heading += clamp(d * (1 - Math.exp(-dt * 11)), -9 * dt, 9 * dt);
   };
   let slope = 0;
   const archway = () => me.b?.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.3 && me.y < me.b.f0 + 1;
@@ -476,6 +498,12 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     step(dt);
     for (const c of carts.list) {
       if (c !== me.cart) carts.park(c, dt);
+      if (c.crash) {
+        const far = Math.hypot(c.x - me.x, c.z - me.z);
+        if (far < 40) motor.crash(c.crash / (1 + far * 0.12));
+        c.crash = 0;
+        refresh();
+      }
       c.group.visible = c === me.cart || Math.hypot(c.x - me.x, c.z - me.z) < 130;
     }
     // the person
@@ -496,6 +524,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
     avatar.update(dt, pose);
     carts.lights(c, isNight());
+    carts.crashes.update(dt, carts.list, me);
 
     // the camera
     if (!playing || dressing) {
@@ -539,6 +568,13 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         eye: e,
         low: tour?.on(), // the text covers the lower part of the picture
       });
+      if (c?.shake > 0.01) {
+        const t = performance.now() / 1000,
+          k = c.shake * c.shake * 0.11;
+        cam.position.y += Math.sin(t * 61) * k;
+        cam.rotateZ(Math.sin(t * 47) * k * 0.35);
+        c.shake *= Math.exp(-dt * 5);
+      }
       // at the wheel you see your own hands and knees, so only the head goes
       const inside = !!c && view === 'first' && follow.state.back < 0.9;
       avatar.bones.neck.scale.setScalar(inside ? 0.001 : 1);

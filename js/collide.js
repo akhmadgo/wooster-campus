@@ -93,10 +93,11 @@ export function createCollision(ground, list, boxD) {
     return [x, z];
   };
 
-  // How far a vehicle disc must move to be clear of everything: [dx, dz]
+  // How far a vehicle disc must move to be clear of everything, and the other vehicle if one is in the way: [dx, dz, vehicle]
   const hull = (x, z, r, y, self) => {
     let X = x,
-      Z = z;
+      Z = z,
+      other = null;
     for (let k = 0; k < 3; k++) {
       let hit = false;
       const i = Math.floor(X / CELL),
@@ -109,6 +110,7 @@ export function createCollision(ground, list, boxD) {
           X += (px / d) * (R - d);
           Z += (pz / d) * (R - d);
           hit = true;
+          return true;
         }
       };
       for (let a = -1; a < 2; a++)
@@ -127,10 +129,10 @@ export function createCollision(ground, list, boxD) {
         }
       for (const m of movers)
         if (m !== self && Math.abs(m.x - X) < 4 && Math.abs(m.z - Z) < 4)
-          for (const c of CART) circle(m.x + Math.sin(m.heading) * c, m.z + Math.cos(m.heading) * c, CART_R + r);
+          for (const c of CART) if (circle(m.x + Math.sin(m.heading) * c, m.z + Math.cos(m.heading) * c, CART_R + r)) other = m;
       if (!hit) break;
     }
-    return [X - x, Z - z];
+    return [X - x, Z - z, other];
   };
 
   const cand = [];

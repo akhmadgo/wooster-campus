@@ -199,6 +199,35 @@ button:disabled {
   padding: 0 20px;
   min-height: 48px;
 }
+#wear {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 6px 6px 16px;
+  background: var(--stone);
+  font-weight: 600;
+}
+#wearText {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#wear i {
+  width: 110px;
+  height: 10px;
+  background: #cbbfa5;
+}
+#wearBar {
+  display: block;
+  height: 100%;
+  background: var(--brick);
+}
+#fixBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
 kbd {
   font: 700 15px/1 system-ui, sans-serif;
   border: 1.5px solid var(--ink);

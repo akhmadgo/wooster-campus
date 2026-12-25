@@ -117,7 +117,7 @@ export function createAvatar(look, fine = true) {
   const foot = (s) => ({ s, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: true, t: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fp: 0, tx: 0, ty: 0, tz: 0, ph: s > 0 ? 0 : 0.5 });
   const L = foot(1),
     R = foot(-1);
-  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, blink: 2, drop: 0, vf: 0 };
+  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, blink: 2, drop: 0, vf: 0 };
   let blend = 1,
     was = null;
   const snap = bones.map(() => Q()),
@@ -150,7 +150,7 @@ export function createAvatar(look, fine = true) {
     st.ready = true;
     st.moving = false;
     st.lastH = o.heading;
-    st.run = st.amp = st.lean = st.roll = 0;
+    st.run = st.amp = st.lean = st.roll = st.om = 0;
   };
   const lift = (f) => {
     f.on = false;
@@ -172,6 +172,7 @@ export function createAvatar(look, fine = true) {
       sn = Math.sin(o.heading),
       turn = clamp(wrap(o.heading - st.lastH) / Math.max(dt, 1e-3), -6, 6);
     st.lastH = o.heading;
+    st.om += (turn - st.om) * (1 - Math.exp(-dt * 14));
     const freq = table(GAIT, sp, 1),
       duty = table(GAIT, sp, 2),
       k6 = 1 - Math.exp(-dt * 7);
@@ -215,8 +216,13 @@ export function createAvatar(look, fine = true) {
             left = (1 - p) / freq,
             m = left + hold * mix(0.45, 0.4, st.run),
             w = f.s * mix(0.085, 0.045, st.run);
-          f.tx = o.x + o.vx * m + w * cs;
-          f.tz = o.z + o.vz * m - w * sn;
+          // aim for where the body will be, along the curve it is walking
+          const bend = clamp(st.om * m, -1, 1),
+            cb = Math.cos(bend / 2),
+            sb = Math.sin(bend / 2),
+            h1 = o.heading + bend;
+          f.tx = o.x + (o.vx * cb + o.vz * sb) * m + w * Math.cos(h1);
+          f.tz = o.z + (o.vz * cb - o.vx * sb) * m - w * Math.sin(h1);
           f.ty = o.floor(f.tx, f.tz, o.y);
           const v = u * u * (3 - 2 * u) * 0.75 + u * 0.25,
             up = mix(0.055, 0.2, st.run) * st.amp + Math.abs(f.ty - f.fy) * 0.45;
@@ -252,6 +258,17 @@ export function createAvatar(look, fine = true) {
           }
         }
       }
+    }
+
+    // Each foot keeps to its own side: in a sharp turn a planted foot pivots along instead of crossing the other
+    const own = mix(0.06, 0.035, st.run);
+    for (const f of [L, R]) {
+      const out = f.s * ((f.x - o.x) * cs - (f.z - o.z) * sn);
+      if (out < own) {
+        f.x += f.s * (own - out) * cs;
+        f.z -= f.s * (own - out) * sn;
+      }
+      f.yaw = o.heading + clamp(wrap(f.yaw - o.heading), -0.7, 0.7);
     }
 
     // Hips

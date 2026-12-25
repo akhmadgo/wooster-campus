@@ -835,7 +835,7 @@ async function boot(saved) {
       g = new THREE.BoxGeometry(),
       plate = new THREE.MeshStandardMaterial({ map: T.label(' '), side: THREE.DoubleSide, roughness: 0.5 });
     g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
-    for (const m of [...Object.values(mat), ...roomMaterials(), plate])
+    for (const m of [...Object.values(mat), ...roomMaterials(), ...player.carts.looks, plate])
       for (const r of [true, false]) {
         const q = new THREE.Mesh(g, m);
         q.receiveShadow = r;

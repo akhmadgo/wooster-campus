@@ -19,7 +19,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 ## Controls
 
-Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press E to get in: up goes, down brakes and backs up, left and right steer, Space brakes, N turns the motor sound off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
+Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press E to get in: up goes, down brakes and backs up, left and right steer, Space brakes, N turns the motor sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
 ## Files
 
@@ -33,7 +33,7 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 - `js/main.js`: loading, light, map, frame loop
 - `js/player.js`: movement, input, prompts, choosing your look
 - `js/person.js`, `js/avatar.js`: the person's body (made in code from blended shapes in `js/surface.js`) and how it moves
-- `js/cart.js`: golf carts, how they drive, motor sound
+- `js/cart.js`: golf carts, how they drive, sound; `js/crash.js`: dents, broken lamps, flying pieces, smoke
 - `js/camera.js`, `js/collide.js`, `js/tour.js`: follow camera, collision, guided tour
 - `js/trees.js`: grown tree and shrub models, in three levels of detail
 - `js/render.js`, `js/sky.js`: shadows, shared lighting, sky, seasons and times of day
