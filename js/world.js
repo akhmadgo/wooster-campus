@@ -292,6 +292,7 @@ export function planting(blds, isGrass, kind) {
     shrubs = [],
     R = T.rng(2024);
   const doorsAll = blds.flatMap((b) => b.doors.map((d) => [d.seg.a[0] + d.seg.d[0] * d.u + d.seg.n[0] * 2, d.seg.a[1] + d.seg.d[1] * d.u + d.seg.n[1] * 2]));
+  for (const b of blds) if (b.spec.arch) for (const z of [b.spec.arch.z0 - 2, b.spec.arch.z1 + 2]) for (const o of [-1.8, 1.8]) doorsAll.push([b.spec.arch.x + o, z]);
   for (const b of blds) {
     if (/stand|power/.test(b.key)) continue;
     for (const s of b.segs) {
@@ -564,10 +565,10 @@ vec3 maskAt(vec2 uv,vec2 px,vec2 py){
 vec2 p=vW.xz, uv=wUv(p), px=dFdx(p), py=dFdy(p); vec4 na=texture2D(tNoise,p/83.), nb=texture2D(tNoise,p.yx/13.7+.31), nc=texture2D(tNoise,p/2.6+.6), site=texture2D(wSite,uv);
 vec3 k=maskAt(uv,px,py)*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995);
 // sharp picture nearby; grass and dirt creep over the edges by a few centimetres
-vec2 fq=(p-uFine.xy)*uFine.z; float inF=1.-smoothstep(.4,.49,max(abs(fq.x-.5),abs(fq.y-.5))), creep=0.;
-if(inF>0.){ vec4 nd=texture2D(tNoise,p/.71+.13); vec2 cr=(nc.rg-.5)*.045+(nd.gb-.5)*.045;
-  vec3 kf=texture2D(tFine,(p+cr-uFine.xy)*uFine.z).rgb; vec2 off=vec2(.16,0.)*uFine.z; vec2 cq=fq+cr*uFine.z;
-  float wide=.25*(dot(texture2D(tFine,cq+off).rgb,vec3(1.))+dot(texture2D(tFine,cq-off).rgb,vec3(1.))+dot(texture2D(tFine,cq+off.yx).rgb,vec3(1.))+dot(texture2D(tFine,cq-off.yx).rgb,vec3(1.)));
+vec2 fq=(p-uFine.xy)*uFine.z; float inF=1.-smoothstep(.4,.49,max(abs(fq.x-.5),abs(fq.y-.5))), creep=0., top=max(max(k.r,k.g),k.b);
+if(inF>0.&&top>.004&&top<.996){ vec4 nd=textureGrad(tNoise,p/.71+.13,px/.71,py/.71); vec2 cr=(nc.rg-.5)*.045+(nd.gb-.5)*.045;
+  vec3 kf=textureLod(tFine,(p+cr-uFine.xy)*uFine.z,0.).rgb; vec2 off=vec2(.16,0.)*uFine.z; vec2 cq=fq+cr*uFine.z;
+  float wide=.25*(dot(textureLod(tFine,cq+off,0.).rgb,vec3(1.))+dot(textureLod(tFine,cq-off,0.).rgb,vec3(1.))+dot(textureLod(tFine,cq+off.yx,0.).rgb,vec3(1.))+dot(textureLod(tFine,cq-off.yx,0.).rgb,vec3(1.)));
   creep=(1.-min(wide,1.))*inF*smoothstep(.35,.7,nb.g*.55+nd.r*.45); k=mix(k,kf,inF); }
 float edge=min(1.,k.r+k.g+k.b);
 float e=max(length(px)+length(py),.02), lo=.5-min(.45,e)+(nc.b-.5)*.03, hi=lo+2.*min(.45,e);
@@ -754,9 +755,7 @@ export function props(D, ground, blds, isGrass, U) {
   const glow = seeThrough(std({ color: '#fff7e4', emissive: '#ffd694', emissiveIntensity: 0.15 }));
   inst(globe, glow, false);
   for (const l of lamps) solids.push([l[0], l[2], 0.15]);
-  performance.mark('fa');
   const yard = furnish({ D, ground, blds, isGrass, cover: paint.low, lamps, solids, U, glow, root: G });
-  performance.measure('furnish','fa');
   seats.length = 0;
   seats.push(...yard.seats);
   // Flags on Kauke

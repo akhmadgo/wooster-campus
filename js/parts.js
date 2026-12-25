@@ -703,7 +703,7 @@ export function car(kind) {
   for (const z of truck ? [1.75, -1.72] : [1.42, -1.38])
     for (const s of [-1, 1]) {
       const x = s * W,
-        ring = (r, o) => Array.from({ length: 16 }, (_, i) => [x + s * o, wheelR + Math.sin((i / 16) * 6.2832) * r, z + Math.cos((i / 16) * 6.2832) * r]);
+        ring = (r, o) => Array.from({ length: 12 }, (_, i) => [x + s * o, wheelR + Math.sin((i / 12) * 6.2832) * r, z + Math.cos((i / 12) * 6.2832) * r]);
       b.finish(0.95);
       b.loft([ring(wheelR + 0.07, -0.06), ring(wheelR + 0.065, 0.006)], RUBBER, 'b');
       b.loft([ring(wheelR, -0.12), ring(wheelR, 0.012), ring(wheelR - 0.03, 0.026), ring(wheelR * 0.68, 0.026)], RUBBER);
