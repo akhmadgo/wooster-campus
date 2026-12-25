@@ -23,7 +23,8 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map. On 
 ## Files
 
 - `campus.json`: terrain, buildings, trees and paths, in local metres (x east, z south)
-- `js/plans.js`: room lists, doors and styles for each building. Fix a wrong room here.
+- `js/plans.js`: room lists, doors and notes for each building. Fix a wrong room here.
+- `js/facades.js`: what each building looks like outside (brick, windows, gables, doors). Fix a wrong facade here.
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/exterior.js`, `js/interior.js`, `js/world.js`: geometry
 - `js/main.js`: loading, player, collision, map, tour

@@ -607,11 +607,11 @@ export function props(D, ground, blds, isGrass) {
     misc.beam([x - 0.3, y + 3.3, z], [x + 0.5, y + 4.3, z - 0.2], 0.7, r1);
     solids.push([x, z, 1.8]);
   }
-  // Flags on Kauke, crest on the tower
+  // Flags on Kauke
   const kb = blds.find((b) => b.key === 'kauke'),
     flags = [];
   {
-    const top = kb.data.g + 23;
+    const top = kb.data.g + 23.6;
     for (const [x, k2] of [
       [-201, 0],
       [-189.8, 1],
@@ -641,10 +641,6 @@ export function props(D, ground, blds, isGrass) {
       G.add(f);
       flags.push(f);
     }
-    const y = kb.data.g + 20.1;
-    misc.box(-195.4, 16.55, [1, 0], 1.15, 0.22, y, y + 2.6, col('#dcd3bb'));
-    misc.box(-195.4, 16.8, [1, 0], 0.6, 0.06, y + 0.6, y + 1.9, col('#c9bd9f'));
-    misc.prism(-195.4, 16.62, 0.8, y + 2.6, y + 2.62, 4, col('#dcd3bb'));
   }
   // Parked cars
   {

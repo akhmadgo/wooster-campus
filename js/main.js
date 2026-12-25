@@ -95,7 +95,7 @@ async function boot(saved) {
     trim: snowy(std({ map: ts })),
     roof: snowy(std({ map: tsh, side: THREE.DoubleSide })),
     flat: snowy(std({ map: seam, side: THREE.DoubleSide })),
-    dark: std({ roughness: 0.5 }),
+    dark: std({ roughness: 0.5, side: THREE.DoubleSide }),
     glass: std({ roughness: 0.06, metalness: 0.55, envMapIntensity: 1.35, color: '#6f7a7e' }),
     lit: std({ roughness: 0.06, metalness: 0.5, envMapIntensity: 1.25, color: '#6f7a7e', emissive: '#ffc873', emissiveIntensity: 0 }),
     floor: std({}),
@@ -142,6 +142,7 @@ async function boot(saved) {
         let u = 0;
         const Q = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
         for (const o of s.open) {
+          if (o.type !== 'gap') continue;
           solid(...Q(u), ...Q(o.u - o.w / 2), s.y0, 1e3);
           u = o.u + o.w / 2;
         }
@@ -184,7 +185,9 @@ async function boot(saved) {
         const g = mesh(M[k], k === 'roof' ? (flat ? mat.flat : mat.roof) : mat[k], k !== 'glass' && k !== 'lit');
         campus.add(g);
       }
+    for (const q of b.solids) solid(...q, -1e3, 1e3);
     if (b.enter) interior(b, solid, false);
+    const leafM = b.spec.doorColor ? std({ color: b.spec.doorColor, vertexColors: false, roughness: 0.55 }) : doorM;
     for (const o of b.doors) {
       if (o.closed || !b.enter) continue;
       const s = o.seg,
@@ -212,7 +215,7 @@ async function boot(saved) {
           add(w - 0.14, 1.05, 0.06, 0.03, 0.5, 0.03, metal);
           add(w - 0.14, 1.05, -0.06, 0.03, 0.5, 0.03, metal);
         } else {
-          add(w / 2, h / 2, 0, w - 0.02, h - 0.02, 0.055, doorM);
+          add(w / 2, h / 2, 0, w - 0.02, h - 0.02, 0.055, leafM);
           add(
             w / 2,
             h * 0.7,
@@ -238,6 +241,15 @@ async function boot(saved) {
       q.rotation.y = Math.PI;
       campus.add(q);
     }
+    for (const [t, x, y, z, w, yaw, k] of b.signs) {
+      const q = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, w * 0.09),
+        new THREE.MeshStandardMaterial({ map: T.label(t, { color: k, font: '700 60px Georgia,serif' }), transparent: true }),
+      );
+      q.position.set(x, y, z);
+      q.rotation.y = yaw;
+      campus.add(q);
+    }
     if (++n % 8 === 0) {
       say(`Raising buildings… ${Math.round((n / list.length) * 100)}%`);
       await pause();
@@ -247,6 +259,7 @@ async function boot(saved) {
     const M = houses(
       D.b.filter((b) => b.h),
       ground.sample,
+      D.ways,
     );
     campus.add(mesh(M.wall, wallM), mesh(M.roof, mat.roof), mesh(M.glass, mat.glass, false));
   }

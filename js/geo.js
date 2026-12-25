@@ -61,8 +61,8 @@ export class Buf {
     this.quad(P(1, -1, y0), P(1, 1, y0), P(1, 1, y1), P(1, -1, y1), [ax, 0, az], [0, 0, d, 0, d, h, 0, h], k);
     this.quad(P(-1, -1, y0), P(-1, 1, y0), P(-1, 1, y1), P(-1, -1, y1), [-ax, 0, -az], [0, 0, d, 0, d, h, 0, h], k);
   }
-  // Square beam between two 3D points.
-  beam(a, b, w, k) {
+  // Beam between two 3D points, w wide and h high.
+  beam(a, b, w, k, th = w) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
       l = Math.hypot(...d) || 1,
       e = d.map((v) => v / l);
@@ -70,8 +70,9 @@ export class Buf {
     const sl = Math.hypot(...s);
     s = sl < 0.01 ? [1, 0, 0] : s.map((v) => v / sl);
     const u = [e[1] * s[2] - e[2] * s[1], e[2] * s[0] - e[0] * s[2], e[0] * s[1] - e[1] * s[0]],
-      h = w / 2;
-    const P = (q, i, j) => [q[0] + s[0] * h * i + u[0] * h * j, q[1] + s[1] * h * i + u[1] * h * j, q[2] + s[2] * h * i + u[2] * h * j];
+      h = w / 2,
+      v = th / 2;
+    const P = (q, i, j) => [q[0] + s[0] * h * i + u[0] * v * j, q[1] + s[1] * h * i + u[1] * v * j, q[2] + s[2] * h * i + u[2] * v * j];
     const f = (i0, j0, i1, j1, n) => this.quad(P(a, i0, j0), P(b, i0, j0), P(b, i1, j1), P(a, i1, j1), n, [0, 0, l, 0, l, w, 0, w], k);
     f(-1, 1, 1, 1, u);
     f(
