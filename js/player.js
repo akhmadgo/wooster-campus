@@ -301,6 +301,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     setView(view === 'first' ? 'third' : 'first');
     V.focus({ preventScroll: true });
   };
+  // Opening the audio device can take a few hundred ms, so do it during the fade after the first click, not when getting into a cart
+  for (const id of ['go', 'tourBtn']) $(id).addEventListener('click', () => setTimeout(motor.start, 320), { once: true });
   $('soundBtn').onclick = () => {
     setMute(!motor.muted);
     V.focus({ preventScroll: true });

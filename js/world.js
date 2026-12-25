@@ -206,31 +206,11 @@ export function paint(D, ground, k) {
   for (const a of D.areas) if (a.k === 'parking') poly(a.p, '#00f');
   for (const w of D.ways) if (road(w)) line(w, w.w, '#00f');
   for (const w of D.ways) if (!road(w) && !isBrick(w)) line(w, w.w, /crossing/.test(w.c) ? '#f00' : '#f00');
-  for (const w of D.ways)
-    if (isBrick(w)) {
-      line(w, w.w + 0.9, '#f00');
-    }
-  for (const w of D.ways) if (isBrick(w)) line(w, w.w + 0.4, '#0f0');
-  line(
-    {
-      p: [
-        [-195.4, 16],
-        [-195.4, 122],
-      ],
-    },
-    4.4,
-    '#f00',
-  );
-  line(
-    {
-      p: [
-        [-195.4, 16],
-        [-195.4, 122],
-      ],
-    },
-    3.8,
-    '#0f0',
-  );
+  // The broad walk to Kauke arch is wider than the mapped line. All kerbs go down before any brick, so junctions stay open.
+  const bricks = D.ways.filter(isBrick),
+    broad = { w: 3.4, p: [[-195.4, 16], [-195.4, 122]] };
+  for (const w of [...bricks, broad]) line(w, w.w + 1, '#f00');
+  for (const w of [...bricks, broad]) line(w, w.w + 0.4, '#0f0');
   for (const [X, Z, r] of [
     [273, -145, 21],
     [-200.6, -381.5, 17],
@@ -494,12 +474,19 @@ export function groundMaterial(mask, ground, U) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D tMask,tGrass,tBrick,tCon,tAsp,tLitter;${LAWN}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D tMask,tGrass,tBrick,tCon,tAsp,tLitter;${LAWN}
+// Smooth (B-spline) lookup up close, so path edges are curves instead of stair steps
+vec3 maskAt(vec2 uv,vec2 px,vec2 py){
+  if(max(dot(px,px),dot(py,py))>.01) return texture2D(tMask,uv).rgb;
+  vec2 S=vec2(textureSize(tMask,0)),q=uv*S-.5,f=fract(q); q-=f; vec2 f2=f*f,f3=f2*f,
+  w0=(1.-3.*f+3.*f2-f3)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(q-.5+w1/g0)/S,h1=(q+1.5+w3/g1)/S;
+  return (textureLod(tMask,h0,0.).rgb*g0.x+textureLod(tMask,vec2(h1.x,h0.y),0.).rgb*g1.x)*g0.y+(textureLod(tMask,vec2(h0.x,h1.y),0.).rgb*g0.x+textureLod(tMask,h1,0.).rgb*g1.x)*g1.y;
+}`)
       .replace(
         '#include <map_fragment>',
         `
 vec2 p=vW.xz, uv=wUv(p), px=dFdx(p), py=dFdy(p); vec4 na=texture2D(tNoise,p/83.), nb=texture2D(tNoise,p.yx/13.7+.31), nc=texture2D(tNoise,p/2.6+.6), site=texture2D(wSite,uv);
-vec3 k=texture2D(tMask,uv).rgb*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995); float edge=max(max(k.r,k.g),k.b);
+vec3 k=maskAt(uv,px,py)*step(max(abs(uv.x-.5),abs(uv.y-.5)),.4995); float edge=max(max(k.r,k.g),k.b);
 float e=max(length(px)+length(py),.02), lo=.5-min(.45,e)+(nc.b-.5)*.03, hi=lo+2.*min(.45,e);
 float cl=smoothstep(.7,.9,min(k.r,k.g)), co=smoothstep(lo,hi,k.r)*(1.-cl), br=smoothstep(lo,hi,k.g)*(1.-cl), as=smoothstep(lo,hi,k.b);
 float hard=max(max(as,co),max(br,cl)), far=smoothstep(8.,70.,distance(vW,cameraPosition)), blade=1.;

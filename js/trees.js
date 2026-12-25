@@ -383,7 +383,7 @@ void main(){
   #ifndef EVERGREEN
   if(uBare>.5&&fract(leaf.y*37.)<.6) w.y=-1e5;
   #endif
-  float d=distance(M[3].xz,cameraPosition.xz); vFade=fade(d,uRange);
+  float d=distance(M[3].xz,cameraPosition.xz); vFade=fade(d,uRange)*smoothstep(.8,3.2,distance(w.xyz,cameraPosition)); // leaves right at the camera would hide the person
   leafLight(w.xyz,n,leaf.x,farShade(w.xyz,2.5,.7),vRefl,vThru);
   vSnow=uSnow*smoothstep(-.1,.8,n.y)*(.35+.65*leaf.x);
   #ifndef EVERGREEN
