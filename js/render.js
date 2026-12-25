@@ -27,6 +27,9 @@ export const G = {
   wBox: { value: shared(new THREE.Vector4(0, 0, 1, 1)) },
   wSkyE: { value: shared(new THREE.Vector3()) }, // sky light for simple (Lambert) materials, which ignore the environment map
   wGndE: { value: shared(new THREE.Vector3()) },
+  wFloodA: { value: shared(new THREE.Vector4(0, 0, 1, 0)) }, // floodlit sports grounds: middle line of the stadium, box of the tennis courts, colour
+  wFloodB: { value: shared(new THREE.Vector4(0, 0, 0, 0)) },
+  wFloodC: { value: shared(new THREE.Vector4(0, 0, 0, 0)) },
   wLamp: { value: shared(new THREE.Vector4(0, 0, 0, 0)) }, // lamp colour, height offset of wHgt
 };
 
@@ -57,7 +60,7 @@ float wSun(vec3 c){
     'wSun( vDirectionalShadowCoord[ i ].xyz + vec3( 0., 0., directionalLightShadow.shadowBias ) )',
   );
   if (!C.lights_fragment_begin.includes('wSun(')) console.warn('Sun shadow patch did not apply');
-  C.lights_pars_begin += '\n#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )\n' + SITE_GLSL + 'uniform vec3 wSkyE,wGndE;\n#endif\n';
+  C.lights_pars_begin += '\n#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )\n' + SITE_GLSL + 'uniform vec3 wSkyE,wGndE; uniform vec4 wFloodA,wFloodB,wFloodC;\n#endif\n';
   // Soft shade where walls meet the ground and under trees, plus light from the lamp posts.
   C.aomap_fragment += `
 #if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )
@@ -72,6 +75,11 @@ float wSun(vec3 c){
   reflectedLight.indirectDiffuse*=wO; reflectedLight.indirectSpecular*=wO;
   float wL=wS.r*wS.r*exp(-max(wH-2.8,0.)*.55)*(.55+.45*abs(wN.y));
   reflectedLight.directDiffuse+=diffuseColor.rgb*wLamp.rgb*wL;
+  if(wFloodC.a>0.){
+    vec2 wB=wFloodA.zw-wFloodA.xy,wD=wP.xz-wFloodA.xy,wE=max(wFloodB.xy-wP.xz,wP.xz-wFloodB.zw);
+    float wF=min(length(wD-wB*clamp(dot(wD,wB)/dot(wB,wB),0.,1.))-42.,max(wE.x,wE.y));
+    reflectedLight.directDiffuse+=diffuseColor.rgb*wFloodC.rgb*smoothstep(15.,-2.,wF)*(.5+.5*abs(wN.y));
+  }
 }
 #endif
 `;

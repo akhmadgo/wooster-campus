@@ -136,7 +136,7 @@ export function createAvatar(look, fine = true) {
     // resting place of a foot beside a standing person
     const c = Math.cos(o.heading),
       s = Math.sin(o.heading),
-      a = f.s * 0.098,
+      a = f.s * (0.098 + (o.act?.wide || 0)),
       b = f.s * 0.018;
     f.tx = o.x + a * c + b * s;
     f.tz = o.z - a * s + b * c;
@@ -286,6 +286,7 @@ export function createAvatar(look, fine = true) {
     e.set(st.lean * 0.45, -swing * mix(0.1, 0.2, run) * a, Math.cos(ph - mid) * -0.045 * a + st.roll + Math.sin(st.t * 0.5) * 0.018 * idle, 'YXZ');
     H.quaternion.setFromEuler(e);
     H.position.set(sway, hy, -st.lean * 0.05);
+    o.act?.hips?.(rig, dt);
     // keep both feet within reach
     let low = 0;
     for (const f of [L, R]) {
@@ -328,6 +329,7 @@ export function createAvatar(look, fine = true) {
       e.set(-0.05, 0, -s * 0.06);
       B['hand' + S].quaternion.setFromEuler(e);
     }
+    o.act?.body?.(rig, dt);
   };
 
   // Ankle position in the person's space, rolling over the ball or the heel
@@ -382,6 +384,8 @@ export function createAvatar(look, fine = true) {
     e.set(st.blink < 0 ? 1.25 * Math.sin((Math.PI * -st.blink) / 0.16) : 0, 0, 0);
     B.lids.quaternion.setFromEuler(e);
   };
+
+  const rig = { B, fk, setFrom, reach, aim, arm, feet: [L, R], group };
 
   // Sitting at a wheel. o.sit: { feet: [L, R], hands: [L, R], hip, lean } in the person's space
   const drive = (dt, o) => {

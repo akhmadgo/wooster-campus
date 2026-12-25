@@ -1,0 +1,178 @@
+#game {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+#gTop {
+  margin: 16px;
+  justify-self: start;
+  background: var(--stone);
+  padding: 10px 16px 11px;
+  max-width: calc(100% - 32px);
+}
+#gTop strong {
+  font: 700 21px/1.15 var(--slab);
+  display: block;
+}
+#gInfo {
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  display: block;
+}
+#gSay {
+  position: absolute;
+  left: 50%;
+  top: 21%;
+  transform: translateX(-50%);
+  font: 700 clamp(26px, 5vw, 46px)/1.1 var(--slab);
+  color: #fff;
+  background: rgba(29, 27, 24, 0.82);
+  padding: 10px 22px 12px;
+  text-align: center;
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+#gFoot {
+  grid-row: 3;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 16px 24px;
+}
+#gTip {
+  background: var(--ink);
+  color: #fff;
+  padding: 9px 16px;
+  max-width: min(600px, 100%);
+  text-align: center;
+}
+#gMeter {
+  width: min(460px, 100%);
+  background: var(--stone);
+  padding: 8px 12px 10px;
+}
+#gMeter div {
+  position: relative;
+  height: 22px;
+  background: #cbbfa5;
+}
+#gMeter i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--brick);
+}
+#gMeter b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 6px;
+  margin-left: -3px;
+  background: var(--gold);
+  border: 1px solid var(--ink);
+}
+#gMeter em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, #8c3b2c 0 5px, #b7a98a 5px 10px);
+}
+#gMeter span {
+  font-size: 14px;
+  font-weight: 600;
+}
+#gBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+#gBtns button {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#gBtns button.lit {
+  background: #fff;
+  outline: 4px solid var(--gold);
+}
+#gBox {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: var(--stone);
+  padding: 22px 24px 24px;
+  display: grid;
+  gap: 14px;
+}
+#gBox p {
+  white-space: pre-line;
+}
+#gBox table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#gBox td,
+#gBox th {
+  text-align: left;
+  padding: 5px 14px 5px 0;
+  border-bottom: 1px solid #cfc3a9;
+}
+.sporting #place,
+.sporting #tools,
+.sporting #mini {
+  display: none !important;
+}
+.sporting.busy #foot {
+  display: none;
+}
+.sporting.boxed #stick {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  #gFoot {
+    padding: 0 14px 30px;
+  }
+  #gMeter {
+    margin-bottom: 4px;
+  }
+  /* the left thumb keeps its corner */
+  #gBtns {
+    width: 100%;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  #gBtns button.main {
+    min-height: 74px;
+    min-width: 150px;
+    justify-content: center;
+    font-size: 19px;
+  }
+}
+@media (max-width: 720px) {
+  #gTop {
+    margin: 10px;
+    padding: 7px 12px 8px;
+  }
+  #gTop strong {
+    font-size: 18px;
+  }
+  #gInfo,
+  #gTip {
+    font-size: 15px;
+  }
+}

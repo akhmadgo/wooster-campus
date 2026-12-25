@@ -26,6 +26,8 @@ export function terrain(t, blds) {
       for (let i = Math.max(0, Math.floor((ax - x0) / s)); i <= Math.min(nx - 1, Math.ceil((bx - x0) / s)); i++)
         f(x0 + i * s, z0 + j * s, j * nx + i);
   };
+  // Change heights inside a rectangle: f(x, z, height) gives the new one
+  const reshape = (ax, az, bx, bz, f) => each(ax, az, bx, bz, (x, z, o) => (h[o] = f(x, z, h[o])));
   // Keep the hillside out of the ground floors and away from the doors.
   const carve = () => {
     for (const b of blds) {
@@ -163,7 +165,7 @@ export function terrain(t, blds) {
     q.clone = () => q;
     return q;
   };
-  return { sample, carve, mesh, texture, x0, z0, s, nx, nz, w: (nx - 1) * s, d: (nz - 1) * s };
+  return { sample, carve, reshape, mesh, texture, x0, z0, s, nx, nz, w: (nx - 1) * s, d: (nz - 1) * s };
 }
 
 const isBrick = (w) => {
@@ -816,161 +818,6 @@ export function props(D, ground, blds, isGrass) {
   }
   add(misc, std());
   add(stoneB, std({ map: T.stone() }));
-  // Sports fields as draped, painted sheets
-  const drape = (cx, cz, a, w, d, tex) => {
-    const nx = Math.ceil(w / 2),
-      nz = Math.ceil(d / 2),
-      g = new THREE.PlaneGeometry(w, d, nx, nz);
-    g.rotateX(-Math.PI / 2);
-    g.rotateY(a);
-    g.translate(cx, 0, cz);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, ground.sample(p.getX(i), p.getZ(i)) + 0.07);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(
-      g,
-      new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }),
-    );
-    m.receiveShadow = true;
-    G.add(m);
-    return m;
-  };
-  const ff = D.areas.find((a) => /football/.test(a.k));
-  if (ff) {
-    let b = null,
-      L = 0;
-    for (let i = 1; i < ff.p.length; i++) {
-      const l = Math.hypot(ff.p[i][0] - ff.p[i - 1][0], ff.p[i][1] - ff.p[i - 1][1]);
-      if (l > L) {
-        L = l;
-        b = Math.atan2(-(ff.p[i][1] - ff.p[i - 1][1]), ff.p[i][0] - ff.p[i - 1][0]);
-      }
-    }
-    const X = ff.p.map((p) => p[0]),
-      Z = ff.p.map((p) => p[1]),
-      cx = (Math.min(...X) + Math.max(...X)) / 2,
-      cz = (Math.min(...Z) + Math.max(...Z)) / 2;
-    drape(
-      cx,
-      cz,
-      b,
-      182,
-      100,
-      T.field(182, 100, 11, (c, w, h) => {
-        c.translate(w / 2, h / 2);
-        const ov = (r, l) => {
-          c.beginPath();
-          c.arc(l, 0, r, -Math.PI / 2, Math.PI / 2);
-          c.arc(-l, 0, r, Math.PI / 2, -Math.PI / 2);
-          c.closePath();
-        };
-        c.fillStyle = '#a34b3f';
-        ov(46, 42);
-        c.fill();
-        c.strokeStyle = '#efe8df';
-        c.lineWidth = 0.09;
-        for (let i = 0; i <= 8; i++) {
-          ov(45.6 - i * 1.1, 42);
-          c.stroke();
-        }
-        c.fillStyle = '#3f6b35';
-        ov(36.6, 42);
-        c.fill();
-        for (let i = 0; i < 24; i++) {
-          c.fillStyle = i % 2 ? '#3a6a35' : '#437a3c';
-          c.fillRect(-54.85 + i * 4.57, -24.4, 4.57, 48.8);
-        }
-        c.fillStyle = '#17171a';
-        c.fillRect(-54.85, -24.4, 9.14, 48.8);
-        c.fillRect(45.7, -24.4, 9.14, 48.8);
-        c.strokeStyle = '#f4f4f0';
-        c.lineWidth = 0.16;
-        c.strokeRect(-54.85, -24.4, 109.7, 48.8);
-        for (let i = 0; i <= 20; i++) {
-          c.beginPath();
-          c.moveTo(-45.7 + i * 4.57, -24.4);
-          c.lineTo(-45.7 + i * 4.57, 24.4);
-          c.stroke();
-        }
-        c.fillStyle = '#f4f4f0';
-        c.font = '700 3px Georgia';
-        c.textAlign = 'center';
-        for (let i = 1; i < 10; i++) {
-          const n = 10 * Math.min(i, 10 - i);
-          c.fillText(n, -45.7 + i * 9.14, 17);
-          c.save();
-          c.rotate(Math.PI);
-          c.fillText(n, -(-45.7 + i * 9.14), 17);
-          c.restore();
-        }
-        c.font = '700 15px "Zilla Slab",Georgia';
-        c.fillStyle = '#f2b51d';
-        c.fillText('W', 0, 5);
-        c.fillStyle = '#f2b51d';
-        c.font = '700 5.4px Georgia';
-        for (const s of [-1, 1]) {
-          c.save();
-          c.translate(s * 50.3, 0);
-          c.rotate((-s * Math.PI) / 2);
-          c.fillText('WOOSTER', 0, 1.9);
-          c.restore();
-        }
-      }),
-    );
-    for (const s of [-1, 1]) {
-      const e = [Math.cos(b), -Math.sin(b)],
-        x = cx + e[0] * s * 54.8,
-        z = cz + e[1] * s * 54.8,
-        y = ground.sample(x, z),
-        Y = col('#e8c32a'),
-        n = [-e[1], e[0]],
-        q = new Buf();
-      q.prism(x + e[0] * s, z + e[1] * s, 0.1, y, y + 3, 8, Y);
-      q.box(x, z, n, 2.85, 0.06, y + 3, y + 3.12, Y);
-      for (const g of [-1, 1]) q.prism(x + n[0] * 2.8 * g, z + n[1] * 2.8 * g, 0.06, y + 3, y + 9.2, 6, Y);
-      add(q, std());
-    }
-  }
-  const lines = (w, h) =>
-    T.field(w, h, 9, (c) => {
-      c.fillStyle = 'rgba(74,118,52,.95)';
-      c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 12; i++)
-        if (i % 2) {
-          c.fillStyle = 'rgba(98,142,66,.9)';
-          c.fillRect((i * w) / 12, 0, w / 12, h);
-        }
-      c.strokeStyle = '#f3f3ee';
-      c.lineWidth = 0.14;
-      const x0 = 3,
-        y0 = 3,
-        W = w - 6,
-        H = h - 6;
-      c.strokeRect(x0, y0, W, H);
-      c.beginPath();
-      c.moveTo(w / 2, y0);
-      c.lineTo(w / 2, h - 3);
-      c.stroke();
-      c.beginPath();
-      c.arc(w / 2, h / 2, 9.15, 0, 7);
-      c.stroke();
-      for (const s of [0, 1]) {
-        const X = s ? w - 3 : 3,
-          g = s ? -1 : 1;
-        c.strokeRect(Math.min(X, X + g * 16.5), h / 2 - 20, 16.5, 40);
-        c.strokeRect(Math.min(X, X + g * 5.5), h / 2 - 9, 5.5, 18);
-      }
-    });
-  for (const a of D.areas)
-    if (/soccer/.test(a.k) || a.n === 'Cindy Barr Field') {
-      const X = a.p.map((p) => p[0]),
-        Z = a.p.map((p) => p[1]),
-        w = Math.max(...X) - Math.min(...X) - 2,
-        d = Math.max(...Z) - Math.min(...Z) - 2,
-        cx = (Math.max(...X) + Math.min(...X)) / 2,
-        cz = (Math.max(...Z) + Math.min(...Z)) / 2;
-      w > d ? drape(cx, cz, 0, w, d, lines(w, d)) : drape(cx, cz, Math.PI / 2, d, w, lines(d, w));
-    }
   // Black squirrels, a familiar sight in Wooster
   const sq = [];
   {

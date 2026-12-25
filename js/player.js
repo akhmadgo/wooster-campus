@@ -44,7 +44,9 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   let playing = false,
     view = store('campus-view') === 'first' ? 'first' : 'third',
     dressing = false, // the look panel is open
-    tour = null; // set by the tour: { on(), end() }
+    tour = null, // set by the tour: { on(), end() }
+    game = null, // a sport in progress: { key(code), step(dt, input), act, camera(dt, cam), label }
+    offer = null; // set by the sports: what E would start here, { text, go() } or null
 
   // --- Moving ---
   const move = (dx, dz) => {
@@ -53,7 +55,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       const [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, me.y),
         s = collide.standing(x, z, me.y);
       if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b)) continue;
-      if (Math.abs(x) > 420 || Math.abs(z) > 515) continue;
+      if (!ground.within(x, z)) continue;
       me.x = x;
       me.z = z;
       me.b = s.b;
@@ -149,7 +151,11 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     hint('Good as new.', 2500);
     refresh();
   };
-  const act = () => (me.cart ? getOut() : getIn());
+  const act = () => {
+    if (game?.busy) return;
+    const o = !me.cart && offer?.();
+    return o ? o.go() : me.cart ? getOut() : getIn();
+  };
 
   // --- Input ---
   const keys = {},
@@ -182,6 +188,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (!playing || busy() || /SELECT|INPUT/.test(e.target.tagName)) return;
     if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (game?.key?.(e.code, e.repeat)) return e.preventDefault();
     if (MOVE.has(e.code)) {
       keys[e.code] = 1;
       e.preventDefault();
@@ -196,6 +203,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   });
   addEventListener('keyup', (e) => {
     keys[e.code] = 0;
+    game?.keyUp?.(e.code);
   });
   const release = () => {
     for (const k in keys) keys[k] = 0;
@@ -292,8 +300,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     $('soundBtn').hidden = !me.cart;
     $('soundBtn').textContent = motor.muted ? 'Sound on' : 'Sound off';
     let t = '';
-    if (playing && !tour?.on() && !busy()) {
-      if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
+    if (playing && !tour?.on() && !busy() && !game?.busy) {
+      const o = !me.cart && offer?.();
+      if (o) t = o.text;
+      else if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
       else if (!me.b && carts.nearest(me.x, me.z, 1.5)) t = 'Get in the cart';
     }
     const hurt = !!me.cart && me.cart.health < 0.995 && !tour?.on() && !busy();
@@ -414,6 +424,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (!playing || busy() || dt <= 0) return;
     const on = (...k) => (k.some((q) => keys[q]) ? 1 : 0),
       ahead = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - (stick ? stick.dy : 0);
+    if (game?.step?.(dt, { ahead, side: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + (stick ? stick.dx : 0) })) return;
     if (me.cart) {
       const c = me.cart,
         left = on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight') - (stick ? stick.dx : 0);
@@ -522,6 +533,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       pose.vx = pose.vz = 0;
     }
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
+    pose.act = game?.act || null;
+    if (game?.look) pose.lookYaw = game.look(pose);
     avatar.update(dt, pose);
     carts.lights(c, isNight());
     carts.crashes.update(dt, carts.list, me);
@@ -542,6 +555,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         pitch: dressing ? -0.03 : phone ? -0.02 : 0.1,
         shift: phone ? [0, 0.42] : dressing ? [0.3, 0] : [0.42, -0.06],
       });
+      avatar.show(true);
+    } else if (game?.camera?.(dt, cam)) {
+      follow.cut();
+      avatar.bones.neck.scale.setScalar(1);
       avatar.show(true);
     } else {
       let e = null;
@@ -615,6 +632,11 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     look,
     archway,
     setTour: (t) => (tour = t),
+    setGame: (g) => ((game = g), release(), refresh()),
+    setOffer: (f) => (offer = f),
+    get cartNear() {
+      return me.cart ? null : carts.nearest(me.x, me.z, 1.5);
+    },
     play: () => (playing = true),
     get playing() {
       return playing;

@@ -14,6 +14,8 @@ import { trees as plantTrees, SHRUB } from './trees.js';
 import { G, scenery, sunlight } from './render.js';
 import { skyLight, skyUniforms } from './sky.js';
 import { streamer } from './stream.js';
+import { loadEast, joinLand, eastMesh } from './sports/land.js';
+import { fields, neutralEdge } from './sports/fields.js';
 
 const $ = (i) => document.getElementById(i),
   coarse = matchMedia('(pointer: coarse)').matches,
@@ -28,6 +30,7 @@ async function boot(saved) {
   try {
     const r = await fetch('campus.json');
     D = await r.json();
+    await loadEast(D);
   } catch (e) {
     say('Could not load the campus. Reload to retry.');
     throw e;
@@ -66,6 +69,7 @@ async function boot(saved) {
   }
   const ground = W.terrain(D.t, list);
   ground.carve();
+  joinLand(ground, D);
   const U = {
     uT: { value: 0 },
     uSun: { value: new THREE.Vector3(0, 1, 0) },
@@ -258,10 +262,11 @@ async function boot(saved) {
   const big = Math.min(4.76, (renderer.capabilities.maxTextureSize >= 8192 && !coarse ? 5100 : 4000) / ground.d),
     mask = W.paint(D, ground, big),
     land = ground.mesh(W.groundMaterial(mask, ground, U));
+  eastMesh(D, ground, land, U, coarse);
   scene.add(land);
   const lowC = W.paint(D, ground, 2),
     lowD = lowC.getContext('2d').getImageData(0, 0, lowC.width, lowC.height).data;
-  const fieldsBox = D.areas.filter((a) => /football|soccer/.test(a.k) || a.n === 'Cindy Barr Field').map((a) => a.p);
+  const fieldsBox = D.areas.filter((a) => /football|soccer/.test(a.k) || a.n === 'Cindy Barr Field').map((a) => a.p).concat([ground.edge]);
   const isGrass = (x, z) => {
     const i = Math.round((x - ground.x0) * 2),
       j = Math.round((z - ground.z0) * 2);
@@ -294,7 +299,7 @@ async function boot(saved) {
           return e < 0.6 ? null : [x, z, h, Math.max(1.1, Math.min(r, (e - 0.1) / 1.35))];
         })
         .filter(Boolean),
-      [...shrubs, ...W.horizon(ground)],
+      [...shrubs, ...W.horizon(ground).filter((t) => !ground.over(t[0], t[1]))],
       ground,
       U,
       renderer,
@@ -314,6 +319,8 @@ async function boot(saved) {
   G.wLamp.value.w = 320;
   G.wBox.value.set(ground.x0, ground.z0, 1 / ground.w, 1 / ground.d);
   G.wSite.value = W.siteMap(ground, footprints, trees.data, props.lamps, beds, isGrass);
+  neutralEdge(G.wSite.value);
+  const grounds = fields({ D, ground, U, collide, scene });
 
   Object.entries({ campus, land, trees: trees.group, props: props.G, blades }).forEach(([k, o]) => (o.name = k));
 
@@ -326,6 +333,7 @@ async function boot(saved) {
     const t = sky.set(time, season);
     sunny.reset(U.uSun.value);
     props.glow.emissiveIntensity = t.lamp;
+    grounds.light(time);
     mat.lit.emissiveIntensity = t.win;
   };
   const setSeason = () => {

@@ -345,7 +345,7 @@ export function createCarts({ scene, ground, collide, spots, calm }) {
         if (!hit) break;
       }
       const now = squeeze(c, c.x, c.z, c.heading, c.y);
-      if ((now > 0.05 && now > before) || collide.building(c.x, c.z) || Math.abs(c.x) > 418 || Math.abs(c.z) > 512) {
+      if ((now > 0.05 && now > before) || collide.building(c.x, c.z) || !ground.within(c.x, c.z, 2)) {
         c.x = ox;
         c.z = oz;
         c.heading = oh;
