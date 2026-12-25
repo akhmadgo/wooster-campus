@@ -150,6 +150,7 @@ button:disabled {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  max-width: calc(100% - 330px);
 }
 #tools select {
   border: 0;
@@ -164,19 +165,106 @@ button:disabled {
   border: 4px solid var(--stone);
   cursor: pointer;
 }
-#hint {
+#more {
+  display: contents;
+}
+#moreBtn {
+  display: none;
+}
+#foot {
   position: fixed;
-  left: 50%;
-  bottom: 26px;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  pointer-events: none;
+}
+#hint {
   background: var(--ink);
   color: #fff;
   padding: 9px 16px;
   opacity: 0;
   transition: opacity 0.4s;
-  pointer-events: none;
-  max-width: calc(100% - 32px);
+  max-width: min(560px, 100%);
   text-align: center;
+}
+#act {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  min-height: 48px;
+}
+kbd {
+  font: 700 15px/1 system-ui, sans-serif;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  padding: 5px 9px;
+}
+.touring #foot,
+.touring #stick {
+  display: none !important;
+}
+#look,
+#help {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: min(430px, 100%);
+  overflow: auto;
+  background: var(--stone);
+  padding: 26px 28px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+#look p {
+  font-size: 15px;
+}
+#lookRows {
+  display: grid;
+  gap: 12px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+legend {
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+#look button[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+#look fieldset .row {
+  gap: 9px;
+}
+.swatch {
+  width: 44px;
+  padding: 0;
+  background: var(--c);
+  border: 1px solid rgba(29, 27, 24, 0.35);
+}
+.swatch:hover {
+  background: var(--c);
+}
+#help dl {
+  margin: 0;
+}
+#help dt {
+  font: 700 17px/1.2 var(--slab);
+  margin-top: 12px;
+}
+#help dd {
+  margin: 3px 0 0;
+  font-size: 15px;
 }
 #hint.on {
   opacity: 1;
@@ -286,8 +374,21 @@ button:disabled {
   .touch {
     display: inline;
   }
+  dl.touch {
+    display: block;
+  }
   #hud #stick {
     display: block;
+  }
+  /* the left thumb needs the lower left corner */
+  #foot {
+    bottom: 172px;
+  }
+  #act {
+    position: fixed;
+    right: 14px;
+    bottom: 56px;
+    min-height: 60px;
   }
 }
 @media (max-width: 720px) {
@@ -295,12 +396,63 @@ button:disabled {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(180px, 44%) minmax(0, 1fr);
   }
+  #place {
+    left: 10px;
+    top: 10px;
+    padding: 7px 12px 8px;
+    max-width: calc(100% - 178px);
+  }
+  #place strong {
+    font-size: 18px;
+  }
   #tools {
-    top: auto;
-    bottom: 16px;
-    right: 12px;
+    top: 10px;
+    right: 10px;
+    width: 148px;
+    max-width: none;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
+  }
+  #tools button,
+  #tools select {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  #moreBtn {
+    display: block;
+  }
+  #more {
+    display: none;
+  }
+  #tools.open #more {
+    display: grid;
+    gap: 8px;
+  }
+  #look {
+    top: auto;
+    height: 56%;
+    padding: 16px 16px 20px;
+  }
+  #look .main {
+    width: 100%;
+  }
+  #look > .row {
+    position: sticky;
+    bottom: -20px;
+    background: var(--stone);
+    padding: 10px 0 14px;
+    margin-bottom: -20px;
+  }
+  #start {
+    padding: 20px 18px 22px;
+    gap: 12px;
+  }
+  #start h1 {
+    font-size: 29px;
+  }
+  #intro {
+    font-size: 16px;
   }
   #mini {
     display: none;
@@ -329,4 +481,8 @@ button:disabled {
 #key i + i,
 #key i:not(:first-child) {
   margin-left: 12px;
+}
+#key i.cart {
+  background: var(--gold);
+  border: 2px solid var(--ink);
 }

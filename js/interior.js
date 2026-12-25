@@ -38,6 +38,11 @@ export function interior(b, solids, build = true) {
     wall(at(u0), at(g - gw / 2), y, y + CT, k);
     wall(at(g + gw / 2), at(u1), y, y + CT, k);
     wall(at(g - gw / 2), at(g + gw / 2), y + gh, y + CT, k, 0.11, false);
+    if (leaf && solids?.screen) {
+      // the open door leaf: only the camera avoids it
+      const p = at(g - gw / 2);
+      solids.screen(...p, p[0] + leaf[0] * gw, p[1] + leaf[1] * gw, y, y + gh);
+    }
     if (!build) return;
     const a = at(g - gw / 2),
       c = at(g + gw / 2),

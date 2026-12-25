@@ -576,6 +576,7 @@ export function props(D, ground, blds, isGrass) {
           W = col('#7b5836');
         for (let q = 0; q < 4; q++) misc.box(x + n[0] * (q * 0.13 - 0.2), z + n[1] * (q * 0.13 - 0.2), d, 0.85, 0.055, y + 0.43, y + 0.47, W);
         for (let q = 0; q < 3; q++) misc.box(x + n[0] * 0.3, z + n[1] * 0.3, d, 0.85, 0.02, y + 0.55 + q * 0.14, y + 0.65 + q * 0.14, W);
+        for (const e of [-0.6, 0, 0.6]) solids.push([x + d[0] * e, z + d[1] * e, 0.3]);
         for (const e of [-0.7, 0.7]) misc.box(x + d[0] * e + n[0] * 0.05, z + d[1] * e + n[1] * 0.05, n, 0.3, 0.03, y - 0.1, y + 0.44, bk);
       }
   // College sign at the foot of the walk
@@ -698,7 +699,7 @@ export function props(D, ground, blds, isGrass) {
       I[0].setMatrixAt(i, M);
       I[1].setMatrixAt(i, M);
       I[0].setColorAt(i, new THREE.Color(pal[(R() * 8) | 0]));
-      solids.push([c.x, c.z, 1.1]);
+      for (const t of [-1.35, 0, 1.35]) solids.push([c.x + Math.cos(c.a) * t, c.z - Math.sin(c.a) * t, 0.88]);
     });
   }
   add(misc, std());

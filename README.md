@@ -1,6 +1,6 @@
 # Wooster campus walk
 
-A first-person 3D walk around the College of Wooster in the browser. Three.js, no build step.
+A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 **[Play it in your browser](https://akhmadgo.github.io/wooster-campus/)**
 
@@ -18,7 +18,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 ## Controls
 
-Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map. On a phone, walk with the left thumb and look with the right.
+Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press E to get in: up goes, down brakes and backs up, left and right steer, Space brakes, N turns the motor sound off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
 ## Files
 
@@ -26,7 +26,11 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map. On 
 - `js/plans.js`: room lists, doors and styles for each building. Fix a wrong room here.
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/exterior.js`, `js/interior.js`, `js/world.js`: geometry
-- `js/main.js`: loading, player, collision, map, tour
+- `js/main.js`: loading, light, map, frame loop
+- `js/player.js`: movement, input, prompts, choosing your look
+- `js/person.js`, `js/avatar.js`: the person's body (made in code from blended shapes in `js/surface.js`) and how it moves
+- `js/cart.js`: golf carts, how they drive, motor sound
+- `js/camera.js`, `js/collide.js`, `js/tour.js`: follow camera, collision, guided tour
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
 - `tools/reachability.js`: test snippet that walks every room from the front doors. Run it inside an async function with `c = window.campus` and `KEYS` set to a list of building keys.
 

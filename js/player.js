@@ -1,0 +1,588 @@
+// You: moving around, looking around, getting in and out of carts, and choosing how you look.
+import { createAvatar } from './avatar.js';
+import { createCamera } from './camera.js';
+import { createCarts, createMotor } from './cart.js';
+import { LOOKS, readLook, saveLook } from './person.js';
+
+const $ = (i) => document.getElementById(i),
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)),
+  store = (k, v) => {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch {}
+    return null;
+  };
+
+// Metres per second: [at first, once you are under way, running]
+const PACE = { out: [3.2, 4.9, 8.4], in: [2.5, 3.1, 4.8] };
+
+// Where carts wait: x, z, heading (0 faces south)
+const CARTS = [
+  [-190.2, 90, Math.PI], // beside the brick walk where you start
+  [-206, 30, Math.PI / 2], // Kauke, south side
+  [-184, -13, -Math.PI / 2], // Kauke, grove side
+  [6, 8, Math.PI], // Lowry
+  [-20, 104, 0], // Holden
+  [-64, -188, Math.PI / 2], // residential quad
+  [-276, -158, 0], // Kenarden
+  [-84, -334, Math.PI / 2], // Bornhuetter
+  [20, 226, -Math.PI / 2], // Luce
+];
+
+export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport }) {
+  const V = $('view'),
+    // heading: the way the body faces (0 = +z); yaw: the way you look (0 = -z)
+    me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0, heading: 0, cart: null },
+    look = readLook(),
+    avatar = createAvatar(look, !coarse),
+    follow = createCamera(cam, collide, ground, calm),
+    carts = createCarts({ scene, ground, collide, spots: CARTS, calm }),
+    motor = createMotor();
+  scene.add(avatar.group);
+  let playing = false,
+    view = store('campus-view') === 'first' ? 'first' : 'third',
+    dressing = false, // the look panel is open
+    tour = null; // set by the tour: { on(), end() }
+
+  // --- Moving ---
+  const move = (dx, dz) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+    for (let i = 0; i < n; i++) {
+      const [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, me.y),
+        s = collide.standing(x, z, me.y);
+      if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b)) continue;
+      if (Math.abs(x) > 420 || Math.abs(z) > 515) continue;
+      me.x = x;
+      me.z = z;
+      me.b = s.b;
+      me.y = s.y > me.y ? s.y : Math.max(s.y, me.y - 0.16);
+    }
+  };
+  const place = (x, z, yaw, y, pitch = 0.02) => {
+    if (me.cart) leave();
+    me.x = x;
+    me.z = z;
+    me.yaw = yaw;
+    me.heading = yaw + Math.PI;
+    me.pitch = pitch;
+    me.vx = me.vz = 0;
+    const s = collide.standing(x, z, y ?? 1e4);
+    me.y = s.y;
+    me.b = s.b;
+    avatar.still();
+    follow.cut();
+    onTeleport(x, z);
+  };
+
+  // A free spot a few steps inside a room, so that the camera has space behind you
+  const inRoom = (r) => {
+    for (const v of [2.2, 1.7, 1.3])
+      for (const u of [0, 0.3, -0.3, 0.7, -0.7]) {
+        const x = r.c[0] + r.dv[0] * v + r.du[0] * u,
+          z = r.c[1] + r.dv[1] * v + r.du[1] * u,
+          q = collide.pushOut(x, z, r.y);
+        if (v < r.D - 0.6 && Math.hypot(q[0] - x, q[1] - z) < 0.01 && collide.sweep(r.c[0] + r.dv[0] * 1.05, r.y + 1.2, r.c[1] + r.dv[1] * 1.05, x, r.y + 1.2, z, 0.1) === 1) return [x, z];
+      }
+    return collide.pushOut(r.c[0] + r.dv[0] * 1.05, r.c[1] + r.dv[1] * 1.05, r.y);
+  };
+
+  // --- Carts ---
+  const leave = () => {
+    const c = me.cart;
+    if (!c) return null;
+    me.cart = null;
+    c.off = false;
+    c.lean = 0;
+    c.slow = false;
+    scene.add(avatar.group);
+    avatar.still();
+    motor.stop();
+    avatar.bones.neck.scale.setScalar(1);
+    $('hint').classList.remove('on');
+    return c;
+  };
+  const getIn = (c = carts.nearest(me.x, me.z, 1.5)) => {
+    if (!c || me.cart || me.b) return false;
+    boarded = [me.x, me.z];
+    me.cart = c;
+    c.off = true; // no longer an obstacle to its own driver
+    me.vx = me.vz = 0;
+    lookOff = wrap(me.yaw - c.heading - Math.PI);
+    idleLook = 1;
+    c.body.add(avatar.group);
+    avatar.group.position.set(0, 0, 0);
+    avatar.group.rotation.set(0, 0, 0);
+    motor.start();
+    if (coarse) hint('Push the left thumb up to go, pull it down to brake and back up. Left and right steer.', 7000);
+    else hint('Up arrow goes, down arrow brakes and backs up, left and right steer. Press E to get out.', 7000);
+    refresh();
+    return true;
+  };
+  const getOut = () => {
+    if (!me.cart) return false;
+    if (Math.abs(me.cart.v) > 0.6) {
+      stopping = true; // brake first, then get out
+      return false;
+    }
+    stopping = false;
+    const c = me.cart,
+      at = carts.exit(c) || boarded; // boxed in on all sides: back to where you got in
+    leave();
+    me.x = at[0];
+    me.z = at[1];
+    const s = collide.standing(me.x, me.z, ground.sample(me.x, me.z) + 0.3);
+    me.y = s.y;
+    me.b = s.b;
+    me.heading = c.heading;
+    me.yaw = c.heading + Math.PI + lookOff;
+    refresh();
+    return true;
+  };
+  let stopping = false,
+    boarded = null;
+  const act = () => (me.cart ? getOut() : getIn());
+
+  // --- Input ---
+  const keys = {},
+    MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space']);
+  let drag = null,
+    stick = null,
+    lookOff = 0, // looking aside while driving
+    idleLook = 1,
+    turnV = 0,
+    going = 0,
+    jam = 0,
+    spinV = 0; // dragging the person round in the look panel
+  const lookBy = (dx, dy, k) => {
+    if (dressing || !playing) {
+      spinV -= dx * 0.009;
+      return;
+    }
+    if (me.cart) {
+      lookOff = wrap(lookOff - dx * k);
+      idleLook = 0;
+    } else me.yaw -= dx * k;
+    me.pitch = clamp(me.pitch - dy * k, -1.45, 1.45);
+  };
+  const busy = () => !$('map').hidden || dressing || !$('help').hidden;
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      if (dressing) return dress(false);
+      if (!$('help').hidden) return showHelp(false);
+    }
+    if (!playing || busy() || /SELECT|INPUT/.test(e.target.tagName)) return;
+    if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (MOVE.has(e.code)) {
+      keys[e.code] = 1;
+      e.preventDefault();
+      if (tour?.on() && !/Shift|Space/.test(e.code)) tour.end();
+    }
+    if (e.repeat) return;
+    if (e.code === 'KeyE' || e.code === 'KeyF') act();
+    if (e.code === 'KeyV' || e.code === 'KeyC') setView(view === 'first' ? 'third' : 'first');
+    if (e.code === 'KeyN' && me.cart) setMute(!motor.muted);
+    if (e.code === 'KeyH') showHelp(true);
+  });
+  addEventListener('keyup', (e) => {
+    keys[e.code] = 0;
+  });
+  const release = () => {
+    for (const k in keys) keys[k] = 0;
+  };
+  addEventListener('blur', release);
+  const knob = $('stick').firstElementChild,
+    letGo = () => {
+      stick = null;
+      knob.style.transform = '';
+      $('stick').style.cssText = '';
+    };
+  V.addEventListener('pointerdown', (e) => {
+    V.focus({ preventScroll: true });
+    if (e.pointerType === 'touch' && playing && !dressing && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.3 && !stick) {
+      stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+      // the pad comes to the thumb
+      $('stick').style.cssText = `left:${clamp(e.clientX - 62, 4, innerWidth)}px;bottom:${Math.max(4, innerHeight - e.clientY - 62)}px`;
+    } else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', far: 0 };
+    try {
+      V.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+  V.addEventListener('pointermove', (e) => {
+    if (document.pointerLockElement === V) return lookBy(e.movementX, e.movementY, 0.0022);
+    if (stick?.id === e.pointerId) {
+      const dx = e.clientX - stick.x,
+        dy = e.clientY - stick.y,
+        l = Math.max(48, Math.hypot(dx, dy));
+      stick.dx = dx / l;
+      stick.dy = dy / l;
+      knob.style.transform = `translate(${stick.dx * 36}px,${stick.dy * 36}px)`;
+      if (tour?.on() && Math.hypot(dx, dy) > 12) tour.end();
+    } else if (drag?.id === e.pointerId) {
+      lookBy(e.clientX - drag.x, e.clientY - drag.y, drag.touch ? 0.0052 : 0.0038);
+      drag.far += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    }
+  });
+  const noLock = () => hint('Hold the mouse button and drag to look around.');
+  const up = (e) => {
+    if (stick?.id === e.pointerId) letGo();
+    if (drag?.id === e.pointerId) {
+      if (e.type === 'pointerup' && drag.far < 5 && !drag.touch && playing && !busy() && !tour?.on() && document.pointerLockElement !== V)
+        try {
+          V.requestPointerLock?.()?.catch?.(noLock);
+        } catch {
+          noLock();
+        }
+      drag = null;
+    }
+  };
+  V.addEventListener('pointerup', up);
+  V.addEventListener('pointercancel', up);
+  V.addEventListener(
+    'wheel',
+    (e) => {
+      if (!playing || busy()) return;
+      e.preventDefault();
+      follow.zoom(Math.exp(clamp(e.deltaY, -60, 60) * 0.0025));
+    },
+    { passive: false },
+  );
+  V.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // --- Messages and buttons ---
+  let hintT;
+  const hint = (t, ms = 5000) => {
+    $('hint').textContent = t;
+    $('hint').classList.add('on');
+    clearTimeout(hintT);
+    hintT = setTimeout(() => $('hint').classList.remove('on'), ms);
+  };
+  const jump = async (f) => {
+    $('fade').classList.add('on');
+    await new Promise((r) => setTimeout(r, 300));
+    f();
+    await new Promise((r) => setTimeout(r, 120));
+    $('fade').classList.remove('on');
+  };
+  const setView = (v) => {
+    view = v;
+    store('campus-view', v);
+    refresh();
+  };
+  const setMute = (m) => {
+    motor.mute(m);
+    if (!m && me.cart) motor.start();
+    refresh();
+  };
+  let shown = '';
+  const refresh = () => {
+    $('viewBtn').textContent = view === 'first' ? 'See myself' : 'Through my eyes';
+    $('soundBtn').hidden = !me.cart;
+    $('soundBtn').textContent = motor.muted ? 'Sound on' : 'Sound off';
+    let t = '';
+    if (playing && !tour?.on() && !busy()) {
+      if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
+      else if (!me.b && carts.nearest(me.x, me.z, 1.5)) t = 'Get in the cart';
+    }
+    if (t === shown) return;
+    shown = t;
+    $('act').hidden = !t;
+    if (t) $('actText').textContent = t;
+  };
+  $('act').onclick = () => {
+    act();
+    V.focus({ preventScroll: true });
+  };
+  $('viewBtn').onclick = () => {
+    setView(view === 'first' ? 'third' : 'first');
+    V.focus({ preventScroll: true });
+  };
+  $('soundBtn').onclick = () => {
+    setMute(!motor.muted);
+    V.focus({ preventScroll: true });
+  };
+  $('moreBtn').onclick = () => {
+    const open = $('tools').classList.toggle('open');
+    $('moreBtn').setAttribute('aria-expanded', open);
+    $('moreBtn').textContent = open ? 'Fewer options' : 'More options';
+  };
+  const showHelp = (on) => {
+    $('help').hidden = !on;
+    release();
+    if (on) {
+      document.exitPointerLock?.();
+      $('helpX').focus();
+    } else V.focus({ preventScroll: true });
+    refresh();
+  };
+  $('helpBtn').onclick = () => showHelp(true);
+  $('helpX').onclick = () => showHelp(false);
+
+  // --- Choosing how you look ---
+  const styleRow = (k) => {
+    const f = document.createElement('fieldset'),
+      l = document.createElement('legend'),
+      box = document.createElement('div'),
+      swatch = LOOKS[k].set[Object.keys(LOOKS[k].set)[0]][0] === '#';
+    l.textContent = LOOKS[k].label;
+    box.className = 'row';
+    for (const [id, v] of Object.entries(LOOKS[k].set)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.id = id;
+      if (swatch) {
+        b.className = 'swatch';
+        b.style.setProperty('--c', v);
+        b.setAttribute('aria-label', id[0].toUpperCase() + id.slice(1));
+        b.title = id[0].toUpperCase() + id.slice(1);
+      } else b.textContent = v;
+      b.setAttribute('aria-pressed', look[k] === id);
+      b.onclick = () => {
+        look[k] = id;
+        for (const q of box.children) q.setAttribute('aria-pressed', q.dataset.id === id);
+        avatar.setLook({ ...look });
+        saveLook(look);
+      };
+      box.append(b);
+    }
+    f.append(l, box);
+    return f;
+  };
+  $('lookRows').append(...Object.keys(LOOKS).map(styleRow));
+  let turn = 0.35;
+  const dress = (on) => {
+    if (on && me.cart && !getOut()) return;
+    dressing = on;
+    release();
+    document.exitPointerLock?.();
+    $('look').hidden = !on;
+    if (!playing) $('start').hidden = on;
+    else $('hud').hidden = on;
+    turn = 0.35;
+    spinV = 0;
+    if (on) $('lookX').focus();
+    else {
+      follow.cut();
+      playing ? V.focus({ preventScroll: true }) : $('go').focus({ preventScroll: true });
+    }
+    refresh();
+  };
+  $('lookBtn').onclick = $('lookBtn0').onclick = () => dress(true);
+  $('lookX').onclick = () => dress(false);
+
+  const begin = () => {
+    const first = !playing;
+    playing = true;
+    $('start').hidden = true;
+    $('hud').hidden = false;
+    if (first) follow.cut();
+    if (!begin.done) {
+      begin.done = 1;
+      hint(coarse ? 'Slide your left thumb to walk. Slide your right thumb to look around.' : 'Hold the up arrow to walk. Hold a mouse button and move the mouse to look around.', 9000);
+    }
+    refresh();
+    V.focus({ preventScroll: true });
+  };
+
+  // --- Every frame ---
+  const step = (dt) => {
+    if (!playing || busy() || dt <= 0) return;
+    const on = (...k) => (k.some((q) => keys[q]) ? 1 : 0),
+      ahead = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - (stick ? stick.dy : 0);
+    if (me.cart) {
+      const c = me.cart,
+        left = on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight') - (stick ? stick.dx : 0);
+      carts.drive(c, dt, clamp(Math.abs(ahead) < 0.12 ? 0 : ahead * 1.1, -1, 1), clamp(left, -1, 1), !!keys.Space || stopping);
+      if (stopping) {
+        if (ahead > 0.12) stopping = false; // you drove on instead
+        else if (Math.abs(c.v) < 0.5) return void getOut();
+      }
+      if (c.bump > 2.5 && !calm) c.dip = 0.05;
+      // nose against something: say how to get away
+      jam = ahead > 0.3 && c.v < 0.4 && !stopping ? jam + dt : 0;
+      if (jam > 1.6) {
+        jam = -6;
+        hint(coarse ? 'Something is in the way. Pull the left thumb down to back up.' : 'Something is in the way. Hold the down arrow to back up.', 4000);
+      }
+      motor.set(c.v, Math.abs(ahead));
+      me.x = c.x;
+      me.z = c.z;
+      me.y = c.y;
+      me.b = null;
+      me.vx = Math.sin(c.heading) * c.v;
+      me.vz = Math.cos(c.heading) * c.v;
+      me.heading = c.heading;
+      // after a glance aside the view swings back to the road
+      idleLook += dt;
+      if (idleLook > 1.3 && !drag) {
+        lookOff *= Math.exp(-dt * 2.2);
+        if (Math.abs(c.v) > 1) me.pitch += (0 - me.pitch) * (1 - Math.exp(-dt * 1.2));
+      }
+      me.yaw = c.heading + Math.PI + lookOff;
+      return;
+    }
+    const side = on('KeyD') - on('KeyA') + (stick ? stick.dx : 0),
+      turnTo = (on('ArrowLeft') - on('ArrowRight')) * 2.35 - (stick && Math.abs(stick.dx) > 0.2 ? stick.dx * 1.35 : 0);
+    turnV += (turnTo - turnV) * (1 - Math.exp(-dt * 13));
+    me.yaw += turnV * dt;
+    const l = Math.hypot(ahead, side),
+      full = Math.min(1, l),
+      P = me.b && !archway() ? PACE.in : PACE.out,
+      run = on('ShiftLeft', 'ShiftRight') || (stick && l > 0.97 && going > 2.2);
+    going = l > 0.1 ? going + dt : Math.max(0, going - dt * 4);
+    const ease = clamp((going - 0.5) / 1.1, 0, 1);
+    let sp = (run && !stick ? P[2] : P[0] + (P[1] - P[0]) * ease * ease * (3 - 2 * ease)) * full;
+    if (stick && run) sp = P[1] + (P[2] - P[1]) * 0.45;
+    sp *= 1 - 0.42 * slope;
+    const sn = Math.sin(me.yaw),
+      cs = Math.cos(me.yaw),
+      wx = l > 0.05 ? ((-sn * ahead + cs * side) / l) * sp : 0,
+      wz = l > 0.05 ? ((-cs * ahead - sn * side) / l) * sp : 0,
+      a = 1 - Math.exp(-dt * (l > 0.05 ? 9 : 13));
+    me.vx += (wx - me.vx) * a;
+    me.vz += (wz - me.vz) * a;
+    const v = Math.hypot(me.vx, me.vz),
+      ox = me.x,
+      oy = me.y,
+      oz = me.z;
+    if (v > 0.02) move(me.vx * dt, me.vz * dt);
+    const got = Math.hypot(me.x - ox, me.z - oz);
+    if (got > 0.004) slope += (clamp((Math.abs(me.y - oy) / got - 0.2) * 4, 0, 1) - slope) * (1 - Math.exp(-dt * 8));
+    // walking into a wall: the legs slow down with you
+    if (v > 0.3 && got < v * dt * 0.7) {
+      me.vx += ((me.x - ox) / dt - me.vx) * 0.5;
+      me.vz += ((me.z - oz) / dt - me.vz) * 0.5;
+    }
+    me.bob += v * dt;
+    // the body turns to where it is going, or with the view when you turn on the spot
+    const want = view === 'first' ? me.yaw + Math.PI : l > 0.05 && v > 0.2 ? Math.atan2(wx, wz) : Math.abs(turnV) > 0.4 ? me.yaw + Math.PI : me.heading,
+      d = wrap(want - me.heading);
+    me.heading += d * (1 - Math.exp(-dt * (view === 'first' ? 20 : 11)));
+  };
+  let slope = 0;
+  const archway = () => me.b?.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.3 && me.y < me.b.f0 + 1;
+
+  const pose = { floor: collide.footing },
+    eye = [0, 0, 0];
+
+  let tick = 0;
+  const update = (dt) => {
+    step(dt);
+    for (const c of carts.list) {
+      if (c !== me.cart) carts.park(c, dt);
+      c.group.visible = c === me.cart || Math.hypot(c.x - me.x, c.z - me.z) < 130;
+    }
+    // the person
+    const c = me.cart;
+    if (c) {
+      pose.sit = carts.seat(c);
+      pose.lookYaw = wrap(lookOff + (c.steer * 0.7));
+      pose.heading = 0;
+    } else {
+      pose.sit = null;
+      Object.assign(pose, { x: me.x, y: me.y, z: me.z, heading: me.heading, vx: me.vx, vz: me.vz, lookYaw: me.yaw + Math.PI });
+    }
+    if (!playing || dressing) {
+      // facing you on the start screen and in the look panel
+      pose.lookYaw = Math.atan2(cam.position.x - me.x, cam.position.z - me.z);
+      pose.vx = pose.vz = 0;
+    }
+    pose.lookPitch = playing && !dressing ? me.pitch : 0;
+    avatar.update(dt, pose);
+    carts.lights(c, isNight());
+
+    // the camera
+    if (!playing || dressing) {
+      const phone = innerWidth < 720;
+      turn += spinV;
+      spinV = 0;
+      follow.portrait({
+        x: me.x,
+        y: me.y,
+        z: me.z,
+        heading: me.heading,
+        turn: playing || dressing ? turn : turn - 0.35,
+        dist: dressing ? (phone ? 3.4 : 3.3) : phone ? 4.6 : 3.7,
+        look: phone ? 0.95 : dressing ? 0.95 : 1.2,
+        pitch: dressing ? -0.03 : phone ? -0.02 : 0.1,
+        shift: phone ? [0, 0.42] : dressing ? [0.3, 0] : [0.42, -0.06],
+      });
+      avatar.show(true);
+    } else {
+      let e = null;
+      if (c) {
+        c.group.updateMatrixWorld();
+        const h = c.body.matrixWorld.elements,
+          y = view === 'first' ? 1.56 : 1.75,
+          x = view === 'first' ? 0.27 : 0,
+          z = view === 'first' ? -0.27 : 0;
+        for (let i = 0; i < 3; i++) eye[i] = h[i] * x + h[i + 4] * y + h[i + 8] * z + h[i + 12];
+        if (view !== 'first') eye[0] = c.x, eye[2] = c.z, eye[1] = c.y + y;
+        e = eye;
+      }
+      follow.update(dt, {
+        x: me.x,
+        y: me.y,
+        z: me.z,
+        yaw: me.yaw,
+        pitch: me.pitch,
+        bob: me.bob,
+        speed: Math.hypot(me.vx, me.vz),
+        mode: view === 'first' ? 'first' : c ? 'cart' : 'third',
+        indoor: !!me.b && !archway(),
+        eye: e,
+        low: tour?.on(), // the text covers the lower part of the picture
+      });
+      // at the wheel you see your own hands and knees, so only the head goes
+      const inside = !!c && view === 'first' && follow.state.back < 0.9;
+      avatar.bones.neck.scale.setScalar(inside ? 0.001 : 1);
+      avatar.show(inside || (view === 'first' ? follow.state.back > 0.9 : follow.state.gap > 0.5 || !!c));
+    }
+    if ((tick += dt) > 0.15) {
+      tick = 0;
+      refresh();
+    }
+  };
+  // Standing on the brick walk, facing the camera with Kauke behind
+  const welcome = () => {
+    place(-195.4, 96, Math.PI, null);
+  };
+  refresh();
+  return {
+    me,
+    keys,
+    avatar,
+    carts,
+    motor,
+    follow,
+    move,
+    place,
+    inRoom,
+    step,
+    update,
+    hint,
+    jump,
+    begin,
+    welcome,
+    release,
+    refresh,
+    getIn,
+    getOut,
+    setView,
+    dress,
+    look,
+    archway,
+    setTour: (t) => (tour = t),
+    play: () => (playing = true),
+    get playing() {
+      return playing;
+    },
+    get view() {
+      return view;
+    },
+  };
+}

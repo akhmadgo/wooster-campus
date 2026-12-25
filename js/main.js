@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
-import { layout, floorsAt, inside, roomAt, roomName, FL } from './layout.js';
+import { layout, roomAt, roomName, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
 import { interior } from './interior.js';
 import { inPoly, edgeDist, segDist } from './geo.js';
 import * as T from './textures.js';
 import * as W from './world.js';
+import { createCollision } from './collide.js';
+import { createPlayer } from './player.js';
+import { createTour } from './tour.js';
 
 const $ = (i) => document.getElementById(i),
-  EYE = 1.66,
   coarse = matchMedia('(pointer: coarse)').matches,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause = () => new Promise((r) => setTimeout(r, 0));
@@ -117,24 +119,10 @@ async function boot(saved) {
     }),
   );
 
-  // --- Collision: walls live in a grid of 4 m cells ---
-  const cells = new Map(),
-    key = (i, j) => i * 100003 + j,
-    pins = new Map();
-  const solid = (x0, z0, x1, z1, y0, y1) => {
-    const s = [x0, z0, x1, z1, y0, y1];
-    for (let i = Math.floor((Math.min(x0, x1) - 0.4) / 4); i <= Math.floor((Math.max(x0, x1) + 0.4) / 4); i++)
-      for (let j = Math.floor((Math.min(z0, z1) - 0.4) / 4); j <= Math.floor((Math.max(z0, z1) + 0.4) / 4); j++) {
-        const k = key(i, j);
-        if (!cells.has(k)) cells.set(k, []);
-        cells.get(k).push(s);
-      }
-  };
-  const pin = (x, z, r) => {
-    const k = key(Math.floor(x / 4), Math.floor(z / 4));
-    if (!pins.has(k)) pins.set(k, []);
-    pins.get(k).push([x, z, r]);
-  };
+  // --- Collision ---
+  const boxD = (b, x, z) => Math.hypot(Math.max(b.box[0] - x, 0, x - b.box[2]), Math.max(b.box[1] - z, 0, z - b.box[3])),
+    collide = createCollision(ground, list, boxD),
+    { solid, pin, gate, standing, pushOut } = collide;
   for (const b of list)
     for (const s of b.segs) {
       // outside walls, with gaps where you can walk through
@@ -149,14 +137,16 @@ async function boot(saved) {
         continue;
       }
       const P = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
+      const n = b.enter ? s.n : null; // you walk on the inner side of these
       let u = 0;
       for (const o of s.open)
         if (o.type !== 'win' && !o.closed && b.enter) {
-          solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, 1e3);
+          solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, 1e3, n);
+          gate(...P(o.u - o.w / 2), ...P(o.u + o.w / 2)); // carts stay outside
           solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), o.y1 - 0.3, 1e3);
           u = o.u + o.w / 2 - 0.05;
         }
-      solid(...P(u), ...P(s.L), -1e3, 1e3);
+      solid(...P(u), ...P(s.L), -1e3, 1e3, n);
     }
   for (const b of D.b) if (b.h) for (const w of b.w) if (w[4] == null) solid(w[0], w[1], w[2], w[3], -1e3, 1e3);
   for (const b of list) for (const [x, z, r] of b.spec.turrets || []) pin(x, z, r);
@@ -435,7 +425,13 @@ async function boot(saved) {
     return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
   };
   for (const b of list) b.box = bbox(b);
-  const boxD = (b, x, z) => Math.hypot(Math.max(b.box[0] - x, 0, x - b.box[2]), Math.max(b.box[1] - z, 0, z - b.box[3]));
+  // Carts cannot climb the steps in front of the doors
+  for (const b of list)
+    for (const r of b.ramps) {
+      const at = (u, v) => [r.c[0] + r.d[0] * u + r.n[0] * v, r.c[1] + r.d[1] * u + r.n[1] * v],
+        P = [at(-r.w, 0), at(-r.w, r.land + r.run), at(r.w, r.land + r.run), at(r.w, 0)];
+      for (let i = 0; i < 3; i++) gate(...P[i], ...P[i + 1]);
+    }
   const build = (b) => {
     const { M, plates } = interior(b, null, true),
       G = new THREE.Group();
@@ -524,97 +520,24 @@ async function boot(saved) {
   };
 
   // --- Player ---
-  const me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0 };
-  const cand = [];
-  const standing = (x, z, y) => {
-    cand.length = 0;
-    let bl = null;
-    for (const b of list) {
-      if (!b.enter || boxD(b, x, z) > 0) continue;
-      if (inside(b, x, z)) {
-        bl = b;
-        floorsAt(b, x, z, cand);
-        break;
-      }
-    }
-    if (!bl) {
-      cand.push(ground.sample(x, z));
-    }
-    for (const b of list)
-      if (boxD(b, x, z) < 9)
-        for (const r of b.ramps) {
-          const px = x - r.c[0],
-            pz = z - r.c[1],
-            u = px * r.d[0] + pz * r.d[1],
-            v = px * r.n[0] + pz * r.n[1];
-          if (Math.abs(u) > r.w || v < (bl ? 9 : -0.4) || v > r.land + r.run) continue;
-          cand.push(v <= r.land ? r.y0 : r.y0 + ((r.y1 - r.y0) * (v - r.land)) / r.run);
-        }
-    let best = -1e9;
-    for (const c of cand) if (c <= y + 0.55 && c > best) best = c;
-    return { y: best, b: bl };
-  };
-  const pushOut = (x, z, y) => {
-    for (let k = 0; k < 3; k++) {
-      let hit = false;
-      const i = Math.floor(x / 4),
-        j = Math.floor(z / 4);
-      for (const s of cells.get(key(i, j)) || []) {
-        if (s[4] > y + 1.6 || s[5] < y + 0.35) continue;
-        const dx = s[2] - s[0],
-          dz = s[3] - s[1],
-          t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1))),
-          px = x - s[0] - dx * t,
-          pz = z - s[1] - dz * t,
-          d = Math.hypot(px, pz),
-          R = 0.27;
-        if (d < R && d > 1e-5) {
-          x += (px / d) * (R - d);
-          z += (pz / d) * (R - d);
-          hit = true;
-        }
-      }
-      for (let a = -1; a < 2; a++)
-        for (let c = -1; c < 2; c++)
-          for (const p of pins.get(key(i + a, j + c)) || []) {
-            const px = x - p[0],
-              pz = z - p[1],
-              d = Math.hypot(px, pz),
-              R = p[2] + 0.26;
-            if (d < R && d > 1e-5) {
-              x += (px / d) * (R - d);
-              z += (pz / d) * (R - d);
-              hit = true;
-            }
-          }
-      if (!hit) break;
-    }
-    return [x, z];
-  };
-  const move = (dx, dz) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
-    for (let i = 0; i < n; i++) {
-      const [x, z] = pushOut(me.x + dx / n, me.z + dz / n, me.y),
-        s = standing(x, z, me.y);
-      if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b)) continue;
-      if (Math.abs(x) > 420 || Math.abs(z) > 515) continue;
-      me.x = x;
-      me.z = z;
-      me.b = s.b;
-      me.y = s.y > me.y ? s.y : Math.max(s.y, me.y - 0.16);
-    }
-  };
-  const place = (x, z, yaw, y, pitch = 0.02) => {
-    me.x = x;
-    me.z = z;
-    me.yaw = yaw;
-    me.pitch = pitch;
-    const s = standing(x, z, y ?? 1e4);
-    me.y = s.y;
-    me.b = s.b;
-    interiors(x, z, true);
-    tx = 1e9;
-  };
+  let tx = 1e9, // where the trees were last sorted from
+    tz = 0;
+  const player = createPlayer({
+      scene,
+      cam,
+      ground,
+      collide,
+      coarse,
+      calm,
+      isNight: () => time === 'night',
+      onTeleport: (x, z) => {
+        interiors(x, z, true);
+        tx = 1e9;
+      },
+    }),
+    { me, place, jump, begin } = player,
+    V = $('view'),
+    byKey = (k) => list.find((b) => b.key === k);
   const door = (b) => {
     const o = b.doors.find((d) => d.main) || b.doors.find((d) => !d.closed) || b.doors[0];
     if (!o) {
@@ -627,175 +550,16 @@ async function boot(saved) {
     return [s.a[0] + s.d[0] * o.u + s.n[0] * D2, s.a[1] + s.d[1] * o.u + s.n[1] * D2, Math.atan2(s.n[0], s.n[1])];
   };
 
-  // --- Controls ---
-  const keys = {};
-  let playing = false,
-    drag = null,
-    stick = null,
-    tx = 1e9,
-    tz = 0,
-    fly = null,
-    tour = -1;
-  const MOVE = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, ShiftLeft: 1, ShiftRight: 1 };
-  addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !$('map').hidden) return closeMap();
-    if (!playing || /SELECT|INPUT/.test(e.target.tagName)) return;
-    if (MOVE[e.code]) {
-      keys[e.code] = 1;
-      e.preventDefault();
-      if (tour >= 0 && !/Shift/.test(e.code)) endTour();
-    }
-    if (e.code === 'KeyM') $('map').hidden ? openMap() : closeMap();
-  });
-  addEventListener('keyup', (e) => {
-    keys[e.code] = 0;
-  });
-  addEventListener('blur', () => {
-    for (const k in keys) keys[k] = 0;
-  });
-  const V = $('view'),
-    look = (dx, dy, k) => {
-      me.yaw -= dx * k;
-      me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch - dy * k));
-    };
-  V.addEventListener('pointerdown', (e) => {
-    V.focus();
-    if (!playing) return;
-    if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && !stick) {
-      stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
-    } else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' };
-    V.setPointerCapture?.(e.pointerId);
-  });
-  V.addEventListener('pointermove', (e) => {
-    if (document.pointerLockElement === V) return look(e.movementX, e.movementY, 0.0022);
-    if (stick?.id === e.pointerId) {
-      const k = 50,
-        dx = e.clientX - stick.x,
-        dy = e.clientY - stick.y,
-        l = Math.max(k, Math.hypot(dx, dy));
-      stick.dx = dx / l;
-      stick.dy = dy / l;
-      $('stick').firstElementChild.style.transform = `translate(${stick.dx * 36}px,${stick.dy * 36}px)`;
-      if (tour >= 0) endTour();
-    } else if (drag?.id === e.pointerId) {
-      look(e.clientX - drag.x, e.clientY - drag.y, drag.touch ? 0.005 : 0.0038);
-      drag.x = e.clientX;
-      drag.y = e.clientY;
-      drag.moved = 1;
-    }
-  });
-  const up = (e) => {
-    if (stick?.id === e.pointerId) {
-      stick = null;
-      $('stick').firstElementChild.style.transform = '';
-    }
-    if (drag?.id === e.pointerId) {
-      if (!drag.moved && !drag.touch && tour < 0)
-        try {
-          V.requestPointerLock?.()?.catch?.(noLock);
-        } catch {
-          noLock();
-        }
-      drag = null;
-    }
-  };
-  V.addEventListener('pointerup', up);
-  V.addEventListener('pointercancel', up);
-  let hintT;
-  const hint = (t, ms = 5000) => {
-    $('hint').textContent = t;
-    $('hint').classList.add('on');
-    clearTimeout(hintT);
-    hintT = setTimeout(() => $('hint').classList.remove('on'), ms);
-  };
-  const noLock = () => hint('Hold the mouse button and drag to look around.');
-  const jump = async (f) => {
-    $('fade').classList.add('on');
-    await new Promise((r) => setTimeout(r, 300));
-    f();
-    await new Promise((r) => setTimeout(r, 120));
-    $('fade').classList.remove('on');
-  };
-
-  // --- Guided tour ---
-  const byKey = (k) => list.find((b) => b.key === k),
-    dbl = (k, num) => {
-      const b = byKey(k),
-        r = b.rooms.find((q) => q.num === num);
-      return [r.c[0] + r.dv[0] * 1.05, r.y, r.c[1] + r.dv[1] * 1.05, Math.atan2(-r.dv[0], -r.dv[1])];
-    },
-    outside = (x, z, up = 0) => [x, ground.sample(x, z) + up, z];
-  const lookAt = (p, x, z) => [...p, Math.atan2(p[0] - x, p[2] - z)];
-  const STOPS = [
-    ['The heart of campus', B.kauke.note + ' You are on the brick walk that leads to the arch.', () => [...outside(-195.4, 72), 0, 0.12]],
-    [
-      'Through the Delmar Archway',
-      'Bronze plaques line both walls. The doors in the middle lead into the classroom wings.',
-      () => [-195.4, byKey('kauke').f0, 14, 0, 0.06],
-    ],
-    [
-      'The oak grove',
-      'North of Kauke, brick walks cross under old oaks between Galpin, Ebert and Beall Avenue. Every tree here stands where the laser survey found one.',
-      () => [...lookAt(outside(-195, -24), -170, -70), 0.1],
-    ],
-    ['Kenarden Lodge', B.kenarden.note, () => [...lookAt(outside(-286, -166, 0), -318, -204), 0.1]],
-    ['Inside Armington Hall', B.armington.note, () => [...dbl('armington', '127'), -0.05]],
-    [
-      'A double in Babcock',
-      'Room 201. Every residence hall has its rooms in the order of the published plans, numbered beside the doors.',
-      () => [...dbl('babcock', '201'), -0.08],
-    ],
-    ['Holden Hall', B.holden.note, () => [...lookAt(outside(-14, 112), 8, 92), 0.18]],
-    ['McGaw Chapel', B.mcgaw.note, () => [-247, byKey('mcgaw').f0, 84, 0, 0.03]],
-    [
-      'Papp Stadium',
-      'Home of the Fighting Scots football and track teams, beside the Scot Center fieldhouse.',
-      () => [...lookAt(outside(242, 47), 278, 24), -0.03],
-    ],
-  ];
-  const goStop = (i) => {
-    tour = i;
-    const [t, x, f] = STOPS[i];
-    $('tTitle').textContent = t;
-    $('tText').textContent = x;
-    $('tPrev').disabled = !i;
-    $('tNext').textContent = i === STOPS.length - 1 ? 'Finish' : 'Next stop';
-    $('tour').hidden = false;
-    $('start').hidden = true;
-    const [px, y, z, yaw, pitch] = f();
-    jump(() => {
-      place(px, z, yaw, y + 0.3, pitch);
-    });
-  };
-  const endTour = () => {
-    tour = -1;
-    $('tour').hidden = true;
-    begin();
-  };
-  $('tNext').onclick = () => (tour < STOPS.length - 1 ? goStop(tour + 1) : endTour());
-  $('tPrev').onclick = () => tour > 0 && goStop(tour - 1);
-  $('tEnd').onclick = endTour;
-  const begin = () => {
-    playing = true;
-    $('start').hidden = true;
-    $('hud').hidden = false;
-    if (!begin.done) {
-      begin.done = 1;
-      if (!coarse) hint('Arrow keys walk. Drag to look around, or click once to steer with the mouse. Esc frees it.', 8000);
-    }
-    V.focus();
-  };
+  const tour = createTour({ player, ground, byKey });
   $('go').onclick = () =>
     jump(() => {
-      place(-195.4, 96, 0, null, 0.08);
+      place(-195.4, 96, 0, null, 0.06);
       begin();
     });
-  $('tourBtn').onclick = () => {
-    playing = true;
-    $('hud').hidden = false;
-    begin.done = 1;
-    goStop(0);
-  };
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && !$('map').hidden) return closeMap();
+    if (e.code === 'KeyM' && player.playing && $('look').hidden && !/SELECT|INPUT/.test(e.target.tagName)) $('map').hidden ? openMap() : closeMap();
+  });
 
   // --- Map ---
   const EXT = { x0: -350, x1: 300, z0: -410, z1: 330 },
@@ -916,7 +680,19 @@ async function boot(saved) {
       x.strokeText(t, cx, cy);
       x.fillText(t, cx, cy);
     }
+    cartMarks(x, S, ox, oz, 5 * k);
     arrow(x, (me.x - ox) * S, (me.z - oz) * S, 11 * k);
+  };
+  const cartMarks = (x, S, ox, oz, s) => {
+    for (const c of player.carts.list) {
+      if (c === me.cart) continue;
+      const a = (c.x - ox) * S,
+        b = (c.z - oz) * S;
+      x.fillStyle = '#1d1b18';
+      x.fillRect(a - s, b - s, s * 2, s * 2);
+      x.fillStyle = '#f2b51d';
+      x.fillRect(a - s * 0.7, b - s * 0.7, s * 1.4, s * 1.4);
+    }
   };
   const arrow = (x, a, b, s) => {
     x.save();
@@ -937,12 +713,15 @@ async function boot(saved) {
   };
   const openMap = () => {
       document.exitPointerLock?.();
+      player.release();
       $('map').hidden = false;
+      player.refresh();
       pick(me.b && sorted.includes(me.b) ? me.b : sel);
       $('mapX').focus();
     },
     closeMap = () => {
       $('map').hidden = true;
+      player.refresh();
       V.focus();
     };
   $('mapBtn').onclick = $('mini').onclick = openMap;
@@ -966,10 +745,7 @@ async function boot(saved) {
   };
   $('bGo').onclick = () => {
     closeMap();
-    if (tour >= 0) {
-      tour = -1;
-      $('tour').hidden = true;
-    }
+    tour.close();
     jump(() => {
       const [x, z, y] = door(sel);
       const q = pushOut(x, z, ground.sample(x, z));
@@ -979,13 +755,10 @@ async function boot(saved) {
   };
   $('rGo').onclick = () => {
     closeMap();
-    if (tour >= 0) {
-      tour = -1;
-      $('tour').hidden = true;
-    }
+    tour.close();
     const r = sel.rooms[$('room').value];
     jump(() => {
-      const q = pushOut(r.c[0] + r.dv[0] * 1.05, r.c[1] + r.dv[1] * 1.05, r.y);
+      const q = player.inRoom(r);
       place(q[0], q[1], Math.atan2(-r.dv[0], -r.dv[1]), r.y + 0.3, -0.06);
       begin();
     });
@@ -1013,6 +786,7 @@ async function boot(saved) {
     mc.fillStyle = '#9bb374';
     mc.fillRect(0, 0, 340, 340);
     mc.drawImage(base, (me.x - EXT.x0) * 2 - s / k, (me.z - EXT.z0) * 2 - s / k, 340 / k, 340 / k, 0, 0, 340, 340);
+    cartMarks(mc, 2 * k, me.x - 170 / (2 * k), me.z - 170 / (2 * k), 8);
     arrow(mc, 170, 170, 17);
   };
 
@@ -1091,52 +865,14 @@ async function boot(saved) {
   let last = performance.now(),
     acc = 0,
     slow = 0,
-    orbit = 0,
     inK = 0;
-  const step = (dt) => {
-    if (playing && $('map').hidden) {
-      const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - (stick ? stick.dy : 0),
-        s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (stick ? stick.dx : 0),
-        turn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
-      me.yaw += turn * 1.9 * dt;
-      const l = Math.max(1, Math.hypot(f, s)),
-        sp = keys.ShiftLeft || keys.ShiftRight ? 7.5 : me.b ? 2.7 : 3.6,
-        sn = Math.sin(me.yaw),
-        cs = Math.cos(me.yaw),
-        wx = ((-sn * f + cs * s) / l) * sp,
-        wz = ((-cs * f - sn * s) / l) * sp,
-        a = 1 - Math.exp(-dt * 11);
-      me.vx += (wx - me.vx) * a;
-      me.vz += (wz - me.vz) * a;
-      if (Math.hypot(me.vx, me.vz) > 0.02) move(me.vx * dt, me.vz * dt);
-      me.bob += Math.hypot(me.vx, me.vz) * dt;
-    }
-  };
   const frameFn = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // the first frame can carry an earlier time stamp
     const raw = now - last;
     last = now;
     U.uT.value += dt;
-    step(dt);
-    if (playing) {
-      cam.position.set(
-        me.x,
-        (cam.userData.y =
-          cam.userData.y == null || Math.abs(cam.userData.y - me.y) > 1.2 ? me.y : cam.userData.y + (me.y - cam.userData.y) * Math.min(1, dt * 14)) +
-          EYE +
-          (calm ? 0 : Math.sin(me.bob * 4.4) * 0.018),
-        me.z,
-      );
-      cam.rotation.set(me.pitch, me.yaw, 0);
-    } else {
-      orbit += dt * (calm ? 0 : 0.02);
-      const a = 0.42 + Math.sin(orbit) * 0.3,
-        R2 = 78;
-      cam.position.set(-195 + Math.sin(a) * R2, ground.sample(-195, 60) + 13, 8 + Math.cos(a) * R2);
-      cam.lookAt(-206, 341, 6);
-      me.x = -195.4;
-      me.z = 40;
-    }
+    player.update(dt);
+    const playing = player.playing;
     const px = cam.position.x,
       pz = cam.position.z;
     if (Math.hypot(px - tx, pz - tz) > 9) {
@@ -1148,7 +884,7 @@ async function boot(saved) {
     const g = 4,
       sx = Math.round((px - Math.sin(cam.rotation.y) * 26) / g) * g,
       sz = Math.round((pz - Math.cos(cam.rotation.y) * 26) / g) * g,
-      sy = playing ? me.y : 334;
+      sy = me.y;
     sun.target.position.set(sx, sy, sz);
     sun.position.set(sx, sy, sz).addScaledVector(U.uSun.value, 190);
     inK +=
@@ -1158,9 +894,9 @@ async function boot(saved) {
     hemi.groundColor.set(season === 'winter' ? '#b9c0ca' : TIMES[time].hg).lerp(WARM2, inK);
     scene.environmentIntensity = (time === 'night' ? 0.5 : 0.8) * (1 - inK * 0.72);
     room.intensity = inK * (time === 'night' ? 9 : 5);
-    room.position.set(px, cam.position.y + 0.75, pz);
+    room.position.set(me.x, me.y + 2.3, me.z);
     for (const d of doors) {
-      const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - px, d.z - pz) < 3.4 ? 1 : 0;
+      const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - me.x, d.z - me.z) < 3.4 ? 1 : 0;
       if (d.t !== o) {
         d.t += Math.sign(o - d.t) * Math.min(Math.abs(o - d.t), dt * 2.6);
         d.g.rotation.y = d.a + d.sg * -1.5 * d.t * d.t * (3 - 2 * d.t) * -1;
@@ -1182,7 +918,7 @@ async function boot(saved) {
         s.z += ((s.tz - s.z) / d) * v;
         q.rotation.y = Math.atan2(-(s.tz - s.z), s.tx - s.x);
         q.position.set(s.x, ground.sample(s.x, s.z) + Math.abs(Math.sin(t * 13 + s.hx)) * 0.09, s.z);
-      } else if (s.t < 0 || Math.hypot(px - s.x, pz - s.z) < 3) {
+      } else if (s.t < 0 || Math.hypot(me.x - s.x, me.z - s.z) < 3) {
         s.t = 2 + Math.random() * 6;
         const a = Math.random() * 6.3,
           r = 3 + Math.random() * 9,
@@ -1242,25 +978,34 @@ async function boot(saved) {
     setSeason();
     place(saved.x, saved.z, saved.yaw, saved.y + 0.3, saved.pitch);
     begin();
-  }
-  window.claude?.hot?.snapshot?.(() => (playing ? { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, season, time } : {}));
+  } else player.welcome();
+  window.claude?.hot?.snapshot?.(() => (player.playing ? { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, season, time } : {}));
   requestAnimationFrame(frameFn);
   say('Start walking');
-  $('go').disabled = $('tourBtn').disabled = false;
+  $('go').disabled = $('tourBtn').disabled = $('lookBtn0').disabled = false;
   $('go').focus({ preventScroll: true });
   window.campus = {
     me,
+    player,
+    avatar: player.avatar,
+    carts: player.carts.list,
+    get cart() {
+      return me.cart;
+    },
+    // 'first' or 'third'
+    view: player.setView,
+    collide,
     place,
     list,
     byKey,
     cam,
     scene,
     renderer,
-    move,
+    move: player.move,
     standing,
     pushOut,
     begin,
-    goStop,
+    goStop: tour.go,
     door,
     ground,
     set: (s, t) => {
@@ -1268,10 +1013,10 @@ async function boot(saved) {
       time = t;
       setSeason();
     },
-    step,
-    keys,
-    STOPS,
-    STOPSn: STOPS.length,
+    step: player.step,
+    keys: player.keys,
+    STOPS: tour.STOPS,
+    STOPSn: tour.STOPS.length,
   };
 }
 const hot = window.claude?.hot;
