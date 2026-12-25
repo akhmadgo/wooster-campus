@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
 import { layout, floorsAt, inside, roomAt, roomName, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
-import { interior } from './interior.js';
+import { colliders, buildInterior, dropInterior } from './interior.js';
 import { inPoly, edgeDist, segDist } from './geo.js';
 import * as T from './textures.js';
 import * as W from './world.js';
@@ -184,7 +184,7 @@ async function boot(saved) {
         const g = mesh(M[k], k === 'roof' ? (flat ? mat.flat : mat.roof) : mat[k], k !== 'glass' && k !== 'lit');
         campus.add(g);
       }
-    if (b.enter) interior(b, solid, false);
+    if (b.enter) colliders(b, solid);
     for (const o of b.doors) {
       if (o.closed || !b.enter) continue;
       const s = o.seg,
@@ -437,78 +437,11 @@ async function boot(saved) {
   for (const b of list) b.box = bbox(b);
   const boxD = (b, x, z) => Math.hypot(Math.max(b.box[0] - x, 0, x - b.box[2]), Math.max(b.box[1] - z, 0, z - b.box[3]));
   const build = (b) => {
-    const { M, plates } = interior(b, null, true),
-      G = new THREE.Group();
-    for (const k in M)
-      if (!M[k].empty) {
-        const q = mesh(M[k], mat[k], k === 'paint');
-        G.add(q);
-      }
-    if (plates.length) {
-      const cw = 128,
-        ch = 64,
-        cols = 8,
-        rows = Math.ceil(plates.length / cols),
-        c = document.createElement('canvas');
-      c.width = cw * cols;
-      c.height = ch * rows;
-      const x = c.getContext('2d'),
-        P = [],
-        Q = [],
-        I = [],
-        Nn = [];
-      plates.forEach((p, i) => {
-        const a = (i % cols) * cw,
-          d = ((i / cols) | 0) * ch;
-        x.fillStyle = '#2a2622';
-        x.fillRect(a, d, cw, ch);
-        x.fillStyle = '#f2b51d';
-        x.fillRect(a, d, cw, 6);
-        x.fillStyle = '#fff';
-        x.font = '700 40px Georgia';
-        x.textAlign = 'center';
-        x.fillText(p.text, a + cw / 2, d + 49);
-        const [nx, nz] = p.n,
-          e = [nz, -nx],
-          w = 0.13,
-          h = 0.065,
-          o = P.length / 3;
-        for (const [s, t] of [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ]) {
-          P.push(p.p[0] + e[0] * w * s, p.y + h * t, p.p[1] + e[1] * w * s);
-          Nn.push(nx, 0, nz);
-          Q.push((a + ((s + 1) / 2) * cw) / c.width, 1 - (d + (1 - (t + 1) / 2) * ch) / c.height);
-        }
-        I.push(o, o + 1, o + 2, o, o + 2, o + 3);
-      });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(Q, 2));
-      g.setIndex(I);
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.5 })));
-    }
-    b.mesh = G;
-    scene.add(G);
+    b.mesh = buildInterior(b);
+    scene.add(b.mesh);
   };
   const drop = (b) => {
-    scene.remove(b.mesh);
-    b.mesh.traverse((o) => {
-      if (o.isMesh) {
-        o.geometry.dispose();
-        if (o.material.map?.isCanvasTexture && !Object.values(mat).includes(o.material)) {
-          o.material.map.dispose();
-          o.material.dispose();
-        }
-      }
-    });
+    dropInterior(b.mesh);
     b.mesh = null;
   };
   const interiors = (x, z, all) => {

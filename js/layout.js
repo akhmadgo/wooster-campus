@@ -2,7 +2,27 @@
 import { B } from './plans.js';
 import { inPoly } from './geo.js';
 
-const WIDTH = { s: 2.9, d: 3.9, t: 5.2, b: 4, L: 7, K: 4.6, S: 2.9, V: 2.4, E: 3.4, o: 6, U: 4, O: 3.4, X: 2.4, G: 7, D: 8, C: 8, Q: 5.5, A: 7 };
+const WIDTH = {
+  s: 2.9,
+  d: 3.9,
+  t: 5.2,
+  b: 4,
+  L: 7,
+  K: 4.6,
+  S: 2.9,
+  V: 2.4,
+  E: 3.4,
+  o: 6,
+  U: 4,
+  O: 3.4,
+  X: 2.4,
+  G: 7,
+  D: 8,
+  C: 8,
+  Q: 5.5,
+  A: 7,
+  H: 2,
+};
 const NAMES = {
   s: 'Single room',
   d: 'Double room',
@@ -22,12 +42,26 @@ const NAMES = {
   C: 'Classroom',
   Q: 'Study room',
   A: 'Staff apartment',
+  H: 'Hallway',
 };
 export const roomName = (r) => NAMES[r.type];
 export const FL = ['First floor', 'Second floor', 'Third floor', 'Fourth floor'];
+// "number:type:width" plus flags, see the key at the top of plans.js.
 const parse = (s) => {
-  const [num, type, w] = s.split(':');
-  return { num, type, w: w ? +w : WIDTH[type], fixed: !!w };
+  const [m, flags = ''] = s.split(/(?=[!@~<>])(.*)/),
+    [num, type = num, w] = m.split(':'),
+    deep = /@([\d.]+)(?:\/([\d.]+))?/.exec(flags);
+  if (num === '_' || num === '#') return { num, type: num, w: +type };
+  return {
+    num,
+    type,
+    w: w ? +w : WIDTH[type],
+    open: 'EoH'.includes(type) || flags.includes('!'),
+    ensuite: flags.includes('~'),
+    door: flags.includes('<') ? -1 : flags.includes('>') ? 1 : 0,
+    deep: deep && +deep[1],
+    split: deep && (deep[2] ? +deep[2] : 0.5),
+  };
 };
 
 // Fit a run of rooms into [a, b].
@@ -64,9 +98,68 @@ function side(rooms, a, b, stairs) {
   return out;
 }
 
+// One-storey pieces the map outline leaves out (bay windows, a lounge wing): cut the walls they touch and add their own.
+function annexes(b, S, D) {
+  for (const A of S.annex || []) {
+    const e = b.f0 + (A.h || b.h + 0.3),
+      own = D.parts.length,
+      m = [0, 1].map((i) => A.p.reduce((s, q) => s + q[i], 0) / A.p.length);
+    D.parts.push({ p: A.p, e, t: 'flat', annex: 1 });
+    A.p.forEach((q, i) => {
+      let p0 = q,
+        p1 = A.p[(i + 1) % A.p.length];
+      const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]),
+        d = [(p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L];
+      const host = D.w.find((w) => {
+        const l = Math.hypot(w[2] - w[0], w[3] - w[1]),
+          f = [(w[2] - w[0]) / l, (w[3] - w[1]) / l],
+          off = (r) => Math.abs((r[0] - w[0]) * f[1] - (r[1] - w[1]) * f[0]),
+          al = (r) => (r[0] - w[0]) * f[0] + (r[1] - w[1]) * f[1];
+        return (
+          w[4] == null && w[6] !== own && off(p0) < 0.4 && off(p1) < 0.4 && Math.min(al(p0), al(p1)) > -0.4 && Math.max(al(p0), al(p1)) < l + 0.4
+        );
+      });
+      if (host) {
+        const [x0, z0, x1, z1, , top, part] = host,
+          l = Math.hypot(x1 - x0, z1 - z0),
+          at = (u) => [x0 + ((x1 - x0) * u) / l, z0 + ((z1 - z0) * u) / l],
+          al = (r) => Math.max(0, Math.min(l, ((r[0] - x0) * (x1 - x0) + (r[1] - z0) * (z1 - z0)) / l)),
+          u0 = Math.min(al(p0), al(p1)),
+          u1 = Math.max(al(p0), al(p1)),
+          cut = [];
+        if (u0 > 0.05) cut.push([x0, z0, ...at(u0), null, top, part]);
+        if (u1 < l - 0.05) cut.push([...at(u1), x1, z1, null, top, part]);
+        cut.push([...at(u0), ...at(u1), e, top, part]);
+        D.w.splice(D.w.indexOf(host), 1, ...cut);
+        return;
+      }
+      // Walls run so that [d1, -d0] points outwards.
+      const n = [d[1], -d[0]],
+        c = [(p0[0] + p1[0]) / 2 - m[0], (p0[1] + p1[1]) / 2 - m[1]];
+      if (n[0] * c[0] + n[1] * c[1] < 0) [p0, p1] = [p1, p0];
+      D.w.push([...p0, ...p1, null, e, own]);
+      if (A.win?.[i] === 0) return;
+      const nn = [(p1[1] - p0[1]) / L, -(p1[0] - p0[0]) / L],
+        k = A.win?.[i] ?? Math.max(1, Math.floor((L - 0.5) / 1.25));
+      for (let j = 0; j < k; j++) {
+        const f = (j + 0.5) / k;
+        b.winAt.push({
+          p: [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f],
+          n: nn,
+          w: Math.min(A.ww || 0.95, L / k - 0.25),
+          k: 'annex',
+          floor: 0,
+          y: b.f0,
+        });
+      }
+    });
+    b.zones.push({ kind: A.kind || 'annex', poly: A.p, from: 0, to: 1, annex: 1, low: A.h && A.h - 0.2 });
+  }
+}
+
 export function layout(D) {
   const S = B[D.k],
-    b = { key: D.k, name: D.n, data: D, spec: S, rooms: [], stairs: [], wings: [], zones: [], winAt: [], doorAt: [], solos: [] };
+    b = { key: D.k, name: D.n, data: D, spec: S, rooms: [], stairs: [], wings: [], zones: [], winAt: [], doorAt: [], solos: [], cells: [] };
   b.f0 = S.fz != null ? D.g + S.fz : D.f;
   b.n = S.n;
   const E0 = Math.max(
@@ -77,18 +170,23 @@ export function layout(D) {
   );
   b.h = S.h || (E0 - b.f0) / S.n;
   b.enter = !!(S.wings || S.zones);
-  for (const w of S.wings || []) {
-    const [ax, az, bx, bz, hw] = D.parts[w.part].ax,
+  annexes(b, S, D);
+  const frame = (part) => {
+    const [ax, az, bx, bz, hw] = D.parts[part].ax,
       L = Math.hypot(bx - ax, bz - az),
-      d = [(bx - ax) / L, (bz - az) / L],
-      n = [-d[1], d[0]];
-    const t0 = w.t0 ?? (['link', 'solo'].includes(w.endA) ? 0 : 0.3),
+      d = [(bx - ax) / L, (bz - az) / L];
+    return { a: [ax, az], L, hw, d, n: [-d[1], d[0]] };
+  };
+  for (const w of S.wings || []) {
+    const { a, L, hw, d, n } = frame(w.part),
+      off = w.off || 0,
+      t0 = w.t0 ?? (['link', 'solo'].includes(w.endA) ? 0 : 0.3),
       t1 = w.t1 ?? L - (['link', 'solo'].includes(w.endB) ? 0 : 0.3),
       cw = w.cw || 0.95;
     const G = {
       b,
       part: w.part,
-      a: [ax, az],
+      a,
       d,
       n,
       L,
@@ -96,10 +194,12 @@ export function layout(D) {
       t0,
       t1,
       cw,
+      off,
+      inner: w.inner,
       endA: w.endA,
       endB: w.endB,
       floors: [],
-      at: (t, s) => [ax + d[0] * t + n[0] * s, az + d[1] * t + n[1] * s],
+      at: (t, s) => [a[0] + d[0] * t + n[0] * (s + off), a[1] + d[1] * t + n[1] * (s + off)],
     };
     const ref = w.floors[Math.min(1, w.floors.length - 1)],
       st = {};
@@ -110,15 +210,45 @@ export function layout(D) {
     w.floors.forEach((f, fi) => {
       const F = { rooms: [] };
       for (const k of 'PM') {
-        const sg = k === 'P' ? 1 : -1;
-        for (const r of side(f[k].map(parse), t0, t1, st[k])) {
-          const c = G.at((r.t0 + r.t1) / 2, sg * cw),
-            R = { ...r, wing: G, side: sg, floor: fi, y: b.f0 + fi * b.h, W: r.t1 - r.t0, D: hw - 0.3 - cw, c, du: d, dv: [n[0] * sg, n[1] * sg] };
+        const sg = k === 'P' ? 1 : -1,
+          inner = w.inner === k,
+          out = hw - off * sg, // corridor centre to the outside wall
+          full = inner ? off * -sg - cw : out - 0.3 - cw;
+        const list = side(f[k].map(parse), t0, t1, st[k]).map((r) => ({
+          ...r,
+          wing: G,
+          side: sg,
+          floor: fi,
+          y: b.f0 + fi * b.h,
+          W: r.t1 - r.t0,
+          D: r.deep ? r.deep * full : full,
+          c: G.at((r.t0 + r.t1) / 2, sg * cw),
+          du: d,
+          dv: [n[0] * sg, n[1] * sg],
+          out,
+          inner,
+        }));
+        list.forEach((R, i) => {
+          R.dx = doorAt(R);
+          if (R.type === '_' || R.type === '#') {
+            F.rooms.push(R); // a gap or solid masonry, not a room
+            return;
+          }
+          if (R.deep) {
+            // Neighbours take the space behind a shallow room.
+            const m = R.t0 + R.W * R.split,
+              ext = (q, a, c) =>
+                q && !q.deep && (q.ext = [...(q.ext || []), { u0: a - (q.t0 + q.t1) / 2, u1: c - (q.t0 + q.t1) / 2, v0: R.D, v1: full }]);
+            ext(list[i - 1], R.t0, m);
+            ext(list[i + 1], m, R.t1);
+            for (const q of [list[i - 1], list[i + 1]]) if (R.ensuite && q) q.suite = (q.suite || []).concat(q === list[i - 1] ? 1 : -1);
+            R.back = 1;
+          }
           F.rooms.push(R);
           b.rooms.push(R);
-          if (r.type === 'S') b.stairs.push(R);
-          windows(b, G, R);
-        }
+          if (R.type === 'S') b.stairs.push(R);
+          if (!inner) windows(b, G, R);
+        });
       }
       G.floors.push(F);
       for (const [end, t, sg] of [
@@ -132,13 +262,70 @@ export function layout(D) {
           fi ? b.winAt.push({ p, n: nn, w: 1.1, k: 'end', floor: fi, y: b.f0 + fi * b.h }) : b.doorAt.push({ p, n: nn, w: 1.2 });
       }
     });
+    // A stair across the end of the hallway
+    if (w.endStair) {
+      const { nums, len } = w.endStair;
+      nums.forEach((num, fi) => {
+        const R = {
+          num,
+          type: 'S',
+          wing: G,
+          side: 1,
+          floor: fi,
+          y: b.f0 + fi * b.h,
+          W: 2 * cw,
+          D: len,
+          c: G.at(t1 - len, 0),
+          du: [-n[0], -n[1]],
+          dv: d,
+          dx: 0,
+          hall: 1,
+        };
+        b.rooms.push(R);
+        b.stairs.push(R);
+      });
+      G.stairAt = t1 - len;
+    }
     b.wings.push(G);
   }
   for (const z of S.zones || []) {
-    const poly = z.poly || D.parts[z.part].p,
-      fl = z.floors || S.n;
-    b.zones.push({ ...z, poly, from: z.from || 0, to: fl });
+    let poly = z.poly || (z.box ? null : D.parts[z.part].p);
+    if (z.box) {
+      const F = frame(z.in),
+        [t0, s0, t1, s1] = z.box;
+      poly = [
+        [t0, s0],
+        [t1, s0],
+        [t1, s1],
+        [t0, s1],
+      ].map(([t, s]) => [F.a[0] + F.d[0] * t + F.n[0] * s, F.a[1] + F.d[1] * t + F.n[1] * s]);
+    }
+    b.zones.push({ ...z, poly, from: z.from || 0, to: z.floors || S.n });
+    if (z.rake) {
+      // A floor that slopes down towards a stage, level again at a side door
+      const { at, sink, r0, r1, door } = z.rake,
+        k = (v) => Math.max(0, Math.min(1, v));
+      b.sink = sink;
+      b.rake = {
+        ...z.rake,
+        y: (x, q) =>
+          b.f0 - sink * (1 - Math.max(k((Math.hypot(x - at[0], q - at[1]) - r0) / (r1 - r0)), k(1.25 - Math.hypot(x - door[0], q - door[1]) / 10))),
+      };
+    }
   }
+  // Halls without a plan are one open space: their side parts get the same floor.
+  if (b.enter && !S.wings)
+    D.parts.forEach((P, i) => {
+      if (!P.open && !b.zones.some((z) => z.part === i))
+        b.zones.push({
+          kind: b.zones[0].kind,
+          plain: 1,
+          part: i,
+          poly: P.p,
+          from: 0,
+          to: Math.max(1, Math.min(S.n, Math.floor((P.e - b.f0 + 0.6) / b.h))),
+        });
+    });
   for (const s of S.solos || []) {
     const [ax, az, bx, bz, hw] = D.parts[s.part].ax,
       m = [(ax + bx) / 2, (az + bz) / 2],
@@ -158,6 +345,7 @@ export function layout(D) {
           c: [m[0], s.from[1] + sg * 0.1],
           du: [1, 0],
           dv: [0, sg],
+          dx: 0,
           t0: 0,
           t1: 1,
         },
@@ -171,30 +359,60 @@ export function layout(D) {
       b.rooms.push(R);
     });
   }
+  // Rooms placed one by one, where a hallway bends or ends: door at (t, s) on a part's axes, facing along dir.
+  for (const [fi, num, type, part, t, s, dt, ds, W, Dp, dx = 0] of S.cells || []) {
+    const F = frame(part),
+      l = Math.hypot(dt, ds),
+      dv = [(F.d[0] * dt + F.n[0] * ds) / l, (F.d[1] * dt + F.n[1] * ds) / l],
+      R = {
+        num,
+        type,
+        cell: 1,
+        side: 1,
+        floor: fi,
+        y: b.f0 + fi * b.h,
+        W,
+        D: Dp,
+        c: [F.a[0] + F.d[0] * t + F.n[0] * s, F.a[1] + F.d[1] * t + F.n[1] * s],
+        du: [dv[1], -dv[0]],
+        dv,
+        dx,
+      };
+    b.cells.push(R);
+    b.rooms.push(R);
+  }
   for (const d of S.doors || []) {
     const r = d.room && b.rooms.find((q) => q.num === d.room);
-    if (r) r.door = 1;
-    b.doorAt.push({ p: r ? r.wing.at((r.t0 + r.t1) / 2, r.side * r.wing.hw) : d.at, n: r && r.dv, w: d.w, glass: d.glass, main: d.main });
+    if (r) r.way = 1;
+    b.doorAt.push({ p: r ? r.wing.at((r.t0 + r.t1) / 2 + (d.du || 0), r.side * r.out) : d.at, n: r && r.dv, w: d.w, glass: d.glass, main: d.main });
   }
   for (const d of S.doorsClosed || []) b.doorAt.push({ p: d, w: 2, closed: 1 });
   return b;
 }
 
+// Where the hallway door sits along a room: at a side in narrow rooms, where a closet takes the other half, else in the middle.
+function doorAt(R) {
+  const e = R.W / 2 - 0.68;
+  if (R.door) return R.door * Math.max(0, e);
+  if (R.type === 's' && R.W > 2.3 && R.W < 3.6) return (Math.round(R.t0 * 3) % 2 ? 1 : -1) * e;
+  return 0;
+}
+
 function windows(b, G, R) {
   const T = R.type,
     m = (R.t0 + R.t1) / 2,
-    put = (t, w, k) => b.winAt.push({ p: G.at(t, R.side * G.hw), n: R.dv, w, k, floor: R.floor, y: R.y });
+    put = (t, w, k) => b.winAt.push({ p: G.at(t, R.side * R.out), n: R.dv, w, k, floor: R.floor, y: R.y });
   if (T === 'E' && R.floor === 0) {
-    b.doorAt.push({ p: G.at(m, R.side * G.hw), n: R.dv, w: 1.7, main: 1 });
+    b.doorAt.push({ p: G.at(m, R.side * R.out), n: R.dv, w: 1.7, main: 1 });
     if (R.W > 7) {
       put(m - R.W * 0.33, 1.3, T);
       put(m + R.W * 0.33, 1.3, T);
     }
     return;
   }
-  if (T === 'V' || T === 'X') return;
+  if (T === 'V' || T === 'X' || R.ensuite) return;
   if (T === 'S') return put(m, 1, 'S');
-  if (T === 'b') return put(m, 0.8, 'b');
+  if (T === 'b' && !R.deep) return put(m, 0.8, 'b');
   const wide = b.spec.wide,
     one = wide ? 2.7 : { s: 1.15, d: 1.8, t: 1.8 }[T] || 1.5,
     step = wide ? 4.3 : T === 't' ? 2.6 : 3,
@@ -226,6 +444,7 @@ export function floorsAt(b, x, z, out) {
     hit = true;
   }
   if (hit) return;
+  if (b.rake) return void out.push(b.rake.y(x, z));
   for (let k = 0; k < b.n; k++) out.push(b.f0 + k * b.h);
 }
 export const inside = (b, x, z) => b.data.parts.some((p) => !p.open && inPoly(x, z, p.p));
@@ -237,7 +456,8 @@ export function roomAt(b, x, z, y) {
       pz = z - r.c[1],
       u = px * r.du[0] + pz * r.du[1],
       v = px * r.dv[0] + pz * r.dv[1];
-    if (Math.abs(u) <= r.W / 2 && v >= 0 && v <= r.D) return { floor: fi, room: r };
+    if ((Math.abs(u) <= r.W / 2 && v >= 0 && v <= r.D) || r.ext?.some((e) => u >= e.u0 && u <= e.u1 && v >= e.v0 && v <= e.v1))
+      return { floor: fi, room: r };
   }
   return { floor: fi };
 }
