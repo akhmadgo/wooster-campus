@@ -182,12 +182,12 @@ function beyond(kit, p, fi) {
   if (z && S.panel && !special) return { low: [S.panel[0], col(S.panel[1]), S.panel[2]], wall: col(S.hallWall), tex: 'plaster' };
   return { wall: col(special ? special.wall : S.hallWall), tex: special ? 'plaster' : S.tex };
 }
-function paint(kit, fin, p, q, n, y0, y1, holes, wall = fin.wall, base) {
+function paint(kit, fin, p, q, n, y0, y1, holes, wall = fin.wall, base, day) {
   if (!kit.build) return;
   if (fin.low) {
     const m = Math.min(y1, y0 + fin.low[2]);
-    kit.face(fin.low[0], p, q, n, y0, m, fin.low[1], { holes, hi: 0 });
-    if (y1 > m) kit.face(fin.tex, p, q, n, m, y1, wall, { holes, lo: 0 });
+    kit.face(fin.low[0], p, q, n, y0, m, fin.low[1], { holes, hi: 0, day });
+    if (y1 > m) kit.face(fin.tex, p, q, n, m, y1, wall, { holes, lo: 0, day });
     if (fin.low[0] !== 'subway')
       kit.skirt(
         p,
@@ -198,7 +198,7 @@ function paint(kit, fin, p, q, n, y0, y1, holes, wall = fin.wall, base) {
         holes.map((h) => (h.y0 < m && h.y1 > m ? { ...h, y0: m - 1 } : { ...h, y0: 1e9 })),
         0.07,
       );
-  } else kit.face(fin.tex, p, q, n, y0, y1, wall, { holes });
+  } else kit.face(fin.tex, p, q, n, y0, y1, wall, { holes, day });
   if (base) kit.skirt(p, q, n, y0, base, holes);
 }
 
@@ -278,7 +278,7 @@ function room(kit, r, prev, next, w) {
     base = col(S.base),
     tint = (i) => (accent === i + 1 ? paintK : kitchen2 && i === 1 ? kitchen2 : fin.wall),
     edge = (a, c, n, holes, i) =>
-      paint(kit, fin, P(...a), P(...c), N(...n), y, y + H, holes, tint(i), t === 'S' || fin.low?.[0] === 'subway' ? null : base);
+      paint(kit, fin, P(...a), P(...c), N(...n), y, y + H, holes, tint(i), t === 'S' || fin.low?.[0] === 'subway' ? null : base, i < 2);
   // Hallway wall, from inside
   if (!opens) edge([-w0, T], [w1, T], [0, 1], along(door, -w0), 3);
   // Side walls; behind a shallow neighbour the room widens
@@ -414,8 +414,8 @@ function room(kit, r, prev, next, w) {
   if (t === 'S') return void stairs(kit, r);
   const decks = [[-W / 2, r.solo ? -0.35 : 0, W / 2, D], ...(r.ext || []).map((e) => [e.u0, e.v0, e.u1, e.v1])];
   for (const q of decks) {
-    kit.deck(floor, r, ...q, y, true, [1, 1, 1]);
-    kit.deck(LOUNGE.includes(t) ? 'plaster' : S.ceil, r, ...q, y + CT, false, dark ? col('#1b1a1c') : CEIL);
+    kit.deck(floor, r, ...q, y, true, [1, 1, 1], 1);
+    kit.deck(LOUNGE.includes(t) ? 'plaster' : S.ceil, r, ...q, y + CT, false, dark ? col('#1b1a1c') : CEIL, 1);
   }
   lights(kit, r);
   if (r.type !== 'V') windows(kit, r, holes);
@@ -703,18 +703,19 @@ function raked(kit, P) {
     }
 }
 
-// How much further the inner face runs where the building turns outwards at this end of a wall
+// How much further the inner face runs where the building turns outwards at this end of a wall.
+// Walls of neighbouring parts end up to 0.1 m apart in campus.json.
 function turn(b, s, end) {
   const e = end ? s.b : s.a,
     q =
       b.segs.find(
-        (o) => o !== s && (o.y0 == null || o.y0 < s.y1 - 1) && Math.hypot((end ? o.a : o.b)[0] - e[0], (end ? o.a : o.b)[1] - e[1]) < 0.05,
-      ) || b.segs.find((o) => o !== s && Math.hypot((end ? o.b : o.a)[0] - e[0], (end ? o.b : o.a)[1] - e[1]) < 0.05);
+        (o) => o !== s && (o.y0 == null || o.y0 < s.y1 - 1) && Math.hypot((end ? o.a : o.b)[0] - e[0], (end ? o.a : o.b)[1] - e[1]) < 0.15,
+      ) || b.segs.find((o) => o !== s && Math.hypot((end ? o.b : o.a)[0] - e[0], (end ? o.b : o.a)[1] - e[1]) < 0.15);
   if (!q) return 0;
   const away = (end ? 1 : -1) * (q.n[0] * s.d[0] + q.n[1] * s.d[1]); // the neighbour's outside faces back along this wall
   if (away > -0.05) return 0;
   const f = Math.acos(Math.max(-1, Math.min(1, q.n[0] * s.n[0] + q.n[1] * s.n[1])));
-  return Math.min(0.4, 0.3 * Math.tan(f / 2));
+  return Math.min(0.5, 0.3 * Math.tan(f / 2) + 0.1);
 }
 // Outside walls seen from inside: window casings everywhere, and the wall itself where no room has drawn it
 function outside(kit, s, fi) {

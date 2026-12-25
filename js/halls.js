@@ -116,9 +116,11 @@ export function hall(kit, z, y, fi, ceil) {
       }
     } else {
       let i = 0;
+      const every = Math.max(1, Math.round((r.W * r.D) / 230));
       grid(4.6, 4.2, 1.9, (u, v) => {
-        if (i++ > 7) return;
-        if (i % 3 === 2) tableSet(kit, kit.at(r, u, v), { name: 'roundTable' });
+        // Large lobbies get the same few groups, spread out
+        if (i++ % every) return;
+        if (((i / every) | 0) % 3 === 2) tableSet(kit, kit.at(r, u, v), { name: 'roundTable' });
         else seating(kit, kit.at(r, u, v + 1.4, OUT), {});
       });
       if (r.W > 12 && k === 'lobby') for (const u of [-r.W / 4, r.W / 4]) column(u, 0);
@@ -464,7 +466,12 @@ export function hall(kit, z, y, fi, ceil) {
       if ((i + j) % 3 === 2) {
         const f = kit.at(r, u, v);
         f.box(-0.35, 0, -0.35, 0.35, 1.0, 0.35, '#f4f2ee').block(0.36, 0.36, 1.4);
-        kit.rnd() < 0.5 ? f.add('tableLamp', { y: 1, k: '#8a4b2a', s: 1.2 }) : f.add('spiral', { y: 1, s: [0.3, 0.22, 0.3] });
+        kit.rnd() < 0.5
+          ? f.add('tableLamp', { y: 1, k: '#8a4b2a', s: 1.2 })
+          : f
+              .box(-0.16, 1, -0.12, 0.16, 1.22, 0.12, '#3f4a50')
+              .box(-0.06, 1.22, -0.06, 0.06, 1.62, 0.06, '#8a4b2a')
+              .box(-0.2, 1.62, -0.07, 0.14, 1.74, 0.07, '#b98a3c');
         return;
       }
       const f = kit.at(r, u, v, (i + j) % 2 ? Math.PI / 2 : 0);

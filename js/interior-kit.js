@@ -415,8 +415,8 @@ export class Kit {
     return new Frame(this, r.c[0] + r.du[0] * u + r.dv[0] * v, r.y, r.c[1] + r.du[1] * u + r.dv[1] * v, Math.atan2(fx, fz));
   }
   // Wall face from p to q (ground plan points), looking along n, with holes [{u0, u1, y0, y1}] measured from p.
-  // The corners are darkened a little, as light would leave them.
-  face(mat, p, q, n, y0, y1, k, { holes = [], lo = 1, hi = 1 } = {}) {
+  // The corners are darkened a little, as light would leave them; day: brighter towards the end, where the window is.
+  face(mat, p, q, n, y0, y1, k, { holes = [], lo = 1, hi = 1, day } = {}) {
     if (!this.build) return;
     const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (L < 0.02 || y1 - y0 < 0.02) return;
@@ -448,7 +448,11 @@ export class Kit {
     for (const y of Y)
       for (const u of U) {
         const e = Math.min(u, L - u),
-          f = (1 - 0.24 * Math.exp(-e / 0.24)) * (1 - 0.3 * lo * Math.exp(-(y - y0) / 0.24)) * (1 - 0.2 * hi * Math.exp(-(y1 - y) / 0.24));
+          f =
+            (day ? 0.86 + (0.22 * u) / L : 1) *
+            (1 - 0.24 * Math.exp(-e / 0.24)) *
+            (1 - 0.3 * lo * Math.exp(-(y - y0) / 0.24)) *
+            (1 - 0.2 * hi * Math.exp(-(y1 - y) / 0.24));
         B.p.push(p[0] + d[0] * u, y, p[1] + d[1] * u);
         B.n.push(n[0], 0, n[1]);
         B.u.push(u, y - y0);
@@ -484,7 +488,7 @@ export class Kit {
     run(L);
   }
   // Rectangle on the floor or ceiling, a little darker along the walls
-  deck(mat, r, u0, v0, u1, v1, y, up, k) {
+  deck(mat, r, u0, v0, u1, v1, y, up, k, day) {
     if (!this.build) return;
     const B = this.buf(mat),
       cut = (a, b) => (b - a > 1.4 ? [a, a + 0.55, b - 0.55, b] : [a, (a + b) / 2, b]),
@@ -496,7 +500,7 @@ export class Kit {
     V.forEach((v, j) =>
       U.forEach((u, i) => {
         const e = (i === 0 || i === n - 1 ? 0.2 : 0) + (j === 0 || j === V.length - 1 ? 0.17 : 0),
-          f = 1 - e * (up ? 1 : 0.7);
+          f = (1 - e * (up ? 1 : 0.7)) * (day ? 0.86 + (0.24 * v) / v1 : 1);
         B.p.push(r.c[0] + r.du[0] * u + r.dv[0] * v, y, r.c[1] + r.du[1] * u + r.dv[1] * v);
         B.n.push(0, up ? 1 : -1, 0);
         // boards run along the room's own axes, continuous through a building

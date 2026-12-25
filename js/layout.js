@@ -316,7 +316,8 @@ export function layout(D) {
   // Halls without a plan are one open space: their side parts get the same floor.
   if (b.enter && !S.wings)
     D.parts.forEach((P, i) => {
-      if (!P.open && !b.zones.some((z) => z.part === i))
+      const mid = P.p.reduce((m, q) => [m[0] + q[0] / P.p.length, m[1] + q[1] / P.p.length], [0, 0]);
+      if (!P.open && !b.zones.some((z) => z.part === i || inPoly(...mid, z.poly || D.parts[z.part ?? 0].p)))
         b.zones.push({
           kind: b.zones[0].kind,
           plain: 1,

@@ -132,8 +132,8 @@ export function bedroom(kit, r) {
       if (W > 2.9 && v > 1.9) kit.at(r, -g * (wall(-g) - 0.45), v - 0.5, g * 1.2).add('beanbag', { k: kit.pick(DUVET) });
     } else {
       bedAt(g, end - 1.03, 'bed', kit.rnd() < 0.3);
-      run(-g, end, kit.rnd() < 0.5 ? [DESK, DRESS, BOOK, FRIDGE] : [DRESS, DESK, FRIDGE, BOOK], min(-g));
-      if (len > 3.1) run(g, end - 2.2, [kit.pick([BOOK, FRIDGE])], min(g));
+      run(-g, end, kit.rnd() < 0.5 ? [DESK, DRESS, FRIDGE] : [DRESS, DESK, FRIDGE], min(-g));
+      if (len > 3.1) run(g, end - 2.2, [BOOK], min(g));
     }
   } else if (t === 'd') {
     const wide = W >= 3.1;

@@ -144,7 +144,7 @@ const cells = {
     x.fillStyle = '#dcdcdc';
     x.fillRect(0, 0, S, S);
     for (let i = 0; i < 900; i++) {
-      x.fillStyle = r() < 0.5 ? `rgba(0,0,0,${r() * 0.28})` : `rgba(255,250,235,${r() * 0.5})`;
+      x.fillStyle = r() < 0.5 ? `rgba(0,0,0,${r() * 0.12})` : `rgba(255,250,235,${r() * 0.25})`;
       x.fillRect(r() * S, r() * S, 10 + r() * 46, 1 + r() * 2);
     }
   },
