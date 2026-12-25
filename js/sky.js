@@ -32,7 +32,7 @@ const TIMES = {
     hs: '#c3d0ea',
     hg: '#8a6f4e',
     env: 0.72,
-    exp: 0.86,
+    exp: 1,
     cloud: 0.52,
     star: 0,
     lamp: 0.9,

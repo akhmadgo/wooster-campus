@@ -1152,7 +1152,23 @@ async function boot(saved) {
     renderer.render(scene, cam);
     requestAnimationFrame(frameFn);
   };
-  setSeason();
+  // Compile every material now, so none stalls the first walk past it.
+  {
+    const warm = new THREE.Group(),
+      g = new THREE.BoxGeometry(),
+      plate = new THREE.MeshStandardMaterial({ map: T.label(' '), side: THREE.DoubleSide, roughness: 0.5 });
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(72), 3));
+    for (const m of [...Object.values(mat), plate])
+      for (const r of [true, false]) {
+        const q = new THREE.Mesh(g, m);
+        q.receiveShadow = r;
+        warm.add(q);
+      }
+    setSeason();
+    scene.add(warm);
+    renderer.compile(scene, cam);
+    scene.remove(warm);
+  }
   size();
   if (saved?.x != null) {
     season = $('season').value = saved.season;
@@ -1171,6 +1187,7 @@ async function boot(saved) {
     place,
     list,
     treesData: trees.data,
+    parts: { halls, trees, sunny, land },
     byKey,
     cam,
     scene,

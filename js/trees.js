@@ -400,7 +400,7 @@ void main(){
   #ifdef EVERGREEN
   float a=step(.4,t.a*(1.+lod*.3))*vFade; // dense plants: hard edges, or the wall behind shines through every overlap
   #else
-  float a=cover(t.a*(1.+lod*.3),vFade);
+  float a=cover(t.a*(1.+lod*(uBare>.5?.1:.3)),vFade);
   #endif
   if(a<.06) discard;
   vec3 q=t.rgb/max(t.a,.01); vec3 alb=mix(vColA,vColB,q.g)*(.12+1.15*q.r); float tilt=.55+.9*fract(q.g*7.3+vRnd);
@@ -422,7 +422,7 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-  const twigC = { value: new THREE.Color('#5f564d') };
+  const twigC = { value: new THREE.Color('#453d37') };
   const leafMat = (range, ever) =>
     new THREE.ShaderMaterial({
       uniforms: { ...uni, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRange: { value: new THREE.Vector4(...range) }, uTwig: twigC },
@@ -631,7 +631,7 @@ void main(){ vec2 to=normalize(cameraPosition.xz-aPos.xz); vR=vec3(to.y,0.,-to.x
 uniform sampler2D tA,tN; uniform vec3 fogColor,uTwig; uniform float fogDensity,uBare,uSnow; varying vec2 vUv; varying vec3 vW,vColA,vColB,vR,vF; varying float vFade,vFogDepth,vEver,vTop;
 ${SITE_GLSL}${LEAF_LIGHT}${FADE}
 void main(){ vec4 t=texture2D(tA,vUv); vec2 g=fwidth(vUv)*vec2(textureSize(tA,0)); float lod=max(0.,.5*log2(max(dot(g,g)*.5,1e-6)));
-  float cv=cover(t.a*(1.+lod*.3),vFade); if(cv<.06) discard;
+  float cv=cover(t.a*(1.+lod*(uBare>.5?.12:.3)),vFade); if(cv<.06) discard;
   vec4 m=texture2D(tN,vUv); vec3 q=t.rgb/t.a, n=normalize(m.rgb/t.a*2.-1.); n=normalize(vR*n.x+vec3(0.,n.y,0.)+vF*n.z);
   float ao=m.a/t.a; vec3 refl,thru; leafLight(vW,n,ao,farShade(vW+vF*1.5,2.,1.2),refl,thru);
   vec3 alb=mix(vColA,vColB,q.g)*(.12+1.15*q.r); alb=mix(alb,uTwig*(.5+.7*q.r),q.b);

@@ -25,18 +25,19 @@ export class Buf {
   // Points in ring order; the winding is fixed to face the normal n.
   quad(a, b, c, d, n, uv, k) {
     const o = this.p.length / 3;
-    this.p.push(...a, ...b, ...c, ...d);
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
     for (let q = 0; q < 4; q++) {
       this.n.push(n[0], n[1], n[2]);
       this.c.push(k[0], k[1], k[2]);
     }
-    this.u.push(...(uv || [0, 0, 1, 0, 1, 1, 0, 1]));
+    if (uv) this.u.push(uv[0], uv[1], uv[2], uv[3], uv[4], uv[5], uv[6], uv[7]);
+    else this.u.push(0, 0, 1, 0, 1, 1, 0, 1);
     if (facing(a, b, c, n)) this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
     else this.i.push(o, o + 2, o + 1, o, o + 3, o + 2);
   }
   tri(a, b, c, n, uv, k) {
     const o = this.p.length / 3;
-    this.p.push(...a, ...b, ...c);
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     for (let q = 0; q < 3; q++) {
       this.n.push(n[0], n[1], n[2]);
       this.c.push(k[0], k[1], k[2]);

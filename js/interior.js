@@ -410,8 +410,10 @@ export function* interiorSteps(b, solids, build = true) {
     pt(r, -r.W / 2, r.D + (r.solo ? 0.1 : 0.02)),
   ];
   for (const w of b.wings) {
-    yield;
-    w.floors.forEach((f, fi) => {
+    let fi = -1;
+    for (const f of w.floors) {
+      fi++;
+      yield;
       const y = b.f0 + fi * H,
         { at, cw, hw, d } = w;
       if (build) {
@@ -433,6 +435,7 @@ export function* interiorSteps(b, solids, build = true) {
           gapWall(c, -hw + 0.3, hw - 0.3, 0, g, y, WALL, null, end === 'link' ? Math.min(2.6, CT - 0.3) : 2.12);
         }
       for (const sg of [1, -1]) {
+        yield;
         const rs = f.rooms.filter((r) => r.side === sg);
         rs.forEach((r, i) => {
           const t = r.type,
@@ -503,7 +506,7 @@ export function* interiorSteps(b, solids, build = true) {
           furnish(r);
         });
       }
-    });
+    }
   }
   for (const r of b.solos) {
     yield;
@@ -549,9 +552,9 @@ export function* interiorSteps(b, solids, build = true) {
           for (let q = Math.min(...zs) + st / 2; q < Math.max(...zs); q += st)
             if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.8) panel(x, q, [1, 0], y, 0.3, H > 5 ? 1 : 0.6, zc);
       }
-      zone(z, y, fi);
+      yield* zone(z, y, fi);
     }
-  function zone(z, y, fi) {
+  function* zone(z, y, fi) {
     const P = z.poly,
       x0 = Math.min(...P.map((p) => p[0])),
       x1 = Math.max(...P.map((p) => p[0])),
@@ -583,7 +586,12 @@ export function* interiorSteps(b, solids, build = true) {
         F.table(r, u, v, 1, 0.5, 0.42);
       });
     } else if (k === 'dining') {
-      grid(3.2, 2.7, 3.4, (u, v) => dine(r, u, v));
+      const spots = [];
+      grid(3.2, 2.7, 3.4, (u, v) => spots.push([u, v]));
+      for (let i = 0; i < spots.length; i++) {
+        if (i % 10 === 0) yield;
+        dine(r, ...spots[i]);
+      }
       if (build)
         for (const s of b.segs)
           if (s.y0 == null && s.L > 12 && !s.open.length) {
