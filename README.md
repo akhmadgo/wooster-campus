@@ -6,13 +6,14 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Change the season and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Drive a golf cart, choose how you look, change the season and the time of day, or take the guided tour.
 
 | | |
 |---|---|
-| ![Fall, late afternoon](docs/fall.jpg) | ![Kauke Hall in snow](docs/winter.jpg) |
-| ![Kauke Hall at night](docs/night.jpg) | ![Kenarden Lodge](docs/kenarden.jpg) |
-| ![Holden Hall](docs/holden.jpg) | ![A double room in Babcock Hall](docs/room.jpg) |
+| ![Driving a golf cart towards Kauke Hall](docs/cart.jpg) | ![Fall, late afternoon](docs/fall.jpg) |
+| ![Kauke Hall in snow](docs/winter.jpg) | ![Driving at night](docs/night.jpg) |
+| ![Kenarden Lodge](docs/kenarden.jpg) | ![Holden Hall](docs/holden.jpg) |
+| ![A single room in Babcock Hall](docs/room.jpg) | ![The lounge in Babcock Hall](docs/lounge.jpg) |
 
 ![Campus map with building and room picker](docs/map.jpg)
 
