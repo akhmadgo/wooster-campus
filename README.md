@@ -2,7 +2,9 @@
 
 A first-person 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
-![Kauke Hall from the brick walk](docs/kauke.jpg)
+**[Play it in your browser](https://akhmadgo.github.io/wooster-campus/)**
+
+[![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
 Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Change the season and the time of day, or take the guided tour.
 
@@ -14,13 +16,9 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 ![Campus map with building and room picker](docs/map.jpg)
 
-## Run
+## Controls
 
-    python3 -m http.server 8000
-
-Then open http://localhost:8000. Three.js loads from a CDN, so you need to be online.
-
-Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map.
+Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map. On a phone, walk with the left thumb and look with the right.
 
 ## Files
 
