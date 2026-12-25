@@ -32,12 +32,15 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 - `js/person.js`, `js/avatar.js`: the person's body (made in code from blended shapes in `js/surface.js`) and how it moves
 - `js/cart.js`: golf carts, how they drive, motor sound
 - `js/camera.js`, `js/collide.js`, `js/tour.js`: follow camera, collision, guided tour
+- `js/trees.js`: grown tree and shrub models, in three levels of detail
+- `js/render.js`, `js/sky.js`: shadows, shared lighting, sky, seasons and times of day
+- `js/stream.js`: builds interiors a little per frame as you approach
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
 - `tools/reachability.js`: test snippet that walks every room from the front doors. Run it inside an async function with `c = window.campus` and `KEYS` set to a list of building keys.
 
 ## Accuracy
 
-Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans. The interiors of Douglass, Bornhuetter and all non-dorm buildings are guesses, as are furniture and colours. The orientation of Armington and Stevenson is assumed.
+Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans. The interiors of Douglass, Bornhuetter and all non-dorm buildings are guesses, as are furniture and colours. The orientation of Armington and Stevenson is assumed. Tree positions, heights and crown sizes are surveyed, but species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
 
 ## Data credits
 
