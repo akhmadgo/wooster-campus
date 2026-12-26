@@ -896,7 +896,7 @@ export const B = {
   taylor: {
     plan: 1, // see taylor-plan.js
     n: 3,
-    h: 4.05,
+    h: 4,
     doors: [{ at: [-313, 90.5], w: 2, main: 1 }],
     names: { '-1': 'Basement', 0: 'First floor', 1: 'Second floor', 2: 'Third floor' },
     note: 'Built in 1902, renovated in the 1980s. Mathematics, computer science, statistical and data sciences, and physics, on four floors with the basement.',

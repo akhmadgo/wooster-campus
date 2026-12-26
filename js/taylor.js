@@ -108,7 +108,7 @@ addModels({
   vandegraaff(m) {
     m.mat(col('#a33a2a'), 0, { r: 0.5 }).box(-0.15, 0, -0.15, 0.15, 0.12, 0.15, 0.01);
     m.mat(col('#d7dfe0'), 0, { r: 0.15 }).tube(0, 0, 0.045, 0.12, 0.56, 12);
-    const P = Array.from({ length: 11 }, (_, i) => [Math.max(0.004, Math.sin((i / 10) * Math.PI) * 0.16), 0.68 - Math.cos((i / 10) * Math.PI) * 0.16]);
+    const P = Array.from({ length: 23 }, (_, i) => [Math.max(0.004, Math.sin((i / 22) * Math.PI) * 0.16), 0.68 - Math.cos((i / 22) * Math.PI) * 0.16]);
     m.mat(col('#cfd3d6'), 0, { r: 0.12, m: 1 }).turn(0, 0, P, 20);
   },
   // Refracting telescope on a tripod
@@ -142,7 +142,7 @@ addModels({
     m.mat(col('#8f7347'), 0, { r: 0.9 });
     ring(m, 0, 0, 0.93, 0.25, 0.2, 0.3, 0.006, 0, 0.5);
     for (const [y0, y1, k] of [[-0.62, -0.3, '#9a7440'], [-0.3, -0.12, '#c49a58'], [-0.12, 0.1, '#e0bd80'], [0.1, 0.26, '#cfa565'], [0.26, 0.62, '#b08a50']])
-      m.mat(col(k), 0, { r: 0.9 }).cloth(18, 3, (u, v) => {
+      m.mat(col(k), 0, { r: 0.9 }).cloth(18, 10, (u, v) => {
         const y = y0 + (y1 - y0) * v,
           r = Math.sqrt(Math.max(0, 0.3844 - y * y));
         return [(u * 2 - 1) * r * Math.cos(0.3) - y * Math.sin(0.3), (u * 2 - 1) * r * Math.sin(0.3) + y * Math.cos(0.3), 0.01];
@@ -622,7 +622,7 @@ export const TAYLOR_FLOORS = {
     Q.notice(-315.14, 88.6, 'E', 1.6);
     picture(Q, -310.96, 88.4, 'W', 3, 0.9, 1.1);
     if (kit.build)
-      kit.signs.push({ p: [-309.8, N0 + 0.02], y: F.y + 2.2, n: [0, 1], w: 3.4, h: 0.62, text: 'TAYLOR HALL\nMathematical & Computational Sciences · Physics', fg: '#2a2622' });
+      for (const [text, y, w, h] of [['TAYLOR HALL', 3.1, 3.4, 0.5], ['Mathematical & Computational Sciences  ·  Physics', 2.68, 4.2, 0.24]]) kit.signs.push({ p: [-313.05, N0 + 0.02], y: F.y + y, n: [0, 1], w, h, text, fg: '#2a2622' });
     yield;
     for (const [i, x] of [-311, -309.6, -308.2, -320.6, -319.2, -317.8].entries()) picture(Q, x, N0, 'S', i + 1, 0.8, 0.7);
     Q.notice(-318.4, S0, 'N', 1.8);
