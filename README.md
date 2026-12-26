@@ -10,7 +10,7 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Join a student club, wave to people, and in winter help fill the arch with snow. Get a coffee under Kauke, go down to The Underground beneath Kittredge, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Join a student club, wave to people, sing by lantern light at the arch, lie in a hammock in summer, and in winter help fill the arch with snow. Get a coffee under Kauke, go down to The Underground beneath Kittredge, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
 
 | | |
 |---|---|
@@ -52,13 +52,15 @@ Also on the map under Sports and clubs. Walk up to the group and press F.
 - **Fill the arch**, in winter only: carry snow with the others and fill Kauke Arch before the first class. It is a [custom of more than 60 years](https://thewoostervoice.spaces.wooster.edu/2021/02/12/filling-the-arch-a-tradition-of-past-and-present/); the legend says a full arch cancels classes.
 - **Group run**: run a loop of 590 or 1,100 metres with five others and race down the brick walk at the end. This one is not a club on the college's list.
 - **A Round of Monkeys** (a cappella): sing Auld Lang Syne under the arch, one key, in time.
+- **Guitar at the arch**, at night except in winter: students sit at Kauke Arch with a guitar and sing. Sit down with them and sing Red River Valley, an old folk song.
+- **Hammocks**, in summer: students read between the trees. One hammock is free for you: swing, read, or doze.
 - **Ballroom Dance Club**: a waltz, with the arrow keys in time.
 - **Ultimate Frisbee**: as many passes as you can in 75 seconds.
 - **Historical Fencing Club**: parry, lunge, first to five touches.
 - **Don't Throw Shoes** (improv): pick the line that says yes and adds something.
 - **Astronomy Club**: at night, find the Moon, the Pleiades and others through a telescope.
 
-The clubs come from the college's own list, [Scots Connect](https://scotsconnect.wooster.edu/club_signup?view=all), in December 2026: among the more active ones, those with something to take part in. Where they meet here is guessed, the members are invented, and none of the clubs had a hand in this.
+The clubs come from the college's own list, [Scots Connect](https://scotsconnect.wooster.edu/club_signup?view=all), in December 2026: among the more active ones, those with something to take part in. Where they meet here is guessed, the members are invented, and none of the clubs had a hand in this. The singers at night and the hammocks in summer come from a former student's memory; the exact place, the song and the choice of trees are guesses.
 
 ## Indoors
 
