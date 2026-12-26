@@ -59,7 +59,7 @@ export function terrain(t, blds) {
           Z = P.p.map((p) => p[1]);
         each(Math.min(...X) - 3, Math.min(...Z) - 3, Math.max(...X) + 3, Math.max(...Z) + 3, (x, z, o) => {
           // under the libraries the ground is cut away instead (punch.js), so it may stay as it is along their walls
-          if (inPoly(x, z, P.p) && !(b.plan && !b.plan.boxes && edgeDist(x, z, P.p) < 2.9)) h[o] = Math.min(h[o], b.f0 - 0.6 - (b.sink || 0));
+          if (inPoly(x, z, P.p) && !(b.plan && (!b.plan.boxes || b.plan.pits) && edgeDist(x, z, P.p) < 2.9)) h[o] = Math.min(h[o], b.f0 - 0.6 - (b.sink || 0));
           else if (edgeDist(x, z, P.p) < 2.3) h[o] = Math.min(h[o], b.f0 - 0.1 + (b.spec.rim || 0));
         });
       }
@@ -106,7 +106,7 @@ export function terrain(t, blds) {
         .filter((b) => (b.plan && !b.plan.boxes) || b.spec.dig)
         .flatMap((b) => b.data.parts.filter((P) => !P.open && !P.annex).map((P) => bounds(P.p)))
         .concat(
-          blds.flatMap((b) => b.cellar?.pits || []),
+          blds.flatMap((b) => b.cellar?.pits || b.plan?.pits || []),
           blds.filter((b) => b.low).flatMap((b) => [
             ...b.wings.filter((w) => w.floors[-1]).flatMap((w) => strips(b.data.parts[w.part].ax)),
             ...(b.spec.solos || []).filter((s) => s.base).flatMap((s) => strips(b.data.parts[s.part].ax)),

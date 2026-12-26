@@ -1,7 +1,9 @@
 // Floor plans that are given room by room. Those of the three libraries are read off the maps the library publishes
-// (libguides.wooster.edu/about). For Lowry and Ebert only the list of what is on each floor is known; where it stands is a guess.
+// (libguides.wooster.edu/about). For Lowry and Ebert only the list of what is on each floor is known, for Lowry
+// also photographs and renderings; where it stands is a guess.
 // Metres in world coordinates: x east, z south. Rectangles are [x0, z0, x1, z1] with x0 < x1 and z0 < z1.
 //
+//   src      what the map says about the source of the plan
 //   low      floors below the main one; floor numbers run from -low to n - 1
 //   shafts   stairs and lifts: at, enter (side with the door), from and to (floors), glass
 //   flights  a single straight flight from floor k up: at, up = the direction you climb
@@ -17,10 +19,12 @@
 //   boxes    rectangles that together cover the building, where its outline is not made of rectangles
 //   outline  the parts of the building (campus.json) that make its outline, then
 //   gaps     wide openings to the building next door: [x, z, width, floor]
+//   pits     where the ground is cut away, for buildings with boxes and a lower level
 import { CAFE_PLAN } from './cafe.js';
 
 const YELLOW = '#e9c25a',
-  STAFF = { staff: 1 };
+  STAFF = { staff: 1 },
+  HONEY = '1.35,1.12,0.86';
 
 export const PLANS = {
   kaukecafe: CAFE_PLAN,
@@ -214,8 +218,10 @@ export const PLANS = {
       },
     },
   },
+  // Lowry stands on a slope: the lower level is under ground in the south and west and level with the lawn in the north and east.
   lowry: {
-    low: 0,
+    src: 'The outside is measured. What each floor holds, and much of its look, follows the college’s pages, photographs and renderings. No floor plan is published, so where the rooms stand is a guess.',
+    low: 1,
     outline: [0],
     boxes: [
       [15.6, -21.3, 78.6, 0.55],
@@ -228,14 +234,47 @@ export const PLANS = {
       [23, -27.2, 31, -25.1],
       [58.46, -27.12, 64.24, -25.1],
     ],
+    pits: [
+      [15.62, -20.5, 78.52, 0.54],
+      [15.45, 0.54, 76.65, 6.84],
+      [27.24, 6.84, 76.58, 9.46],
+      [29.68, 9.46, 76.56, 11.84],
+      [29.6, 11.84, 64.42, 19.33],
+      [16.8, -23.4, 64.18, -20.5],
+      [64.18, -21.25, 78.6, -20.5],
+      [24.4, -28.1, 30.94, -23.4],
+      [30.94, -24.95, 58.48, -23.4],
+      [58.48, -27.1, 64.2, -23.4],
+    ],
     shafts: [
-      { num: 'West', at: [28, -2, 34, 1.2], enter: 'W', from: 0, to: 1 },
-      { num: 'East', at: [66, 2.6, 72, 5.8], enter: 'E', from: 0, to: 1 },
-      { lift: 1, at: [34, -2, 36.8, 1.2], enter: 'N', from: 0, to: 1 },
+      { num: 'West', at: [28, -2, 34, 1.2], enter: 'W', from: -1, to: 1 },
+      { num: 'East', at: [66, 2.6, 72, 5.8], enter: 'E', from: -1, to: 1 },
+      { lift: 1, at: [34, -2, 36.8, 1.2], enter: 'N', from: -1, to: 1 },
     ],
     levels: {
+      '-1': {
+        ct: 3,
+        decks: [[[60.6, 11, 64.4, 18.4], 0.3]], // the stage in The Alley
+        rooms: [
+          ['', 'Plant room', [15.4, -28.5, 24.5, 6.9], '', STAFF],
+          ['', "MacLeod's coffee bar", [30, -19.5, 44, -11.5], '', { open: 'N', type: 'C', floor: 'grey', floorK: HONEY }],
+          ['', "MacLeod's store", [44, -19.5, 60, -11.5], 'N52/2.4o', { glass: 'NE', type: 'C', floor: 'grey', floorK: HONEY }],
+          ['', 'Mayer Bookstore', [64.2, -21.3, 78.6, -12.6], 'S68/1.8g', { glass: 'SW', floor: 'greycarpet', type: 'C' }],
+          ['', 'Mail and Package Center', [64.2, -7, 78.6, 0.5], 'N68/1.8g', { glass: 'N', floor: 'vct', type: 'C' }],
+          ['', 'Restrooms', [30, -11.5, 38, -4.6], 'S32x S36x', STAFF],
+          ['', 'Stores', [38, -11.5, 60, -4.6], 'S49x', STAFF],
+          ['', 'Breakout room', [37.4, -1.2, 41.9, 3.6], 'S38.4g', { glass: 'S', wall: '#cfd8c4', floor: 'greycarpet' }],
+          ['G42', 'Breakout room', [41.9, -1.2, 46.4, 3.6], 'S42.9g', { glass: 'S', floor: 'greycarpet' }],
+          ['G43', 'Breakout room', [46.4, -1.2, 50.9, 3.6], 'S47.4g', { glass: 'S', wall: '#e0b9a4', floor: 'greycarpet' }],
+          ['G44', 'Breakout room', [50.9, -1.2, 55.4, 3.6], 'S51.9g', { glass: 'S', floor: 'greycarpet' }],
+          ['G45', 'Breakout room', [55.4, -1.2, 59.9, 3.6], 'S56.4g', { glass: 'S', wall: YELLOW, floor: 'greycarpet' }],
+          ['', 'The Alley', [29.6, 6.5, 64.4, 19.5], 'N35/1.8g N58/1.8g', { glass: 'N', floor: 'grey', floorK: HONEY, type: 'C' }],
+          ['', 'WOO 91 radio', [64.4, 5.8, 76.6, 11.9], 'N74.4/1.1g', { floor: 'greycarpet', wall: '#d8d2c4', type: 'C' }],
+        ],
+      },
       0: {
         ct: 3.4,
+        see: 1, // through the opening over the lobby
         rooms: [
           ['', 'Kitchen', [38.5, -13, 62, -1.5], 'S60x', STAFF],
           ['', 'Servery', [38.5, -1.5, 62, 7.2], 'W3/2.6o S43/3.4o S57/3.4o E3/2.6o', { floor: 'terrazzo', type: 'C' }],
@@ -244,6 +283,7 @@ export const PLANS = {
       },
       1: {
         ct: 3.2,
+        voids: [[15.72, -19, 22.6, 2.6, 'NES', 'rail']], // over the Brush Lobby
         rooms: [
           ['', 'Dean of Students', [31, -25.1, 44.5, -17.6], 'S37.7/1.5g', { glass: 'S', wall: '#e9e2cf', floor: 'greycarpet', type: 'C' }],
           ['', 'Residence Life and Student Activities', [44.5, -25.1, 58.46, -17.6], 'S51.5/1.5g', { glass: 'S', floor: 'greycarpet', type: 'C' }],
@@ -251,7 +291,7 @@ export const PLANS = {
           ['', 'Meeting room', [29.6, 11.9, 41, 19.5], 'N38/1.5g', { glass: 'N', wall: '#cfd8c4', floor: 'greycarpet' }],
           ['', 'Meeting room', [41, 11.9, 52.6, 19.5], 'N46.8/1.5g', { glass: 'N', floor: 'greycarpet' }],
           ['', 'Student organizations', [52.6, 11.9, 64.45, 19.5], 'N55.5/1.5g', { glass: 'N', wall: '#e0b9a4', floor: 'greycarpet', type: 'C' }],
-          ['', 'Offices', [40.5, -10.5, 58, -3.5], 'W-7x E-7x', STAFF],
+          ['', 'Offices', [40.5, -6.6, 58, -3.5], 'E-5x', STAFF],
           ['', 'Restrooms', [40.5, -3.5, 58, 0.6], 'S44x S54x', STAFF],
         ],
       },
@@ -325,6 +365,7 @@ export const boxes = (b) => (b.boxes ??= b.plan.boxes || b.data.parts.map((q) =>
 export function addPlan(b) {
   const P = (b.plan = PLANS[b.key]);
   b.low = P.low;
+  if (P.src) b.src = P.src;
   b.sink = P.low * b.h;
   for (const s of P.shafts)
     for (let k = s.from; k <= s.to; k++) {

@@ -623,10 +623,16 @@ export const FACADES = {
     roof: '#cdcbc4',
     st: 'curtain',
     sty: { sill: 0.14, f: '#4a4a46', tr: 0 },
-    rows: { 1: [1.8, 3.9], 2: [5.6, 7.7] },
-    bays: { r: { w: 3.9, l: [1, 1, 1] }, g: { w: 2, l: [1], y: { 1: [1.2, 4.2], 2: [5, 8] } } },
+    rows: { b: [-2.5, -0.3], 1: [1.8, 3.9], 2: [5.6, 7.7] },
+    // R: the lower level too, where the ground lies low; G: the Brush Lobby behind the west front
+    bays: {
+      r: { w: 3.9, l: [1, 1, 1], rows: '12' },
+      R: { w: 3.9, l: [1, 1, 1] },
+      g: { w: 2, l: [1], rows: '12', y: { 1: [1.2, 4.2], 2: [5, 8] } },
+      G: { w: 2.65, l: [1, 1], rows: '12', y: { 1: [1.2, 4.2], 2: [5, 8.05] } },
+    },
     fill: ['r', 4.4],
-    sides: { '0W': 'g:2.2*18', '2Eu': '', '2Wu': '' },
+    sides: { '0W': 'G:2.9*7 g:2.4*3', '0N': 'r*3 R*11', '0E': 'R*8 r*3', '2Eu': '', '2Wu': '' },
     water: 0,
     bands: [[4.45, 0.5, 0.07, null]],
     fascia: 0.55,
@@ -634,9 +640,9 @@ export const FACADES = {
     door: 'slab',
     // The tall glass entrance hall of the 2022 renovation. That it is on the terrace side is read from the aerial photo.
     extras: [
-      ['glazing', 78.79, -21, 78.68, -12.3, -2.3, 8.2, 6, 6],
-      ['glazing', 78.6, -7.7, 78.51, 0.4, -2.3, 8.2, 6, 6],
-      ['glazing', 78.68, -12.3, 78.6, -7.7, 4.3, 8.2, 3, 2],
+      ['glazing', 78.79, -21, 78.68, -12.3, -3, 8.2, 6, 6],
+      ['glazing', 78.6, -7.7, 78.51, 0.4, -3, 8.2, 6, 6],
+      ['glazing', 78.68, -12.3, 78.6, -7.7, -0.1, 8.2, 3, 5],
     ],
   },
   scot: {
