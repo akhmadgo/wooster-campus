@@ -537,14 +537,14 @@ const ROOM = {
   },
   'Study room'(kit, Q, { a, c, e, g, X, Z }) {
     for (const z of [c + 5.6, c + 8, c + 10.6]) group(kit, Q, X - 1.2, z);
-    Q.carrels(a, c + 0.42, e - 0.6, c + 0.42, 'S');
+    Q.carrelRow(a, c + 0.42, e - 0.6, c + 0.42, 'S');
     board(kit, Q, a, Z + 1, 'E', 4.4, 'proof');
     board(kit, Q, e, Z + 2.6, 'W', 3, 'stats', { chalk: 0 });
     Q.group(X + 1.6, g - 2.4, 'N', 1);
   },
   'Senior study room'(kit, Q, { a, c, e, g }) {
-    Q.carrels(e - 0.42, c + 0.4, e - 0.42, g - 0.3, 'W');
-    Q.carrels(a + 0.4, c + 0.42, e - 2, c + 0.42, 'S');
+    Q.carrelRow(e - 0.42, c + 0.4, e - 0.42, g - 0.3, 'W');
+    Q.carrelRow(a + 0.4, c + 0.42, e - 2, c + 0.42, 'S');
     group(kit, Q, (a + e) / 2 - 0.6, g - 2.3);
     board(kit, Q, (a + e) / 2 + 0.4, g, 'N', 2.6, 'graph', { chalk: 0 });
   },

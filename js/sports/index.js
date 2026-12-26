@@ -198,7 +198,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     tennis,
     clubs: clubs.clubs,
     rec,
-    update: (dt) => clubs.update(dt, now),
+    update: (dt) => (clubs.update(dt, now), rec.update(dt)),
     get on() {
       return !!now;
     },

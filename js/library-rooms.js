@@ -123,6 +123,29 @@ function tools(kit, F) {
         f.block(h + 0.01, 0.28, low ? 1.2 : 2.2);
       }
     },
+    // A plain row of desks with side walls, for study rooms outside the libraries
+    carrelRow(x0, z0, x1, z1, d, { pitch = 1.24, model = 'carrelOpen', k = TONE.oak, skip } = {}) {
+      const L = Math.hypot(x1 - x0, z1 - z0),
+        n = Math.max(1, Math.floor(L / pitch + 0.02));
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n,
+          x = x0 + (x1 - x0) * t,
+          z = z0 + (z1 - z0) * t;
+        if (skip?.(x, z)) continue;
+        const f = at(x, z, d);
+        f.add(model, { k });
+        f.shadow(0.6, 0.36);
+        // open on the side of the chair
+        kit.solid(f.p(-0.6, -0.36), f.p(0.6, -0.36), f.y, f.y + 1.3);
+        kit.solid(f.p(-0.6, 0.3), f.p(0.6, 0.3), f.y, f.y + 0.8);
+        for (const s of [-0.6, 0.6]) kit.solid(f.p(s, -0.36), f.p(s, 0.34), f.y, f.y + 1.3);
+        const used = kit.rnd();
+        f.at(wob(0.1), 0, used < 0.5 ? 0.62 : 0.48, Math.PI + wob(used < 0.5 ? 0.7 : 0.1)).add('chairWood', { k: TONE.honey });
+        if (used < 0.62) f.add(kit.pick(['laptop', 'bookstack', 'clutter', 'bookstack']), { y: 0.742, x: wob(0.5), z: 0.05, a: wob() });
+        if (used < 0.3) f.add('bookstack', { y: 1.127, x: 0.36, z: -0.24, a: wob() });
+        if (used > 0.9) f.at(0.75, 0, 0.75, wob(3)).add('backpack', { k: kit.pick(['#2b3a5c', '#1f1f23', '#6b2a2f']) });
+      }
+    },
     // The I.S. carrels of this floor (js/carrels.js) that lie in a rectangle
     seniors([x0, z0, x1, z1] = [-1e3, -1e3, 1e3, 1e3]) {
       for (const q of carrelsOf(F.b.key, F.k)) if (within([x0, z0, x1, z1], q.x, q.z)) Q.carrel(q);

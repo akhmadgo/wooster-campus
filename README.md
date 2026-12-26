@@ -55,6 +55,12 @@ Also on the map under Sports and clubs. Walk up to the group and press F.
 
 The clubs come from the college's own list, [Scots Connect](https://scotsconnect.wooster.edu/club_signup?view=all), in December 2026: among the more active ones, those with something to take part in. Where they meet here is guessed, the members are invented, and none of the clubs had a hand in this.
 
+## Indoors
+
+- **The Underground**, below Kittredge: a band plays while you are there. Sit down at the drums to join in, or play pool.
+- **The Alley**, on the lower level of Lowry: pool, ping pong and an arcade machine with a black squirrel.
+- **Holden**: a piano. Play Ode to Joy with the letters coming towards you, or whatever you like on the letter keys.
+
 ## Seasons and weather
 
 Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather that changes by itself. In spring some trees blossom, rain wets the ground and leaves puddles, and people dress for it.
@@ -85,6 +91,7 @@ Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather th
 - `js/sports/`: `places.js` (where track, courts and holes are), `land.js` and `fields.js` (ground, lines, nets, flags), `run.js`, `golf.js`, `tennis.js` (the games), `flight.js` (how balls fly), `gear.js`, `sounds.js`, `ui.js`
 - `js/moves.js`: golf swing, tennis strokes
 - `js/clubs/`: `index.js` (which clubs, where they stand, what they wear), one file for each activity, `kit.js` (poses, camera), `tunes.js`
+- `js/rec/`: the games indoors: `pool.js`, `pong.js`, `piano.js`, `band.js`, `arcade.js`
 - `js/weather.js`: rain and changing weather
 - `campus-east.json`: ground, trees and houses east of Gasche Street, made by `tools/build-east.py`; `campus-far.json`: ground, trees and streets of golf holes 3 to 8, made by `tools/build-far.py`
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
