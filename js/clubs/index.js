@@ -103,6 +103,11 @@ export function createClubs(all) {
       const w = winter();
       for (const c of clubs) {
         if (c.game === now) continue;
+        // the runners need the arch
+        if (c.key === 'acappella' && now && now === clubs.find((o) => o.key === 'grouprun').game) {
+          if (c.cast.length) send(c);
+          continue;
+        }
         if (now && clubs.some((o) => o.cold && o.game === now) && Math.hypot(me.x - c.x, me.z - c.z) < 30) continue;
         // the singers make room for the snow
         const z = w && c.winterZ ? c.winterZ : c.z0;
