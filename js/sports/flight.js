@@ -69,8 +69,13 @@ export function golfBall(ground, trees) {
           l = Math.hypot(nx, 1, nz),
           n = (b.vx * nx + b.vy + b.vz * nz) / l,
           what = lie(b.x, b.z),
-          [keep, up] = GROUND[what];
+          [keep, up] = GROUND[what] || GROUND.sand;
         b.y = y;
+        if (what === 'water') {
+          on?.(what, 1);
+          b.stop = b.wet = true;
+          return;
+        }
         if (n < 0) {
           const tx = b.vx - (n * nx) / l,
             ty = b.vy - n / l,
@@ -88,8 +93,13 @@ export function golfBall(ground, trees) {
       }
       return;
     }
-    const what = lie(b.x, b.z),
-      slow = GROUND[what][2],
+    const what = lie(b.x, b.z);
+    if (what === 'water') {
+      on?.(what, 0.6);
+      b.stop = b.wet = true;
+      return;
+    }
+    const slow = GROUND[what][2],
       e = 0.5,
       ax = ((ground(b.x - e, b.z) - ground(b.x + e, b.z)) / (2 * e)) * 7,
       az = ((ground(b.x, b.z - e) - ground(b.x, b.z + e)) / (2 * e)) * 7,

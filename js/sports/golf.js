@@ -1,6 +1,6 @@
-// Golf on holes 1, 2 and 9: aim, hold to swing back, let go to hit. The club, the line and the power are suggested.
+// Golf on the nine holes of the course: aim, hold to swing back, let go to hit. The club, the line and the power are suggested.
 import * as THREE from 'three';
-import { GOLF, lie } from './places.js';
+import { GOLF, lie, onCourse } from './places.js';
 import { golfBall, CLUBS } from './flight.js';
 import { golfer } from '../moves.js';
 import { club, ball as makeBall } from './gear.js';
@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   PUTTER = CLUBS.length - 1,
   FULL = 0.94, // beyond this mark the swing is too hard and the ball strays
   MOST = 10, // strokes, then on to the next hole
-  ON = { green: 'on the green', sand: 'in the sand', tee: 'on the tee', fairway: 'on the fairway', rough: 'in the rough' };
+  ON = { green: 'on the green', sand: 'in the sand', tee: 'on the tee', fairway: 'on the fairway', rough: 'in the rough', water: 'in the water' };
 
 export function createGolf({ me, player, ui, ground, collide, scene, trees, coarse, calm, winter, night, quit }) {
   const sim = golfBall(ground.sample, trees),
@@ -373,13 +373,7 @@ ui.quiet(state !== 'aim' && state !== 'back');
     sound.play(putting() ? 'golf-putt' : c.kind === 'wood' ? 'golf-drive' : lie(spot.x, spot.z) === 'sand' ? 'golf-sand' : 'golf-iron', { power: hit });
     info();
   };
-  const heard = (what, p) => sound.play(what === 'tree' ? 'golf-tree' : what === 'sand' ? 'golf-sand' : what === 'green' ? 'golf-green' : 'golf-grass', { at: [b.x, b.y, b.z], power: p });
-  const out = (x, z) => {
-    let c = false;
-    const p = GOLF.bounds;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
-    return !c;
-  };
+  const heard = (what, p) => sound.play(what === 'tree' ? 'golf-tree' : what === 'water' ? 'golf-water' : what === 'sand' ? 'golf-sand' : what === 'green' ? 'golf-green' : 'golf-grass', { at: [b.x, b.y, b.z], power: p });
   const settled = () => {
     state = 'rest';
     t = 0;
@@ -392,9 +386,9 @@ ui.quiet(state !== 'aim' && state !== 'back');
       B.visible = false;
       return;
     }
-    if (out(b.x, b.z)) {
+    if (b.wet || !onCourse(b.x, b.z)) {
       strokes++;
-      ui.say('Off the course. One extra stroke, play again from the same place.', 0);
+      ui.say(b.wet ? 'In the pond. One extra stroke, play again from the same place.' : 'Off the course. One extra stroke, play again from the same place.', 0);
       b = { ...from, out: true };
       return;
     }

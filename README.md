@@ -31,7 +31,7 @@ Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens
 Pick one under Sports on the map, or walk there. F starts, Esc or the Leave button ends.
 
 - **Track** at Papp Stadium: 100, 400 or 800 m against three runners. You keep your lane; hold Space (or the button) to sprint.
-- **Golf** on holes 1, 2 and 9 of L.C. Boles: left and right aim, hold Space and let go at the gold mark, C changes the club. Go to the ball on foot, by cart, or straight away with G.
+- **Golf** on all nine holes of L.C. Boles, par 36; holes 3 to 8 lie across Palmer Street, and hole 4 has a pond: left and right aim, hold Space and let go at the gold mark, C changes the club. Go to the ball on foot, by cart, or straight away with G.
 - **Tennis** on the new courts: you run by yourself, Space (or a tap) swings, the moment you press decides where the ball goes. First to two games.
 
 ## Files
@@ -59,7 +59,7 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 - `js/stream.js`: builds interiors a little per frame as you approach
 - `js/sports/`: `places.js` (where track, courts and holes are), `land.js` and `fields.js` (ground, lines, nets, flags), `run.js`, `golf.js`, `tennis.js` (the games), `flight.js` (how balls fly), `gear.js`, `sounds.js`, `ui.js`
 - `js/moves.js`: golf swing, tennis strokes
-- `campus-east.json`: ground, trees and houses east of Gasche Street, made by `tools/build-east.py`
+- `campus-east.json`: ground, trees and houses east of Gasche Street, made by `tools/build-east.py`; `campus-far.json`: ground, trees and streets of golf holes 3 to 8, made by `tools/build-far.py`
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
 - `tools/reachability.js`: test snippet that walks every room from the front doors. Run it inside an async function with `c = window.campus` and `KEYS` set to a list of building keys.
 
@@ -73,7 +73,7 @@ Finishes and furniture styles in Andrews, Armington, Babcock, Bornhuetter, Compt
 
 The three libraries follow the floor maps the library publishes, with finishes from published photos; furniture counts, storey heights and how call numbers spread over the shelves are guesses. The rooms of Lowry, Ebert, Scot Center and Armington PEC are guesses from lists of what the buildings contain. Lowry's lower level is not modelled. The students are invented.
 
-Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers and fairways are traced, and the shape of the ground is surveyed; how deep the bunkers are and how fast the greens roll is guessed. Hole 1 is 253 yards here, shorter than on the college's card. Holes 3 to 8 are not modelled.
+Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers, fairways and the pond are traced, and the shape of the ground is surveyed. The tees of holes 3, 4, 6, 7 and 8 are moved a few metres from the mapped points, onto open grass. How deep the bunkers and the pond are and how fast the greens roll is guessed; the edges of the fairways of holes 3 to 8 are read from mowing stripes and are rough. Hole 1 is 253 yards here, shorter than on the college's card. In the woods around holes 3 to 8 only some of the trees are drawn, and the houses, the factory and the truck yard beyond them are left out. The ground of the streets south of the course, between Gasche and Palmer Street, is not surveyed.
 
 Brush's curved end stairs and the flights to the lofts follow the architects' plans; their rails and the furniture in the lofts are guesses.
 
@@ -87,7 +87,7 @@ Known gaps: corner and spiral stairs are drawn as straight ones (Babcock's north
 
 ## License
 
-Code: [MIT](LICENSE). `campus.json` and `campus-east.json` are derived from OpenStreetMap and are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+Code: [MIT](LICENSE). `campus.json`, `campus-east.json` and `campus-far.json` are derived from OpenStreetMap and are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Corrections from people who lived there are welcome: open an issue or edit `js/plans.js`.
 

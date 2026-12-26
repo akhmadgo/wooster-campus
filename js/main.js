@@ -514,7 +514,8 @@ async function boot(saved) {
   });
 
   // --- Map ---
-  const EXT = { x0: -350, x1: 300, z0: -410, z1: 330, x2: 795 }, // up to x2 with the courts and the golf course
+  const EXT = { x0: -350, x1: 300, z0: -410, z1: 330, x2: 795 }, // up to x2 with the courts and the western half of the golf course
+    COURSE = { x0: 380, x1: 1180, z0: -340, z1: 460 }, // the whole golf course
     drawMap = (c, S, ox, oz, me2, sel) => {
       // S px per metre
       const X = (v) => (v - ox) * S,
@@ -628,14 +629,16 @@ async function boot(saved) {
     c.width = r.width * k;
     c.height = r.height * k;
     // the whole width if it fits well; on a phone the part you are looking at
-    const fit = (a, b) => Math.min(c.width / (b - a), c.height / (EXT.z1 - EXT.z0)),
+    const golf = sel.key === 'golf' || me.x > EXT.x2,
+      Z = golf ? COURSE : EXT,
+      fit = (a, b) => Math.min(c.width / (b - a), c.height / (Z.z1 - Z.z0)),
       all = fit(EXT.x0, EXT.x2) > fit(EXT.x0, EXT.x1) * 0.62,
       east = !all && sel.box[0] > EXT.x1,
-      x0 = east ? EXT.x2 - (EXT.x1 - EXT.x0) : EXT.x0,
-      x1 = all || east ? EXT.x2 : EXT.x1,
+      x0 = golf ? COURSE.x0 : east ? EXT.x2 - (EXT.x1 - EXT.x0) : EXT.x0,
+      x1 = golf ? COURSE.x1 : all || east ? EXT.x2 : EXT.x1,
       S = fit(x0, x1),
       ox = (x0 + x1) / 2 - c.width / S / 2,
-      oz = (EXT.z0 + EXT.z1) / 2 - c.height / S / 2,
+      oz = (Z.z0 + Z.z1) / 2 - c.height / S / 2,
       x = c.getContext('2d');
     view = { S: S / k, ox, oz };
     drawMap(x, S, ox, oz, null, sel);
@@ -754,8 +757,8 @@ async function boot(saved) {
   const mc = $('mini').getContext('2d'),
     base = document.createElement('canvas');
   {
-    base.width = 2290;
-    base.height = 1480;
+    base.width = (COURSE.x1 - EXT.x0) * 2;
+    base.height = (COURSE.z1 - EXT.z0) * 2;
     drawMap(base.getContext('2d'), 2, EXT.x0, EXT.z0);
   }
   const mini = () => {

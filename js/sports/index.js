@@ -1,12 +1,11 @@
 // Sports: what can be started where, and one game at a time.
-import { TRACK, COURTS, GOLF, lie } from './places.js';
+import { TRACK, COURTS, GOLF, lie, onCourse } from './places.js';
 import { createPanel } from './ui.js';
 import { createRun } from './run.js';
 import { createGolf } from './golf.js';
 import { createTennis } from './tennis.js';
 import { createAvatar } from '../avatar.js';
 import { DEFAULT_LOOK } from '../person.js';
-import { inPoly } from '../geo.js';
 import { sound } from './sounds.js';
 
 const LOOKS = [
@@ -100,7 +99,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     // at: x, z and view direction
     { key: 'track', name: 'Running track', go: 'Go to the start line', note: 'The track around Papp Stadium, eight lanes, 400 metres a lap. Run 100, 400 or 800 metres against three others.', src: 'Position and size are measured on aerial pictures. The number of lanes follows from the width.', at: look(fx, fz, ax, az), mark: TRACK.at(0, 0) },
     { key: 'tennis', name: 'Tennis courts', go: 'Go to the courts', note: 'Twelve courts at Wayne Avenue and Gasche Street, finished in 2023. Play a short match against an easy or a harder opponent.', src: 'Position and colours follow aerial pictures. The lights and benches are guessed.', at: look(434.6, -231, 438.5, -243.2), mark: [475, -262] },
-    { key: 'golf', name: 'Golf course', go: 'Go to the first tee', note: 'L.C. Boles Golf Course. Play holes 1, 2 and 9, each par 4. A golf cart waits at the first tee.', src: 'Tees, greens, bunkers and fairways are at their real places. The other six holes lie across Palmer Street and are not modelled.', at: look(tee[0] - s1 * 4 + c1 * 1.5, tee[1] - c1 * 4 - s1 * 1.5, ...GOLF.holes[0].aim[0]), mark: [560, -130] },
+    { key: 'golf', name: 'Golf course', go: 'Go to the first tee', note: 'L.C. Boles Golf Course. All nine holes, par 36. Holes 3 to 8 are across Palmer Street. A golf cart waits at the first and at the third tee.', src: 'Greens, bunkers, fairways and the pond are at their real places, and the ground is surveyed. The tees are where the map has them, to within a few metres.', at: look(tee[0] - s1 * 4 + c1 * 1.5, tee[1] - c1 * 4 - s1 * 1.5, ...GOLF.holes[0].aim[0]), mark: [560, -130] },
   ].map((v) => ({ ...v, spec: { note: v.note }, venue: true, enter: false, rooms: [], data: { parts: [] }, box: [...v.mark, ...v.mark] }));
   // Name of the place you are at, or null
   const where = () => {
@@ -108,8 +107,8 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     if (o < TRACK.lanes * TRACK.wide + 3) return ['Papp Stadium', o < -0.5 ? 'Football field' : 'Running track. Start and finish are at the thick white line'];
     const B = COURTS.pad;
     if (me.x > B[0] - 4 && me.x < B[2] && me.z > B[1] && me.z < B[3] + 2) return ['Tennis courts', 'Walk on to a court to play'];
-    if (inPoly(me.x, me.z, GOLF.bounds)) {
-      const what = { green: 'Green', sand: 'Bunker', tee: 'Tee', fairway: 'Fairway', rough: 'Rough' }[lie(me.x, me.z)];
+    if (onCourse(me.x, me.z)) {
+      const what = { green: 'Green', sand: 'Bunker', tee: 'Tee', fairway: 'Fairway', rough: 'Rough', water: 'Pond' }[lie(me.x, me.z)];
       return ['L.C. Boles Golf Course', what];
     }
     return null;
@@ -138,6 +137,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     for (const p of GOLF.fairways) fill(p, '#a9c882');
     for (const p of GOLF.greens) fill(p, '#6fae5a');
     for (const p of GOLF.bunkers) fill(p, '#eadfb8');
+    for (const p of GOLF.water) fill(p, '#7fa3b5');
     for (const b of COURTS.blocks) fill([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], '#8fb39a');
     for (const q of COURTS.list) fill([[q.x - 5.5, q.z - 11.9], [q.x + 5.5, q.z - 11.9], [q.x + 5.5, q.z + 11.9], [q.x - 5.5, q.z + 11.9]], '#5f7f9c');
     for (const h of GOLF.holes) {

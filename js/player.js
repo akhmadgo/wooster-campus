@@ -31,6 +31,7 @@ const CARTS = [
   [-84, -334, Math.PI / 2], // Bornhuetter
   [20, 226, -Math.PI / 2], // Luce
   [394.5, -201, 0], // first tee of the golf course
+  [818, -13, 0], // third tee
 ];
 
 // Where scooters wait

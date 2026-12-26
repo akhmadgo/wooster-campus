@@ -30,6 +30,11 @@ D('golf-sand', (s, p) => {
   s.noise(0.3, { type: 'bandpass', freq: 1700, to: 700, q: 0.5, gain: 0.25 + p * 0.45, attack: 0.01 });
   s.tone(90, 0.09, { end: 45, gain: 0.3 });
 });
+D('golf-water', (s) => {
+  s.noise(0.35, { type: 'bandpass', freq: 900, to: 350, q: 0.7, gain: 0.5, attack: 0.008 });
+  s.tone(260, 0.16, { end: 90, gain: 0.35 });
+  s.tone(520, 0.1, { end: 900, gain: 0.14, delay: 0.14 });
+});
 D('golf-tree', (s, p) => {
   s.tone(300, 0.07, { end: 170, gain: 0.4, wave: 'triangle' });
   for (let i = 0; i < 6; i++) s.noise(0.05, { type: 'highpass', freq: rnd(2200, 4500), gain: 0.1 + p * 0.1, delay: rnd(0, 0.3) });
