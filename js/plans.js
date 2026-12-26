@@ -9,7 +9,8 @@
 //        o open lobby, H side passage, U laundry, O office, X storage, G games room, D dining, C classroom, Q quiet room,
 //        A staff apartment. "_:width" leaves a gap (a zone fills it), "#:width" is solid.
 // Flags after the width: ! open to the hallway, @.4/.5 only 40% as deep, the space behind shared half and half by the
-//        neighbours, ~ entered from the neighbours instead of the hallway, < or > door at the near or far edge.
+//        neighbours, ~ entered from the neighbours instead of the hallway (~< or ~> from one of them only),
+//        ^ no hallway door, because a neighbour with ~ leads in, < or > door at the near or far edge.
 
 const W = (part, floors, o = {}) => ({ part, floors: floors.map((f) => ({ P: f[0].split(' '), M: f[1].split(' ') })), ...o });
 const renum = (f, n) => f.map((s) => s.replace(/(^| )(\d)(\d\d)/g, (m, a, b, c) => a + n + c));
@@ -100,9 +101,11 @@ export const B = {
       },
     ],
     solos: [
-      { part: 1, from: [-286.2, -276.2], nums: ['117', '213', '313'], n: 2 },
-      { part: 2, from: [-287, -242], nums: ['101', '201', '301'], n: 2 },
+      { part: 1, from: [-286.2, -276.2], nums: ['117', '213', '313:d'], n: 2 },
+      { part: 2, from: [-287, -242], nums: ['101', '201', '301:d'], n: 2 },
     ],
+    // The lift stands in the west entrance. Upstairs its doors are missing: the map gives that part a single storey.
+    cells: [[0, '108', 'V', 0, 17.1, 7.25, 0, 1, 2.4, 2.1]],
     zones: [{ part: 3, kind: 'link', floors: 1 }],
     doors: [{ at: [-300, -260.5], w: 1.7, main: 1 }],
     note: 'First-year hall with large double and triple rooms, 82 students. Renovated in 2019–20. The wood-panelled lounge with the bay window is on the first floor.',
@@ -139,7 +142,7 @@ export const B = {
         0,
         [
           [
-            '114:b:185 115:A:193 117:O:137 119:b:87 120:d:211 109W:L:297! 109K:K:80!',
+            '114:b:185 115:A:193 117:A:137~ 119:b:87^ 120:d:126 121:b:85@.45/0~> 109W:L:297! 109K:K:80!',
             '101:S:87 102:s:101 103:s:100 104:s:100 105:s:100 106:S:82 122:V:135 108:s:105 109:L:298! 110:S:82',
           ],
           STE2,
@@ -342,14 +345,15 @@ export const B = {
       W(
         1,
         [
-          ['120A:S:55 121:d:90 125:b:207 127:d:89 129:d:88 133:S:95', '_:255 124:d:86 126:d:87 128:d:89 130:d:111'],
-          ['224:S:55 225:d:90 229:b:207 233:s:89 235:d:88 239:S:95', '_:75 226:X:92 228:t:86 230:d:86 232:d:88 234:d:90 236:d:111'],
-          ['323:S:55 321:d:90 325:b:207 329:s:89 331:d:88 335:S:95', '_:75 322:X:92 324:d:86 326:d:86 328:d:88 330:d:90 332:d:111'],
+          ['120A:S:55 121:s:90 125:b:207 127:d:89 129:d:88 131V:V:36 133:S:59', '_:255 124:d:86 126:d:87 128:d:89 130:d:111'],
+          ['224:S:55 225:d:90 229:b:207 233:s:89 235:d:88 237V:V:36 239:S:59', '_:75 226:X:92 228:t:86 230:d:86 232:d:88 234:d:90 236:d:111'],
+          ['323:S:55 321:d:90 325:b:207 329:s:89 331:d:88 333V:V:36 335:S:59', '_:75 322:X:92 324:d:86 326:d:86 328:d:88 330:d:90 332:d:111'],
         ],
         { t0: 2.3, endA: 'none', endB: 'door' },
       ),
     ],
-    // The room on the diagonal over the terrace. Rooms 218, 220, 221 and 223 of the bend, and 201 to 204 above Kittredge, are left out.
+    // The room on the diagonal over the terrace. Left out, for want of space inside the map outline: storage
+    // rooms 218, 220 and 314, doubles 221 and 317 and the small rooms 223 and 319 of the outer corner, and 201 to 204, which lie above Kittredge.
     cells: [
       [1, '222', 'd', 1, 8.76, -8.06, 1, -1, 3.5, 4.1],
       [2, '318', 'd', 1, 8.76, -8.06, 1, -1, 3.5, 4.1],
@@ -382,6 +386,11 @@ export const B = {
           [26.15, -280.05],
           [26.15, -274.2],
           [31.05, -274.2],
+          // round room 222
+          [27.7, -271.08],
+          [24.8, -273.98],
+          [22.32, -271.5],
+          [25.22, -268.6],
           [22.7, -265.85],
           [22.7, -275.8],
           [16.45, -275.8],
@@ -393,6 +402,7 @@ export const B = {
       },
     ],
     doors: [{ at: [11.6, -284.8], w: 1.8 }],
+    roomNames: { 113: 'Guest room' },
     note: 'Built in honor of Otelia Compton, at the corner of Beall and Wayne. First-year hall with a south-facing terrace tucked into the bend.',
   },
   wagner: {
@@ -425,17 +435,18 @@ export const B = {
         0,
         [
           [
-            '119:d:113 120:d:80 121:b:64@.4/.5~ 122:d:78 102:E:237 106:d:82 107:b:62@.4/.5~ 108:d:82 109:s:116',
-            '118A:S:113 117:d:82 116:b:64@.4/.5~ 115:d:79 114:L:238! 113:d:79 112:b:64@.4/.5~ 111:d:79 110A:S:118',
+            '119:d:113 120:d:80 121:b:64@.4/.5~ 122:d:78 102V:V:45 103:b:40 102:o:152 106:d:82 107:b:62@.4/.5~ 108:d:82 109:s:116',
+            '118:L:53! 118A:S:60 117:d:82 116:b:64@.4/.5~ 115:d:79 114:L:238! 113:d:79 112:b:64@.4/.5~ 111:d:79 110A:S:60 110:L:58!',
           ],
           [
-            '217:d:113 218:d:81 219:b:64@.4/.5~ 220:d:78 200:L:235! 202:d:81 203:b:64@.4/.5~ 204:d:80 205:s:112',
-            '216A:S:113 215:d:81 214:b:64@.4/.5~ 213:d:78 212:d:85 211:b:64@.4/.5~ 210:d:85 209:d:81 208:b:64@.4/.5~ 207:d:80 206A:S:118',
+            '217:d:113 218:d:81 219:b:64@.4/.5~ 220:d:78 200V:V:45 200:L:190! 202:d:81 203:b:64@.4/.5~ 204:d:80 205:s:112',
+            '216:L:53! 216A:S:60 215:d:81 214:b:64@.4/.5~ 213:d:78 212:d:85 211:b:64@.4/.5~ 210:d:85 209:d:81 208:b:64@.4/.5~ 207:d:80 206A:S:60 206:L:58!',
           ],
         ],
         { endA: 'win', endB: 'win', cw: 1.4 },
       ),
     ],
+    doors: [{ room: '102', w: 1.7, main: 1, du: -1.62 }],
     note: 'White-columned 73-bed hall opened in August 2008. Pairs of double rooms share a bathroom, with a lounge upstairs over the lobby.',
   },
   brush: {
@@ -447,11 +458,11 @@ export const B = {
         [
           [
             '101:d:91 103:d:90 105:d:90 112:d:90 113:d:90 115:d:92 117:K:100!',
-            '102:d:92 104:d:89 106:b:60 107A:S:80 109:b:42 114:d:90 116:d:90 110:U:100',
+            '102:d:92 104:d:89 106:b:60 107A:S:46 107V:V:34 109:b:42 114:d:90 116:d:90 :U:100',
           ],
           [
             '201:t:142 203:t:140 205:t:140 212:t:140 213:t:140 215:t:140 217:t:143',
-            '202:t:142 204:t:142 206:b:106 207A:S:82 208:b:87 214:t:143 216:t:139 218:t:144',
+            '202:t:142 204:t:142 206:b:106 207A:S:47 207V:V:35 208:b:87 214:t:143 216:t:139 218:t:144',
           ],
         ],
         { endA: 'link', endB: 'link' },
@@ -523,15 +534,15 @@ export const B = {
         0,
         [
           [
-            '_:227 130:L:65! 137:S:63 141:d:90 140:d:87 139B:L:180! 156:S:41 155:d:80',
+            '_:192 132V:V:35 130:L:65! 137:S:63 141:d:90 140:d:87 139B:L:180! 156:S:41 155:d:80',
             '127:L:139! 133:s:78 134:b:33 136:d:84 142:d:72 143:d:74 145:b:64 149:d:81 150:s:59 151:b:63 153:d:73',
           ],
           [
-            '230:d:74 221:L:156! 237:s:60 239B:S:43 242:d:101 241:d:102 238:L:87! 257:s:73 255:S:41 256:d:80',
+            '230:d:74 221:L:121! 234V:V:35 237:s:60 239B:S:43 242:d:101 241:d:102 238:L:87! 257:s:73 255:S:41 256:d:80',
             '231:d:93 233:b:49 235:d:80 236:d:71 243:s:53 244:d:77 245:s:57 247:b:62 250:d:83 251:s:54 252:b:70 254:d:68',
           ],
           [
-            '327:d:72 319:L:160! 334:s:54 338:S:43 340:s:78 339:d:121 335:L:90! 352:s:70 353:S:41 351:d:78',
+            '327:d:72 319:L:125! 331V:V:35 334:s:54 338:S:43 340:s:78 339:d:121 335:L:90! 352:s:70 353:S:41 351:d:78',
             '328:t:76 330:b:68 332:s:67 333:d:85 341:d:86 342:d:91 344:b:64 346:s:57 347:d:78 349:b:70 350:t:65',
           ],
         ],
@@ -541,7 +552,7 @@ export const B = {
         1,
         [
           [
-            '124:d:50 123:d:78 122:s:50 118:d:68 117:d:70 115:b:70 111:d:78 110:s:57 109:b:65 106:d:70',
+            '124:d:25 125:b:25@.45/1 123:d:78 122:s:50 118:d:68 117:d:70 115:b:70 111:d:78 110:s:57 109:b:65 106:d:70',
             '121:L:108! 129:S:65 119:s:55 120:d:85 101:L:130! 104:s:75 100:S:60 105:s:58',
           ],
           [
@@ -596,14 +607,19 @@ export const B = {
   luce: {
     n: 3,
     year: '1990',
+    // The links as the map has them reach under the pavilions; their floors and roofs would cut through the stairwells.
+    trimmed: {
+      3: [[14.8, 240.3], [18.65, 242.2], [17.9, 249.05], [14.8, 247.53]],
+      4: [[38.35, 247.72], [41.92, 250.2], [40.4, 256.96], [37.55, 255.06]],
+    },
     // The end pavilions have two hallways each, with the bathrooms between them.
     wings: [
       W(
         0,
         [
-          ['103:b:118 #:60 _:29', '102:L:93! 106:s:52 107:s:55'],
-          ['203:b:118 215:X:60 _:29', '202:L:93! 206:s:52 207:s:55'],
-          ['303:b:118 315:X:60 _:29', '302:Q:93! 306:s:52 307:s:55'],
+          ['103:b:118 115:K:60 _:29', '102:L:93! 106:s:52 107:s:55'],
+          ['203:b:118 215:K:60 _:29', '202:L:93! 206:s:52 207:s:55'],
+          ['303:b:118 315:K:60 _:29', '302:Q:93! 306:s:52 307:s:55'],
         ],
         { t0: 5.7, t1: 18.2, off: -2.1, cw: 0.6, inner: 'P', endA: 'none', endB: 'none' },
       ),
@@ -620,10 +636,10 @@ export const B = {
         1,
         [
           ['123:L:215! 124:Q:95', '116:S:50 119:d:105 121:E:45 125:Q:70 126:S:50'],
-          ['224:L:45! 225:s:55 226:d:60 227:d:62 228:b:30 229:d:60 231:L:45!', '216:S:50 220:d:62 221:b:30 222:d:62 233:d:62 232:s:54 219:S:50'],
-          ['320:Q:45! 324:s:55 325:s:55 321:b:45 330:d:60 329:d:60 327:Q:45!', '318:S:50 322:d:60 323:d:66 328:b:40 332:s:52 331:s:52 319:S:50'],
+          ['224:L:72! 225:s:50 226:d:60 227:d:62 228:b:30 229:d:63', '216:S:50 220:d:62 221:b:28 222:d:62 233:d:60 232:s:48 231:L:70! 219:S:50'],
+          ['320:Q:72! 324:s:50 325:s:50 321:b:45 330:d:60 329:d:60', '318:S:50 322:d:60 323:d:66 328:b:40 332:s:46 331:s:48 327:Q:70! 319:S:50'],
         ],
-        { endA: 'link', endB: 'link' },
+        { t0: 0.3, t1: 19.8, endA: 'link', endB: 'link' },
       ),
       W(
         2,
@@ -666,8 +682,19 @@ export const B = {
     zones: [
       { part: 3, kind: 'link' },
       { part: 4, kind: 'link' },
+      { in: 1, box: [0, -0.95, 0.4, 0.95], kind: 'link' },
+      { in: 1, box: [19.7, -0.95, 20.12, 0.95], kind: 'link' },
       { in: 0, box: [16.2, -1.5, 18.2, 1.5], kind: 'link' },
       { in: 2, box: [0, -1.5, 1.6, 1.5], kind: 'link' },
+    ],
+    // Each second-floor living room has its own flight up to a study: [room, floor, side of the room, bottom and top (from the hallway)]
+    flights: [
+      ['202', 1, 1, 3.1, 0.3],
+      ['209', 1, 1, 3.1, 0.3],
+      ['224', 1, 1, 4.3, 0.6],
+      ['231', 1, 1, 4.3, 0.6],
+      ['237', 1, -1, 3.3, 0.3],
+      ['244', 1, -1, 3.3, 0.3],
     ],
     doors: [{ at: [40.5, 247.6], w: 1.6, glass: 1 }],
     note: '98 students in language suites (Chinese, French, German, Spanish, Russian) and general housing, in three linked pavilions. The main lounge has a fireplace and a bay window on the garden side.',

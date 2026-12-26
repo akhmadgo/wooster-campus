@@ -829,7 +829,7 @@ export const FACADES = {
     chimneys: [
       [0, 0.2, 0, 1.5, 0.9, 1.5],
       [0, 0.72, 0, 1.5, 0.9, 1.5],
-      [0, 0.5, 7.7, 4.6, 1.1, 0.7, { ground: 1 }],
+      [0, 0.5, 7.7, 4.6, 1.1, 0.7, { over: 3 }], // the lift tower, above the west entrance
     ],
     gutter: '#5b2e29',
     blankParts: [3],
@@ -1059,7 +1059,7 @@ export const FACADES = {
     ].map((g) => [...g, { over: 0.3, eave: 0.05, win: [0.35, 1.1, 1.05, 2, 0, { f: '#2f4a42', sur: 0.08 }] }]),
     chimneys: [[1, 0.5, 2.5, 1.6, 1.2, 1.4]],
     glassParts: [3, 4],
-    noWin: ['2W'],
+    noWin: ['2W', '1E'],
     door: 'slab',
   },
   gaultmanor: {

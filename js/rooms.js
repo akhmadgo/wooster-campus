@@ -264,7 +264,8 @@ function vanities(kit, f, n, w = 0.9) {
 export function bathroom(kit, r) {
   const { W, D } = r,
     [w0, w1] = r.wall,
-    door = r.nodoor ? 0 : Math.sign(r.dx);
+    side = r.shut && r.suite?.[0], // entered from the neighbour on this side, halfway along the wall
+    door = side ? -side : r.nodoor ? 0 : Math.sign(r.dx);
   if (D < 2.2 && !r.ensuite) {
     // long and shallow: cubicles in a row along the back, basins at one end
     const n = Math.floor((W - 2.4) / 1.0),
@@ -325,7 +326,7 @@ export function bathroom(kit, r) {
       }
     }
   } else {
-    const n = Math.max(1, Math.min(4, Math.floor((r.back - 1.3) / 0.9)));
+    const n = side ? 1 : Math.max(1, Math.min(4, Math.floor((r.back - 1.3) / 0.9)));
     vanities(kit, sideAt(kit, r, -s, 1.15 + n * 0.45, 0), n);
   }
   kit.at(r, -s * ((s > 0 ? w0 : w1) - 0.25), r.back - 0.3, 0).add('trash', { k: '#5a5d60', s: [1.3, 1.6, 1.3] });
@@ -730,6 +731,8 @@ export function apartment(kit, r) {
   const { W, D } = r,
     g = kit.rnd() < 0.5 ? 1 : -1,
     way = r.way;
+  // an inner room: its doors are in the side walls
+  if (r.ensuite) return seating(kit, kit.at(r, 0, r.back - 0.12, OUT), { deep: 2.4, chairs: 0, sofa: 'loveseat' });
   kitchenette(kit, r, g);
   if (!way || Math.abs((r.wayAt || 0) + g * W * 0.22) > 1.9)
     seating(kit, kit.at(r, -g * W * 0.22, r.back - 0.12, OUT), { deep: D > 4.4 ? 3 : 2.4, chairs: 1, sofa: W > 6 ? 'sofa' : 'loveseat' });

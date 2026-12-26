@@ -54,7 +54,7 @@ export const roomName = (r) => r.name || NAMES[r.type];
 export const FL = Object.assign(['First floor', 'Second floor', 'Third floor', 'Fourth floor'], { '-1': 'Lower level 1', '-2': 'Lower level 2' });
 // "number:type:width" plus flags, see the key at the top of plans.js.
 const parse = (s) => {
-  const [m, flags = ''] = s.split(/(?=[!@~<>])(.*)/),
+  const [m, flags = ''] = s.split(/(?=[!@~<>^])(.*)/),
     [num, type = num, w] = m.split(':'),
     deep = /@([\d.]+)(?:\/([\d.]+))?/.exec(flags);
   if (num === '_' || num === '#') return { num, type: num, w: +type };
@@ -64,6 +64,7 @@ const parse = (s) => {
     w: w ? +w : WIDTH[type],
     open: 'EoHY'.includes(type) || flags.includes('!'),
     ensuite: flags.includes('~'),
+    shut: flags.includes('^'),
     door: flags.includes('<') ? -1 : flags.includes('>') ? 1 : 0,
     deep: deep && +deep[1],
     split: deep && (deep[2] ? +deep[2] : 0.5),
@@ -198,6 +199,7 @@ function nooks(b, S, D) {
 export function layout(D) {
   const S = B[D.k],
     b = { key: D.k, name: D.n, data: D, spec: S, rooms: [], stairs: [], wings: [], zones: [], winAt: [], doorAt: [], solos: [], cells: [] };
+  for (const i in S.trimmed) D.parts[i].p = S.trimmed[i];
   b.f0 = S.fz != null ? D.g + S.fz : D.f;
   b.n = S.n;
   const E0 = Math.max(
@@ -302,9 +304,14 @@ export function layout(D) {
                 q && !q.deep && (q.ext = [...(q.ext || []), { u0: a - (q.t0 + q.t1) / 2, u1: c - (q.t0 + q.t1) / 2, v0: R.D, v1: full }]);
             ext(list[i - 1], R.t0, m);
             ext(list[i + 1], m, R.t1);
-            for (const q of [list[i - 1], list[i + 1]]) if (R.ensuite && q) q.suite = (q.suite || []).concat(q === list[i - 1] ? 1 : -1);
             R.back = 1;
           }
+          if (R.ensuite)
+            for (const [q, s] of [
+              [list[i - 1], 1],
+              [list[i + 1], -1],
+            ])
+              if (q && R.door !== s) q.suite = (q.suite || []).concat(s);
           F.rooms.push(R);
           b.rooms.push(R);
           if (R.type === 'S') b.stairs.push(R);
@@ -396,8 +403,8 @@ export function layout(D) {
       sg = Math.sign(v[1]) || 1;
     s.nums.forEach((num, fi) => {
       const R = {
-          num,
-          type: 't',
+          num: num.split(':')[0],
+          type: num.split(':')[1] || 't',
           solo: 1,
           side: 1,
           floor: fi,
@@ -443,6 +450,16 @@ export function layout(D) {
     b.cells.push(R);
     b.rooms.push(R);
   }
+  // Single flights inside a room, up to the room above it. They climb from v0 to v1, straight towards the hallway.
+  for (const r of b.rooms) if (S.roomNames?.[r.num]) r.name = S.roomNames[r.num];
+  b.flights = (S.flights || []).map(([num, k, sd, v0, v1]) => {
+    const r = b.rooms.find((q) => q.num === num),
+      w = 1.1,
+      u = sd * (r.W / 2 - 0.06 - w / 2),
+      f = { r, k, sd, w, u, v0, v1, y: r.y };
+    for (const q of b.rooms) if (q.wing === r.wing && q.side === r.side && (q.floor === k || q.floor === k + 1) && Math.abs(q.t0 - r.t0) < 0.3 && Math.abs(q.t1 - r.t1) < 0.3) q.flight = f;
+    return f;
+  });
   for (const r of b.stairs)
     if (!r.plan) {
       r.base = r.floor === 0; // nothing below it
@@ -482,7 +499,7 @@ function windows(b, G, R) {
     }
     return;
   }
-  if (T === 'V' || T === 'X' || T === 'Y' || R.ensuite) return;
+  if (T === 'V' || T === 'X' || T === 'Y' || (R.ensuite && R.deep)) return;
   if (T === 'S') return put(m, 1, 'S');
   if (T === 'b' && !R.deep) return put(m, 0.8, 'b');
   if (T === 'L' && b.spec.tall?.pane) {
@@ -524,6 +541,14 @@ export function floorsAt(b, x, z, out) {
     hit = true;
   }
   if (hit || b.plan) return;
+  for (const f of b.flights) {
+    const px = x - f.r.c[0],
+      pz = z - f.r.c[1],
+      v = px * f.r.dv[0] + pz * f.r.dv[1];
+    if (Math.abs(px * f.r.du[0] + pz * f.r.du[1] - f.u) > f.w / 2 || v > f.v0 || v < f.v1) continue;
+    for (let k = 0; k < b.n; k++) if (k !== f.k + 1) out.push(k === f.k ? f.y + ((f.v0 - v) / (f.v0 - f.v1)) * b.h : b.f0 + k * b.h);
+    return;
+  }
   if (b.rake) return void out.push(b.rake.y(x, z));
   for (let k = 0; k < b.n; k++) out.push(b.f0 + k * b.h);
 }
