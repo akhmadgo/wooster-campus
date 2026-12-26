@@ -10,7 +10,7 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Join a student club, wave to people, and in winter help fill the arch with snow. Get a coffee under Kauke, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Join a student club, wave to people, and in winter help fill the arch with snow. Get a coffee under Kauke, go down to The Underground beneath Kittredge, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
 
 | | |
 |---|---|
@@ -73,10 +73,10 @@ Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather th
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
 - `js/library-plans.js`: rooms of the libraries, Lowry and Ebert as rectangles; `js/carrels.js` is the list of I.S. carrels with their numbers; `js/library.js` builds them, `js/library-rooms.js` and `js/commons.js` furnish them, `js/signs.js` draws the signs, `js/punch.js` cuts the ground above basements
-- `js/underground.js`, `js/underground-room.js`: the Underground
 - `js/taylor-plan.js`, `js/taylor.js`: Taylor Hall, its rooms and what stands in them
 - `js/brush.js`: Brush Hall's curved stairs and lofts
 - `js/cafe.js`, `js/cafe-room.js`: Kauke's lower level, the café and its terrace
+- `js/underground.js`, `js/underground-room.js`: The Underground beneath Kittredge, its steps and its furniture; `UG` holds the places of the stage and the pool table
 - `js/interior-kit.js`: building blocks and the look of each hall; `js/furniture.js`, `js/interior-textures.js`: models and materials
 - `js/exterior.js`, `js/world.js`: geometry outside
 - `js/main.js`: loading, light, map, frame loop

@@ -927,7 +927,7 @@ async function boot(saved) {
     }
     blades.userData.follow(px, pz, cam.rotation.y);
     sunny.follow(px, playing ? me.y : 334, pz, cam.rotation.y, me.x, me.y, me.z);
-    const inside = !me.b || !playing ? 0 : me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.4 ? 0.7 : 1;
+    const inside = !me.b || !playing ? 0 : me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.4 ? 0.7 : (me.b.cellar?.dim?.(me.y, time) ?? 1);
     sky.frame(dt, inside, px, cam.position.y, pz);
     halls.tick(me.x, me.z, 3);
     for (const d of doors) {
