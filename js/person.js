@@ -36,16 +36,16 @@ export const LOOKS = {
   wear: { label: 'Upper body', set: { hoodie: 'Hoodie', crew: 'Sweatshirt', tee: 'T-shirt', jacket: 'Letter jacket', coat: 'Winter coat' } },
   top: {
     label: 'Colour, upper body',
-    set: { black: '#1d1d1f', gold: '#cf9a2e', white: '#e2ded4', grey: '#8d8f92', maroon: '#74232e', navy: '#27385a', green: '#3d6049', sky: '#7fa3bd', rose: '#c08585', pink: '#e08fab', lilac: '#a493c4', cream: '#e6dac0', rust: '#a5532f' },
+    set: { black: '#1d1d1f', gold: '#cf9a2e', white: '#e2ded4', grey: '#8d8f92', maroon: '#74232e', navy: '#27385a', green: '#3d6049', sky: '#7fa3bd', rose: '#c08585', raspberry: '#c24a5b', pink: '#e08fab', lilac: '#a493c4', cream: '#e6dac0', rust: '#a5532f' },
   },
   logo: { label: 'On the front', set: { none: 'Nothing', w: 'A Wooster W' } },
   low: { label: 'Lower body', set: { jeans: 'Jeans', slacks: 'Loose trousers', leggings: 'Leggings', shorts: 'Shorts', skirt: 'Skirt' } },
   legs: { label: 'Colour, lower body', set: { denim: '#3b5072', black: '#26262a', khaki: '#a8916c', grey: '#74767a', olive: '#575a40', navy: '#2b3550' } },
   extra: { label: 'Also', set: { none: 'Nothing', glasses: 'Glasses', bag: 'Backpack', both: 'Glasses and backpack' } },
 };
-export const DEFAULT_LOOK = { body: 'masc', build: 'medium', skin: 'light', hair: 'short', hairColor: 'brown', wear: 'hoodie', top: 'pink', logo: 'none', low: 'jeans', legs: 'denim', extra: 'none' };
+export const DEFAULT_LOOK = { body: 'masc', build: 'medium', skin: 'light', hair: 'curls', hairColor: 'black', wear: 'hoodie', top: 'raspberry', logo: 'none', low: 'jeans', legs: 'grey', extra: 'none' };
 // A headscarf that goes with the top
-const SCARF = { black: '#b78a2c', gold: '#26262a', white: '#6d2029', grey: '#2f4a5c', maroon: '#d8cdb8', navy: '#cfa445', green: '#e0d6c0', sky: '#2c3a52', rose: '#efe6da', pink: '#efe6da', lilac: '#2c3a52', cream: '#6d2029', rust: '#e0d6c0' };
+const SCARF = { black: '#b78a2c', gold: '#26262a', white: '#6d2029', grey: '#2f4a5c', maroon: '#d8cdb8', navy: '#cfa445', green: '#e0d6c0', sky: '#2c3a52', rose: '#efe6da', raspberry: '#efe6da', pink: '#efe6da', lilac: '#2c3a52', cream: '#6d2029', rust: '#e0d6c0' };
 export const sizeOf = (look) => (look.body === 'fem' ? 0.95 : 1);
 
 // One colour for each kind of surface, in the order of SLOTS
@@ -63,8 +63,8 @@ export function palette(look) {
       skin,
       hair,
       top,
-      trim: look.top === 'black' ? (look.logo === 'w' ? gold : C('#2b2b2e')) : look.top === 'gold' && look.logo === 'w' ? ink : top.clone().multiplyScalar(0.84),
-      accent: look.wear === 'jacket' ? (look.top === 'gold' ? ink : gold) : look.wear === 'coat' ? C('#8d8f94') : look.top === 'white' ? ink : C('#ddd7c8'),
+      trim: look.top === 'black' ? (look.logo === 'w' ? gold : C('#2b2b2e')) : look.top === 'gold' && look.logo === 'w' ? ink : top.clone().multiplyScalar(look.top === 'raspberry' ? 0.95 : 0.84),
+      accent: look.wear === 'jacket' ? (look.top === 'gold' ? ink : gold) : look.wear === 'coat' ? C('#8d8f94') : look.top === 'white' ? ink : look.top === 'raspberry' ? C('#a8222e') : C('#ddd7c8'),
       legs,
       shoe: C(look.legs === 'black' ? '#dcd8ce' : look.low === 'slacks' || look.low === 'skirt' ? '#ece8df' : '#2a2b2f'),
       sole: C('#e2ded4'),

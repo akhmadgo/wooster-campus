@@ -869,7 +869,7 @@ const topParts = (type, body, build, c) => {
     out = [],
     tube = B.arm(T.sl),
     sleeveAt = (x, y, z) => Math.abs(x) > B.SH[0] + 0.02 && B.armT(x, y) > 0.06 && tube(Math.abs(x), y, z) < 0.014,
-    shell = polygonise(f, [-0.5, T.hem - 0.05, -0.2, 0.5, 1.55, 0.21], Math.min(0.0115 * c, 0.06)),
+    shell = polygonise(f, [-0.5, T.hem - 0.05, -0.27, 0.5, 1.55, 0.27], Math.min(0.0115 * c, 0.06)),
     cut = clip(clip(shell, (x, y, z) => (sleeveAt(x, y, z) ? -1 : T.hem - y)), (x, y, z) => (sleeveAt(x, y, z) ? B.armT(x, y) - T.cuff : -1));
   const neck = HOLE(B.fem),
     body2 = clip(cut, (x, y, z) => (y > 1.38 ? -neck(x, y, z) : -1));
