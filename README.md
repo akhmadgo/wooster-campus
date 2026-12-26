@@ -4,9 +4,9 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 **[Play it in your browser](https://akhmadgo.github.io/wooster-campus/)**
 
-[![Watch the trailer, 52 seconds with sound](docs/trailer.jpg)](https://akhmadgo.github.io/wooster-campus/docs/trailer.mp4)
+[![Watch the trailer, 50 seconds with sound](docs/trailer.jpg)](https://akhmadgo.github.io/wooster-campus/docs/trailer.mp4)
 
-*Click the picture for the trailer: 52 seconds, with sound, filmed in the game.*
+*Click the picture for the trailer: 50 seconds, with sound, filmed in the game. The music is ["Scotland the Brave"](https://commons.wikimedia.org/wiki/File:Scotland_the_Brave_-_Pipe_Band_-_United_States_Air_Force_Reserve_Band.mp3), played by U.S. Air Force pipe bands, a public domain recording.*
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
