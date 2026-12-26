@@ -5,14 +5,15 @@ import { createRun } from './run.js';
 import { createGolf } from './golf.js';
 import { createTennis } from './tennis.js';
 import { createAvatar } from '../avatar.js';
+import { DEFAULT_LOOK } from '../person.js';
 import { inPoly } from '../geo.js';
 import { sound } from './sounds.js';
 
 const LOOKS = [
-  { skin: 'brown', hair: 'curls', hairColor: 'black', top: 'gold', legs: 'black' },
-  { skin: 'fair', hair: 'bun', hairColor: 'red', top: 'navy', legs: 'grey' },
-  { skin: 'deep', hair: 'short', hairColor: 'black', top: 'white', legs: 'black' },
-];
+  { skin: 'brown', hair: 'curls', hairColor: 'black', wear: 'tee', top: 'gold', low: 'shorts', legs: 'black' },
+  { body: 'fem', skin: 'fair', hair: 'bun', hairColor: 'red', wear: 'tee', top: 'navy', low: 'shorts', legs: 'grey' },
+  { skin: 'deep', hair: 'short', hairColor: 'black', wear: 'tee', top: 'white', low: 'shorts', legs: 'black' },
+].map((l) => ({ ...DEFAULT_LOOK, ...l }));
 
 export function createSports({ player, ground, collide, scene, trees, coarse, calm, winter, night }) {
   const { me } = player,
