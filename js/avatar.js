@@ -189,9 +189,9 @@ export function createRig(look) {
     // stairs and steep ground: how much the way rises for every metre ahead
     const rise = sp > 0.3 && !o.up && !st.up ? clamp((o.y - (st.y0 ?? o.y)) / Math.max(sp * dt, 1e-4), -0.8, 0.8) : 0;
     st.y0 = o.y;
-    st.grade += (rise - st.grade) * (1 - Math.exp(-dt * 7));
+    st.grade += (rise - st.grade) * (1 - Math.exp(-dt * (rise < st.grade ? 14 : 7)));
     const steep = smooth(0.18, 0.42, Math.abs(st.grade)),
-      freq = table(GAIT, sp, 1) * (1 + 0.38 * steep), // shorter, quicker steps
+      freq = table(GAIT, sp, 1) * (1 + (st.grade < 0 ? 0.38 + 0.2 * st.run : 0.38) * steep), // shorter, quicker steps
       duty = table(GAIT, sp, 2) * (1 - 0.06 * steep),
       k6 = 1 - Math.exp(-dt * 7);
     st.run += (smooth(2.35, 2.95, sp) - st.run) * k6;
@@ -296,13 +296,15 @@ export function createRig(look) {
           f.tz = o.z - ta * sn + tb * cs;
           f.ty = o.floor(f.tx, f.tz, o.y);
           // it trails a little after pushing off, and is already on its way back when it lands
-          const v = u * u * (3 - 2 * u) - mix(0.25, 0.9, st.run) * u * (1 - u) * (1 - u) + mix(0.15, 0.55, st.run) * u * u * (1 - u),
+          const v = u * u * (3 - 2 * u) - mix(0.25, 0.9, st.run) * (st.grade < 0 ? 1 - steep : 1) * u * (1 - u) * (1 - u) + mix(0.15, 0.55, st.run) * u * u * (1 - u),
             up = mix(mix(0.055, mix(0.2, 0.42, st.fast), st.run), 0.075, steep) * st.amp + Math.abs(f.ty - f.fy) * mix(0.45, 0.06, steep),
             ra = mix(f.a, ta, v),
             rb = mix(f.b, tb, v);
           f.x = o.x + ra * cs + rb * sn;
           f.z = o.z - ra * sn + rb * cs;
           f.y = mix(f.fy, f.ty, f.ty > f.fy ? smooth(0, mix(0.65, 0.6, steep), u) : smooth(mix(0.3, 0.36, steep), mix(1, 0.95, steep), u)) + up * (st.run < 0.02 ? Math.sin(Math.PI * Math.min(1, u * 1.12 + 0.02)) * (1 - 0.25 * u) : Math.sin(Math.PI * u ** mix(1, 0.78, st.run)));
+          // running down steps the body drops quickly: the foot behind comes down with it, clear of the steps
+          if (st.grade < 0) f.y = mix(f.y, Math.min(f.y, Math.max(o.y + mix(0.2, 0.3, st.run), o.floor(f.x, f.z, f.fy) + 0.05)), steep);
           f.yaw = f.fyaw + wrap(o.heading + f.s * 0.07 - f.fyaw) * smooth(0, 0.8, u);
           f.pitch = mix(f.fp + (1 - 0.7 * steep) * mix(0.1, mix(0.35, 0.6, st.fast), st.run) * Math.sin(Math.PI * Math.min(1, u * 1.6)), mix(mix(-0.32, -0.02, st.run), st.grade > 0 ? -0.05 : 0.3, steep) * st.amp, smooth(0.15, 0.95, u));
         }
@@ -397,17 +399,17 @@ export function createRig(look) {
       ['R', -1],
     ]) {
       const w = -swing * s * (1 - 0.35 * st.air),
-        sw = 0.34 * st.air * (1 - 0.5 * run) - dip * 1.5 + w * mix(0.38, mix(0.5, 0.85, st.fast), run) * a + mix(0, -0.3, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
-        out = mix(0.12 + 0.03 * idle, 0.2, run) + 0.36 * st.air,
-        bend = 0.55 * st.air * (1 - run) + mix(0.24 + (0.04 + 0.12 * w) * a, 1.6 + mix(0.15, 0.35, st.fast) * w, run),
+        sw = 0.34 * st.air * (1 - 0.5 * run) - dip * 1.5 + w * mix(0.38, mix(0.5, 0.85, st.fast), run) * a + mix(0, -0.22, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
+        out = mix(0.12 + 0.03 * idle, 0.25, run) + 0.36 * st.air,
+        bend = 0.55 * st.air * (1 - run) + mix(0.24 + (0.04 + 0.12 * w) * a, 1.36 + mix(0.22, 0.42, st.fast) * w, run),
         ca = Math.cos(sw),
         sa = Math.sin(sw);
       d1.set(s * Math.sin(out), -Math.cos(out) * ca, Math.cos(out) * sa);
-      pole.set(-s * mix(0.12, 0.16, run), sa, ca).addScaledVector(d1, -pole.dot(d1)).normalize();
+      pole.set(-s * mix(0.12, 0.05, run), sa, ca).addScaledVector(d1, -pole.dot(d1)).normalize();
       arm(S, s, d1, d2.copy(d1).multiplyScalar(Math.cos(bend)).addScaledVector(pole, Math.sin(bend)), pole, B.chest.userData.q);
       e.set(-0.05, 0, -s * 0.06);
       B['hand' + S].quaternion.setFromEuler(e);
-      curl(S, mix(0.22, 0.85, run));
+      curl(S, mix(0.22, 0.98, run));
     }
     if (o.act?.body) o.act.body(rig, dt);
     gesture(dt, o);

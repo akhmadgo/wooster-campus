@@ -411,7 +411,7 @@ const ROOM = {
     // the lecture hall: seats rise towards the back, planets on a black wall
     const f = Q.at(X, g, 'N');
     Q.at(a, 75.2, 'E').box(-4.2, 0.02, 0, 4.2, F.ct - 0.02, 0.02, '#121317').at(0, 0, 0.02).add('saturn', { y: 2.35 });
-    f.add('screen', { x: 2, y: F.ct - 2.35, z: 0.1, s: [2.8, 2.1, 1] }).at(2, 0, 4.4, Math.PI).add('projector', { y: F.ct });
+    f.add('screen', { x: -2.4, y: F.ct - 2.35, z: 0.1, s: [2.8, 2.1, 1] }).at(-2.4, 0, 4.4, Math.PI).add('projector', { y: F.ct });
     f.add('tv', { x: -0.2, y: 2.35, z: 0.05, s: 0.8 });
     board(kit, Q, X + 0.2, g, 'N', 1.5, 'waves', { y: 0.95 });
     // demonstration table

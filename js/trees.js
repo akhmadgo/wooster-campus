@@ -359,9 +359,9 @@ export function trees(list, extra, ground, U, renderer, coarse) {
   const group = new THREE.Group(),
     atlas = T.foliage(),
     bark = T.bark(),
-    near = coarse ? 34 : 58,
-    mid = coarse ? 75 : 135,
     band = 8;
+  let near = coarse ? 34 : 58,
+    mid = coarse ? 75 : 135;
   const uni = {
     ...U,
     ...G,
@@ -423,7 +423,7 @@ void main(){
   const twigC = { value: new THREE.Color('#453d37') };
   const leafMat = (range, ever) =>
     new THREE.ShaderMaterial({
-      uniforms: { ...uni, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRange: { value: new THREE.Vector4(...range) }, uTwig: twigC },
+      uniforms: { ...uni, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRange: { value: range }, uTwig: twigC },
       defines: { ...defs, ...(ever ? { EVERGREEN: 1 } : {}) },
       vertexShader: leafVert
         .replace('varying float vFogDepth;', 'varying float vFogDepth; attribute vec3 tint; varying vec3 vColA,vColB;')
@@ -437,7 +437,7 @@ void main(){
     const m = new THREE.MeshLambertMaterial({ map: bark, alphaToCoverage: true });
     m.color.setRGB(1.2, 1.32, 1.46); // greyer than the raw texture, as in the photos
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uRange: { value: new THREE.Vector4(...range) }, uT: U.uT, uSnow: U.uSnow });
+      Object.assign(s.uniforms, { uRange: { value: range }, uT: U.uT, uSnow: U.uSnow });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>
 uniform float uT; uniform vec4 uRange; varying float vFade,vUp;${FADEV}`)
@@ -454,9 +454,9 @@ vUp=normal.y; float dd=distance(instanceMatrix[3].xz,cameraPosition.xz); vFade=f
     m.customProgramCacheKey = () => 'bark' + range;
     return m;
   };
-  const NR = [-2, -1, near, near + band],
-    MR = [near, near + band, mid, mid + band],
-    FR = [mid, mid + band, 1e5, 1e6];
+  const NR = new THREE.Vector4(-2, -1, near, near + band),
+    MR = new THREE.Vector4(near, near + band, mid, mid + band),
+    FR = new THREE.Vector4(mid, mid + band, 1e5, 1e6);
   const M = {
     near: leafMat(NR),
     mid: leafMat(MR),
@@ -610,7 +610,7 @@ gl_FragColor=vec4(normalize(vN)*.5+.5,vA);
       uniforms: {
         ...uni,
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-        uRange: { value: new THREE.Vector4(...FR) },
+        uRange: { value: FR },
         tA: { value: picA.texture },
         tN: { value: picN.texture },
         uTwig: twigC,
@@ -769,21 +769,29 @@ void main(){ vec4 t=texture2D(tA,vUv); vec2 g=fwidth(vUv)*vec2(textureSize(tA,0)
     data,
     all,
     kinds,
+    // How far away the detailed trees go: much further for filming from the air
+    reach(a, b) {
+      near = a;
+      mid = b;
+      NR.set(-2, -1, near, near + band);
+      MR.set(near, near + band, mid, mid + band);
+      FR.set(mid, mid + band, Math.max(1e5, mid * 10), 1e6);
+    },
     update(px, pz) {
       let f = 0;
       for (const q of sets) for (const k in q) if (k[0] !== 'c') q[k].count = 0;
       for (const t of all) {
         const d = Math.hypot(t.x - px, t.z - pz),
           q = sets[t.k];
-        if (d < near + band + 7) {
+        if (d < near + band + 10) {
           put(q.near, t, 1);
           if (q.woodN) put(q.woodN, t);
         }
-        if (d > near - 7 && d < mid + band + 7) {
+        if (d > near - 10 && d < mid + band + 10) {
           put(q.mid, t, 1);
           if (q.woodM) put(q.woodM, t);
         }
-        if (d > mid - 7 && (t.k < SHRUB || d < 420)) {
+        if (d > mid - 10 && (t.k < SHRUB || d < 420)) {
           far.A.aPos.array.set([t.x, t.y - 0.1, t.z, t.hue], f * 4);
           far.A.aSize.array.set([t.r, t.h, t.k, kinds[t.k].ever ? 1 : 0], f * 4);
           far.A.aCol.array.set(t.a, f * 3);

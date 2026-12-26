@@ -1,7 +1,7 @@
 // Hammocks between the trees, in summer: some with a reader in them, some free for you.
 // That students hang them up every summer is known; which trees they use is not, so any two good trees near a path will do.
 import * as THREE from 'three';
-import { pose, hand, toward } from './clubs/kit.js';
+import { pose, hand, toward, palm } from './clubs/kit.js';
 import { sound } from './sports/sounds.js';
 
 const KNOT = 1.62, // height of the ends of the cloth; the straps rise from there to the trunks
@@ -37,15 +37,23 @@ const reader = (leaf) => {
       y = p.y + 0.3 + 0.006 * Math.sin(t * 1.4),
       z = p.z + 0.36;
     leaf.position.set(0, y, z);
-    leaf.rotation.set(-0.5, Math.PI, 0);
+    leaf.rotation.set(0.5, 0, 0); // the pages towards the reader, the cover outward
     hand(rig, 'L', [0.105, y - 0.05, z + 0.005], [-0.25, 0.9, -0.2], [1, -0.6, -0.2]);
     hand(rig, 'R', [-0.105 + 0.15 * k, y - 0.05 + 0.06 * k, z + 0.005 - 0.05 * k], [0.25, 0.9, -0.2], [1, -0.6, -0.2]);
   }, { seated: true });
 };
-// Arms behind the head
-const doze = () => pose((rig) => {
-  const p = rig.B.head.userData.p;
-  for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * 0.1, p.y - 0.02, p.z - 0.12], [-s * 0.8, 0.3, 0.2], [1, 0.3, 0.2]);
+// Hands clasped behind the head, elbows out
+const wrist = new THREE.Vector3(),
+  fingers = new THREE.Vector3(),
+  facing = new THREE.Vector3();
+const doze = () => pose((rig, t) => {
+  const c = rig.B.chest.userData;
+  for (const s of [1, -1]) {
+    wrist.set(s * 0.125, 0.4 + 0.004 * Math.sin(t * 1.4), -0.085).applyQuaternion(c.q).add(c.p);
+    fingers.set(-s, 0.35, -0.12).applyQuaternion(c.q);
+    facing.set(-s * 0.1, 0.1, 1).applyQuaternion(c.q);
+    palm(rig, s > 0 ? 'L' : 'R', wrist, fingers, facing, [1, 0.35, 0.25], 0.25);
+  }
 }, { seated: true });
 
 export function createHammocks({ me, player, ui, scene, trees, ground, collide, students, season, isGrass, calm, quit, wet }) {

@@ -1071,6 +1071,10 @@ async function boot(saved) {
   $('go').disabled = $('tourBtn').disabled = $('lookBtn0').disabled = false;
   $('go').focus({ preventScroll: true });
   window.campus = {
+    trees: (near, mid) => {
+      trees.reach(near, mid);
+      tx = 1e9;
+    },
     sound,
     buggy,
     playSound: (n) => sound.play(n, { power: 0.8 }),

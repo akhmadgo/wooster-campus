@@ -565,7 +565,18 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     const ease = run ? clamp((going - 0.08) / 0.8, 0, 1) : clamp((going - 0.3) / 1.2, 0, 1);
     let sp = (P[0] + (P[run && !stick ? 2 : 1] - P[0]) * ease * ease * (3 - 2 * ease)) * full;
     if (stick && run) sp = P[1] + (P[2] - P[1]) * 0.45;
-    sp *= 1 - 0.42 * slope;
+    // slow down a stride before the stairs, more so on the way down
+    const pace = Math.hypot(me.vx, me.vz);
+    if (pace > 2.5 && !me.up) {
+      const by = 0.35 + pace * 0.13,
+        dy = collide.footing(me.x + (me.vx / pace) * by, me.z + (me.vz / pace) * by, me.y) - me.y;
+      if (Math.abs(dy) < 1.4) {
+        const g = clamp((Math.abs(dy) / by - 0.2) * 4, 0, 1);
+        slope += (Math.max(slope, g) - slope) * (1 - Math.exp(-dt * 16));
+        downhill += ((dy < 0 ? g : 0) - downhill) * (1 - Math.exp(-dt * 8));
+      }
+    } else downhill *= Math.exp(-dt * 8);
+    sp *= (1 - 0.42 * slope) * (1 - 0.3 * downhill);
     const sn = Math.sin(me.yaw),
       cs = Math.cos(me.yaw),
       wx = l > 0.05 ? ((-sn * ahead + cs * side) / l) * sp : 0,
@@ -592,7 +603,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       d = wrap(want - me.heading);
     me.heading += clamp(d * (1 - Math.exp(-dt * 11)), -9 * dt, 9 * dt);
   };
-  let slope = 0;
+  let slope = 0,
+    downhill = 0;
   const archway = () => me.b?.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.3 && me.y < me.b.f0 + 1;
 
   const pose = { floor: collide.footing },

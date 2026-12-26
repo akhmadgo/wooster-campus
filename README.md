@@ -15,7 +15,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 | | |
 |---|---|
 | ![Students fill Kauke Arch with snow](docs/arch.jpg) | ![A band at The Underground](docs/underground.jpg) |
-| ![Singing with a guitar at the arch at night](docs/guitar.jpg) | ![Reading in a hammock](docs/hammock.jpg) |
+| ![Singing with a guitar at the arch at night](docs/guitar.jpg) | ![Lying in a hammock](docs/hammock.jpg) |
 | ![A horse and buggy on Beall Avenue](docs/buggy.jpg) | ![Waving to people](docs/wave.jpg) |
 | ![Singing under the arch](docs/sing.jpg) | ![Running with the group](docs/run.jpg) |
 | ![A physics lab in Taylor Hall](docs/taylor.jpg) | ![I.S. carrels in Gault Library](docs/carrel.jpg) |

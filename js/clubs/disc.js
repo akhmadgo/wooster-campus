@@ -87,9 +87,26 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
     }
     return [club.x, club.z];
   };
+  // where a pass to you comes down: a few steps away, towards the thrower or to the side, so you run facing the disc
+  const toMe = (s) => {
+    let p;
+    for (let i = 0; i < 30; i++) {
+      p = place(me.x, me.z, 2.5, 6.5);
+      if ((p[0] - me.x) * (s.x - me.x) + (p[1] - me.z) * (s.z - me.z) > 0) break;
+    }
+    return p;
+  };
+  // the others move a little to get free, they do not run off
+  const near = (s) => {
+    for (let i = 0; i < 20; i++) {
+      const p = place(s.x, s.z, 1.5, 4.5);
+      if (Math.hypot(p[0] - me.x, p[1] - me.z) > 6 && !team.some((q) => q.s !== s && Math.hypot(q.to[0] - p[0], q.to[1] - p[1]) < 4)) return p;
+    }
+    return [s.x, s.z];
+  };
   const go = () => {
     if (!club.cast.length) return quit();
-    team = club.cast.map((s) => ({ s, p: thrower(), to: place(me.x, me.z, 5, 30), v: 0 }));
+    team = club.cast.map((s) => ({ s, p: thrower(), to: place(me.x, me.z, 7, 19), v: 0 }));
     for (const q of team) {
       q.s.act = q.p;
       q.s.led = (dt, s) => run(q, dt);
@@ -176,6 +193,8 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
     sound.play('disc-catch', { at: at2 });
     if (chain > 2) ui.say(`${chain} in a row`, 700);
   };
+  // everyone watches the disc: in the air, or in the hands of whoever has it; the thrower looks at you
+  const focus = (s) => (fly ? [air.position.x, air.position.z] : phase === 'theirs' && who?.s !== s ? [who.s.x, who.s.z] : [me.x, me.z]);
   // team mates: run to their place, or after the disc
   const run = (q, dt) => {
     const s = q.s,
@@ -191,9 +210,9 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
     s.x += s.vx * dt;
     s.z += s.vz * dt;
     s.y = ground.sample(s.x, s.z);
-    const h = q.v > 1.2 && want ? Math.atan2(s.vx, s.vz) : Math.atan2(me.x - s.x, me.z - s.z);
+    const h = q.v > 1.2 && want ? Math.atan2(s.vx, s.vz) : Math.atan2(focus(s)[0] - s.x, focus(s)[1] - s.z);
     s.heading += wrap(h - s.heading) * (1 - Math.exp(-dt * 8));
-    s.look2 = Math.atan2((fly ? air.position.x : me.x) - s.x, (fly ? air.position.z : me.z) - s.z);
+    s.look2 = Math.atan2(focus(s)[0] - s.x, focus(s)[1] - s.z);
     s.nod = 0;
     const p = q.p;
     p.up = toward(p.up, state === 'play' && phase === 'mine' && q === who ? 1 : 0, dt, 7);
@@ -284,7 +303,7 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
             const dx = fly.X - me.x,
               dz = fly.Z - me.z,
               d = Math.hypot(dx, dz);
-            if (d > 0.4) (gx = (dx / d) * (coarse ? 4.6 : 2)), (gz = (dz / d) * (coarse ? 4.6 : 2));
+            if (d > 0.4) (gx = (dx / d) * (coarse ? 4.6 : 3.6)), (gz = (dz / d) * (coarse ? 4.6 : 3.6));
           }
         }
       }
@@ -330,7 +349,7 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
           cool = 0.9;
           who = q;
         });
-        for (const o of team) if (o !== q) o.to = place(me.x, me.z, 6, 22);
+        for (const o of team) if (o !== q) o.to = near(o.s);
       } else if (phase === 'theirs') {
         cool -= dt;
         who.wind = cool < 0.55;
@@ -340,7 +359,7 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
           who.p.disc = null;
           held.visible = false;
           const s = who.s,
-            [X, Z] = place(me.x, me.z, 2.5, 6.5);
+            [X, Z] = toMe(s);
           phase = 'here';
           ui.tip(coarse ? '' : 'Run to the yellow ring with the arrow keys');
           ui.buttons([{ text: 'Leave', key: 'Esc', go: quit }]);
