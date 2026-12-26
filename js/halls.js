@@ -1,7 +1,8 @@
 // Large open spaces: lounges between wings, dining halls, libraries, the chapel, sports halls, the museum, Kauke's arch.
-import { CELL } from './interior-textures.js';
+import { CELL, poster } from './interior-textures.js';
 import { inPoly, edgeDist } from './geo.js';
 import { TONE, col, IN, OUT } from './interior-kit.js';
+import { pane } from './library.js';
 import { seat, seating, tableSet, hearth, highTop, motif } from './rooms.js';
 
 const STEEL = '#b9bcbf',
@@ -11,11 +12,10 @@ const STEEL = '#b9bcbf',
 // Finishes of the open spaces: floor, wall colour, ceiling
 export const HALLS = {
   chapel: { floor: 'carpet', wall: '#e9e5da', ceil: 'plaster', light: 'lightCan', step: 3.2 },
-  library: { floor: 'greencarpet', wall: '#ece6d6', ceil: 'grid', light: 'lightTroffer', step: 3.3 },
   dining: { floor: 'grey', wall: '#ece5d3', ceil: 'grid', light: 'lightTroffer', step: 3.4 },
   gym: { floor: 'oak', wall: '#d9d5c9', ceil: 'plaster', ceilK: '#8f9398', light: 'lightLinear', step: 5 },
   track: { floor: 'plaster', floorK: '#a9adb0', wall: '#d8d6ce', ceil: 'plaster', ceilK: '#c9ccd0', light: 'lightLinear', step: 7 },
-  gallery: { floor: 'walnut', wall: '#f3f1ec', ceil: 'plaster', light: 'lightCan', step: 2.6 },
+  pool: { floor: 'tile', wall: '#dfe5e4', ceil: 'plaster', ceilK: '#c4ccd0', light: 'lightLinear', step: 6 },
   lobby: { floor: 'terrazzo', wall: '#ebe7dc', ceil: 'grid', light: 'lightTroffer', step: 3.6 },
 };
 
@@ -114,7 +114,8 @@ export function hall(kit, z, y, fi, ceil) {
         }
         if (i && half > 2.6) column(...(long ? [0, t - r.D / n / 2] : [t - r.W / n / 2, 0]));
       }
-    } else {
+    } else if (b.key === 'scot') scotLobby();
+    else {
       let i = 0;
       const every = Math.max(1, Math.round((r.W * r.D) / 230));
       grid(4.6, 4.2, 1.9, (u, v) => {
@@ -150,15 +151,13 @@ export function hall(kit, z, y, fi, ceil) {
         .add('spiral')
         .block(0.75, 0.75, 2.5);
   } else if (k === 'dining') dining();
-  else if (k === 'library') library();
   else if (k === 'chapel') chapel();
   else if (k === 'gym') gym();
   else if (k === 'track') track();
-  else if (k === 'gallery') gallery();
+  else if (k === 'pool') pool();
 
   function dining() {
-    const low = b.key === 'lowry',
-      wall = b.segs
+    const wall = b.segs
         .filter(
           (s) =>
             (s.y0 == null || s.y0 < y + 0.5) &&
@@ -177,16 +176,16 @@ export function hall(kit, z, y, fi, ceil) {
           wall.a[1] + (wall.d[1] * wall.L) / 2 - wall.n[1] * 1.9,
           Math.atan2(-wall.n[0], -wall.n[1]),
         ),
-      n = line ? Math.min(low ? 10 : 7, Math.floor((wall.L - 3) / 1.2)) : 0;
+      n = line ? Math.min(7, Math.floor((wall.L - 3) / 1.2)) : 0;
     if (line) {
       const f = line;
       for (let i = 0; i < n; i++) f.add('serving', { x: (i - (n - 1) / 2) * 1.2, k: TONE.walnut });
       f.block((n * 1.2) / 2, 0.55, 1.3, 0, 0.12);
-      f.at(0, 2.35, 0.3).box(-n * 0.6, 0, -0.03, n * 0.6, 0.5, 0.03, low ? '#2a2622' : '#5b3a28');
+      f.at(0, 2.35, 0.3).box(-n * 0.6, 0, -0.03, n * 0.6, 0.5, 0.03, '#5b3a28');
       for (let i = 0; i < n; i += 2) f.at((i - (n - 1) / 2) * 1.2, 2.42, 0.335).add('poster', { s: [1.1, 0.36, 1], cell: CELL.board });
       for (let i = 0; i < n; i += 2) f.at((i - (n - 1) / 2) * 1.2, ceil, 0.2).add('pendant');
     }
-    const pitch = low ? 3.1 : 2.9;
+    const pitch = 2.9;
     grid(pitch, 2.75, 1.7, (u, v, i, j) => {
       if (line) {
         const dx = cx + u - line.x,
@@ -195,13 +194,13 @@ export function hall(kit, z, y, fi, ceil) {
           Z = dx * line.s + dz * line.c;
         if (Math.abs(X) < n * 0.6 + 1.5 && Math.abs(Z) < 3) return;
       }
-      const kind = low ? (i + j * 2) % 5 : (i + j) % 3;
+      const kind = (i + j) % 3;
       if (kind === 0)
         tableSet(kit, kit.at(r, u, v, kit.rnd() * 2), { name: 'roundTable', chairName: 'chairSlat', k: TONE.honey, ck: TONE.walnut, load: 0 });
       else
-        tableSet(kit, kit.at(r, u, v, low && kind === 1 ? Math.PI / 2 : 0), {
+        tableSet(kit, kit.at(r, u, v, 0), {
           k: TONE.honey,
-          ck: kind === 2 && low ? '#2b2b2f' : TONE.walnut,
+          ck: TONE.walnut,
           load: 0,
         });
       if (kit.rnd() < 0.3) kit.at(r, u + 0.3, v, kit.rnd() * 6).add('cups', { y: 0.75 });
@@ -211,60 +210,7 @@ export function hall(kit, z, y, fi, ceil) {
       if (windowAt(s, u, 1.2)) return;
       i % 2
         ? f.add('banner', { y: 1.3, s: [0.9, 1.3, 1], k: BLACK })
-        : f.add('frame', { y: 1.35, s: [1.1, 0.8, 1], cell: CELL.poster + (i % 8), k: TONE.walnut });
-    });
-  }
-  function library() {
-    const quiet = b.key === 'timken',
-      carrels = b.key === 'gaultlib';
-    if (quiet) {
-      // tall reading room: long tables with lamps, bookcases round the walls
-      grid(3.9, 3.0, 2.2, (u, v) => {
-        const f = kit.at(r, u, v);
-        f.add('studyTable', { k: TONE.honey }).block(1.2, 0.6, 0.8);
-        for (const x of [-0.75, 0, 0.75])
-          for (const s of [-1, 1])
-            if (kit.rnd() < 0.85) f.at(x, 0, s * 0.85, (s > 0 ? Math.PI : 0) + (kit.rnd() - 0.5) * 0.5).add('chairSlat', { k: TONE.walnut });
-        if (kit.rnd() < 0.5) f.add(kit.pick(['laptop', 'bookstack']), { y: 0.75, x: 0, z: 0.35 });
-      });
-    } else {
-      const bays = 4;
-      grid(2.15, 5.6, 2.7, (u, v, i) => {
-        if (i % (carrels ? 5 : 6) > (carrels ? 2 : 3)) {
-          if (i % (carrels ? 5 : 6) !== (carrels ? 3 : 4)) return;
-          for (const q of [-1.35, 1.35]) {
-            const f = kit.at(r, u + 1.05, v + q, Math.PI / 2);
-            f.add('studyTable', { k: TONE.oak, s: [0.85, 1, 0.9] }).block(1.02, 0.54, 0.8);
-            for (const x of [-0.5, 0.5])
-              for (const s of [-1, 1])
-                f.at(x, 0, s * 0.8, s > 0 ? Math.PI : 0)
-                  .at(0, 0, 0, (kit.rnd() - 0.5) * 0.5)
-                  .add('chairSlat', { k: TONE.honey });
-            if (kit.rnd() < 0.6) f.add(kit.pick(['laptop', 'bookstack']), { y: 0.75, x: 0.5, z: 0.25 });
-          }
-          return;
-        }
-        const f = kit.at(r, u, v, Math.PI / 2);
-        for (let q = 0; q < bays; q++) f.add('stack', { x: (q - (bays - 1) / 2) * 0.9, k: '#8d8a80' });
-        for (const s of [-1, 1]) f.at(s * bays * 0.45, 0, 0, s > 0 ? 0 : Math.PI).add('stackEnd', { k: TONE.oak });
-        f.block(bays * 0.45 + 0.03, 0.28, 2.2);
-      });
-    }
-    // I.S. carrels along the windows, bookcases where the wall is blind
-    walls(5, 1.28, 0.42, (f, u, s) => {
-      const c = f.p();
-      if (!free(c[0], c[1], 0.3, 2.4)) return;
-      if (quiet && !windowAt(s, u, 1.1)) {
-        f.at(0, 0, -0.2)
-          .add('bookcase', { k: TONE.honey, s: [1.5, 2.3, 1] })
-          .block(0.6, 0.16, 2);
-        return;
-      }
-      if (quiet && kit.rnd() < 0.5) return;
-      const q = f.at(0, 0, 0, Math.PI);
-      q.add('carrel', { k: TONE.oak }).block(0.6, 0.36, 1.3).at(0, 0, 0);
-      f.at(kit.rnd() * 0.1, 0, 0.6, (kit.rnd() - 0.5) * 0.6 + Math.PI).add('chairSwivel', { k: kit.pick(['#2b3a5c', '#4a4d52', '#6b2a2f']) });
-      if (kit.rnd() < 0.55) q.add(kit.pick(['laptop', 'bookstack', 'clutter']), { y: 0.74, x: kit.rnd() * 0.3 });
+        : f.add('frame', { y: 1.35, s: [1.1, 0.8, 1], cell: poster(i * 5 + 3), k: TONE.walnut });
     });
   }
   function chapel() {
@@ -377,15 +323,167 @@ export function hall(kit, z, y, fi, ceil) {
       kit.solid(h.p(-0.5, -0.6), h.p(0.5, -0.6), y, y + 2.5);
     }
   }
+  // A wall across a hall from p to q. ways: [distance along, width] of the openings; glass: glazed up to that height
+  function across(p, q, ways, { h = ceil, glass, k = '#e6e1d4' } = {}) {
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]),
+      f = kit.frame(p[0], y, p[1], Math.atan2(p[1] - q[1], q[0] - p[0])),
+      run = (u0, u1) => {
+        if (u1 - u0 < 0.05) return;
+        kit.solid(f.p(u0, 0), f.p(u1, 0), y, y + 3);
+        if (!glass) return f.box(u0, 0, -0.08, u1, 2.6, 0.08, k).box(u0, 0, -0.1, u1, 0.12, 0.1, '#3a3431');
+        pane(kit, f.p(u0, 0), f.p(u1, 0), y + 0.1, y + glass);
+        f.box(u0, 0, -0.05, u1, 0.1, 0.05, '#3a3d40');
+        const n = Math.max(1, Math.round((u1 - u0) / 1.6));
+        for (let i = 0; i <= n; i++) f.box(u0 + ((u1 - u0) * i) / n - 0.035, 0, -0.05, u0 + ((u1 - u0) * i) / n + 0.035, glass, 0.05, '#3a3d40');
+      };
+    let u = 0;
+    for (const [m, w] of ways) {
+      run(u, m - w / 2);
+      u = m + w / 2;
+    }
+    run(u, L);
+    const top = glass || 2.6;
+    f.box(0, top, -0.08, L, h, 0.08, k).box(0, top - 0.08, -0.1, L, top, 0.1, '#3a3d40');
+    return f;
+  }
+  function scotLobby() {
+    // The track hall next door has a lower roof: a wall closes the difference, with glass and two ways through below.
+    const S = [111.2, -102],
+      E = [113.7, -72.6];
+    across(S, E, [[21.5, 4], [27, 3]], { glass: 3 });
+    const cl = kit.frame(114.1, y, -72.6);
+    cl.box(-0.5, 0, -0.08, 0.5, ceil, 0.08, '#e6e1d4');
+    kit.solid(cl.p(-0.5, 0), cl.p(0.5, 0), y, y + 3);
+    kit.frame(112.2, y, -101.6).box(-1.1, 0, -0.06, 1.1, ceil, 0.06, '#e6e1d4');
+    // Fitness centre at the north end
+    across([93.7, -84], [112.6, -84], [[9.4, 3]], { glass: 3 });
+    if (kit.build)
+      for (const [x, q, w, text] of [
+        [103.1, -83.9, 3, 'Fitness Center'],
+        [103.1, -84.1, 3, ''],
+      ])
+        if (text) kit.signs.push({ p: [x, q], y: y + 3.6, n: [0, 1], w, h: 0.5, text, fg: '#1f1f23' });
+    for (let i = 0; i < 8; i++)
+      for (const [j, q] of [-87.6, -91.4].entries()) {
+        if (j && i > 5) continue;
+        kit.frame(96.4 + i * 1.9, y, q, Math.PI).add('treadmill').block(0.4, 0.85, 1);
+      }
+    for (let i = 0; i < 6; i++) kit.frame(96.6 + i * 2.3, y, -101.2, 0).add('dumbbells').block(0.9, 0.3, 0.9);
+    for (let i = 0; i < 5; i++) {
+      // benches and a rack behind each
+      const f = kit.frame(97 + i * 2.8, y, -96.6);
+      f.box(-0.15, 0.4, -0.6, 0.15, 0.48, 0.6, BLACK).box(-0.05, 0, -0.5, 0.05, 0.4, 0.5, STEEL, 'steelcube').block(0.6, 0.7, 1.2);
+      for (const s of [-1, 1]) f.box(s * 0.55 - 0.03, 0, -0.75, s * 0.55 + 0.03, 1.3, -0.69, '#3a3d40', 'steelcube');
+      f.box(-0.95, 1.1, -0.69, 0.95, 1.13, -0.66, STEEL, 'steelcube');
+      for (const s of [-1, 1]) f.box(s * 0.8 - 0.04, 0.9, -0.89, s * 0.8 + 0.04, 1.33, -0.46, i % 2 ? GOLD : BLACK);
+    }
+    for (let i = 0; i < 4; i++) kit.frame(96 + i * 3.4, y, -84.15, Math.PI).add('tv', { y: 3.2 });
+    // front desk, trophies, banners, places to sit
+    const d = kit.frame(103.5, y, -77.4);
+    d.box(-3, 0.08, -0.4, 3, 1.02, 0.4, BLACK).box(-3.05, 1.02, -0.46, 3.05, 1.08, 0.46, '#d8d4ca', 'marblecube').box(-3, 0.5, 0.4, 3, 0.62, 0.42, GOLD).block(3.05, 0.46, 1.1);
+    for (const x of [-1.6, 1.4]) {
+      d.add('monitor', { x, y: 1.08, a: Math.PI });
+      d.at(x, 0, -0.95).add('chairSwivel', { k: BLACK });
+    }
+    walls(6, 3.4, 0.03, (f, u, s, i) => {
+      const [x, q] = f.p(0, 0);
+      if (q < -83 || windowAt(s, u, 1.8)) return;
+      f.add('frame', { y: 1.2, s: [1.4, 1, 1], cell: poster(i * 3 + 9), k: BLACK });
+    });
+    for (let i = 0; i < 4; i++) {
+      const f = kit.frame(94.5, y, -81.6 + i * 1.7, IN);
+      trophies(f);
+    }
+    seating(kit, kit.frame(97.4, y, -64.6, OUT), { chairs: 2, rug: false });
+    seating(kit, kit.frame(102.6, y, -64.6, OUT), { chairs: 2, rug: false });
+    for (const [x, q] of [[98.2, -71], [102.4, -71.6], [106.6, -71]]) tableSet(kit, kit.frame(x, y, q), { name: 'roundTable' });
+    for (const [x, q] of [[94.6, -63.2], [105.2, -62.8], [112.8, -84.9]]) kit.frame(x, y, q).add('floorPlant', { s: 1.4 }).block(0.22, 0.22, 1);
+    const w = kit.frame((S[0] + E[0]) / 2 - 0.12, y, (S[1] + E[1]) / 2 + 9, -Math.PI / 2 + 0.085);
+    for (let i = -3; i <= 3; i++) w.add('banner', { x: i * 1.9, y: 3.6, z: 0.1, s: [1.3, 2.2, 1], k: i % 2 ? GOLD : BLACK });
+    for (const x of [99, 108]) column(x - cx, -79.5 - cz, 0.26);
+  }
+  // A case of cups behind glass, 1.5 m wide, back at z = -0.2
+  function trophies(f) {
+    f.box(-0.75, 0, -0.25, 0.75, 0.5, 0.25, TONE.walnut, 'woodcube').box(-0.75, 2.1, -0.25, 0.75, 2.25, 0.25, TONE.walnut, 'woodcube').box(-0.75, 0.5, -0.25, 0.75, 2.1, -0.21, '#2a2622');
+    for (const h of [1.03, 1.56]) f.box(-0.72, h, -0.21, 0.72, h + 0.02, 0.22, '#cfd8da', 'steelcube');
+    for (const h of [0.5, 1.05, 1.58])
+      for (let i = 0; i < 4; i++) {
+        const x = -0.54 + i * 0.36,
+          t = 0.2 + kit.rnd() * 0.16;
+        f.box(x - 0.05, h, -0.05, x + 0.05, h + 0.05, 0.05, '#1f1f23')
+          .add('pipe', { x, y: h + 0.05, s: [0.035, t * 0.5, 0.035], k: GOLD })
+          .add('pipe', { x, y: h + 0.05 + t * 0.5, s: [0.13, t * 0.5, 0.13], k: i % 3 ? GOLD : '#c9ccd2' });
+      }
+    pane(kit, f.p(-0.74, 0.24), f.p(0.74, 0.24), y + 0.5, y + 2.1);
+    f.block(0.76, 0.26, 2.2);
+  }
+  function pool() {
+    // Timken Natatorium: six lanes, 75 by 45 feet. Where it lies in the building is a guess.
+    const hx = 6.86,
+      hz = 11.43,
+      f = kit.at(r, 1.5, 0);
+    if (kit.build) {
+      const flat = (mat, x0, z0, x1, z1, h, k) => {
+        const c = [f.p(x0, z0), f.p(x1, z0), f.p(x1, z1), f.p(x0, z1)];
+        kit.buf(mat).quad(...c.map((p) => [p[0], y + h, p[1]]), [0, 1, 0], c.flat(), k);
+      };
+      flat('tile', -hx, -hz, hx, hz, 0.02, [0.3, 0.86, 1.15]);
+      for (let i = 0; i < 6; i++) flat('plaster', -hx + (i + 0.5) * 2.286 - 0.13, -hz + 1.6, -hx + (i + 0.5) * 2.286 + 0.13, hz - 1.6, 0.03, [0.05, 0.12, 0.25]);
+      flat('glass', -hx, -hz, hx, hz, 0.24, [0.55, 0.85, 1]);
+    }
+    for (let i = 1; i < 6; i++)
+      for (let j = 0; j < 12; j++) f.box(-hx + i * 2.286 - 0.05, 0.22, -hz + (j * hz) / 6, -hx + i * 2.286 + 0.05, 0.3, -hz + ((j + 0.94) * hz) / 6, j % 11 ? (j % 2 ? '#f3f1ea' : GOLD) : '#b3322c');
+    for (const s of [-1, 1]) {
+      f.box(s * hx, 0, -hz - 0.4, s * (hx + 0.4), 0.34, hz + 0.4, '#e4e7e5').box(-hx, 0, s * hz, hx, 0.34, s * (hz + 0.4), '#e4e7e5');
+      // flags across the pool, five metres from each end
+      f.beam([-hx - 0.4, 2.2, s * (hz - 5)], [hx + 0.4, 2.2, s * (hz - 5)], 0.015, 0.015, '#ddd');
+      for (let i = 0; i < 20; i++) f.box(-hx + 0.4 + i * 0.68, 1.98, s * (hz - 5) - 0.005, -hx + 0.62 + i * 0.68, 2.2, s * (hz - 5) + 0.005, i % 2 ? BLACK : GOLD);
+      for (const x of [-hx - 0.4, hx + 0.4]) f.box(x - 0.03, 0, s * (hz - 5) - 0.03, x + 0.03, 2.22, s * (hz - 5) + 0.03, STEEL, 'steelcube');
+    }
+    f.block(hx + 0.4, hz + 0.4, 1.2);
+    across([x0 + 0.2, z1 - 1.75], [x1 - 0.3, z1 - 1.75], [], { k: '#dfe5e4' }); // the corner of the Scot Center stands behind it
+    for (let i = 0; i < 6; i++) {
+      const g = f.at(-hx + (i + 0.5) * 2.286, 0, hz + 0.55);
+      g.box(-0.28, 0.34, -0.3, 0.28, 0.72, 0.3, '#f3f1ea').box(-0.3, 0.72, -0.36, 0.3, 0.77, 0.32, '#1f1f23').block(0.3, 0.35, 0.8);
+    }
+    // seats for spectators along the west side, clear of the way in
+    const e = kit.at(r, -r.W / 2 + 3.9, 3.5, IN);
+    for (let i = 0; i < 4; i++) for (let q = -11; q < 11; q += 2) e.add('bleacher', { x: q + 1, y: i * 0.38, z: -i * 0.84, s: [2, 1, 1], k: i % 2 ? GOLD : '#232327' });
+    e.block(11, 1.7, 2, 0, -1.3);
+    walls(8, 5, 0.03, (h, u, s, i) => !windowAt(s, u, 1.6) && h.add('banner', { y: 2.6, s: [1.3, 2, 1], k: i % 2 ? GOLD : BLACK }));
+  }
   function gym() {
     court(kit.at(r, 0, 0), 15.2, 28.6);
+    // The hall lies between a small gym in the north and a lobby in the south; the pool is behind the east wall.
+    const W0 = x0 + 0.3,
+      W1 = x1 - 0.25,
+      N = cz - 19.8,
+      M = cz + 19.8;
+    across([W0, N], [W1, N], [[2.2, 2.4], [W1 - W0 - 2.2, 2.4]]);
+    across([W0, M], [W1, M], [[2.2, 2.4], [W1 - W0 - 2.2, 2.4]]);
+    across([x1 - 0.15, -153], [x1 - 0.15, -102.4], [[5, 2], [48, 2]]);
+    if (kit.build) {
+      const rug = (u0, v0, u1, v1, k) => kit.buf('plaster').quad([u0, y + 0.02, v0], [u1, y + 0.02, v0], [u1, y + 0.02, v1], [u0, y + 0.02, v1], [0, 1, 0], null, col(k));
+      for (let i = 0; i < 3; i++) rug(60 + i * 9.4, z0 + 2, 68.6 + i * 9.4, N - 2, i % 2 ? '#2b2b30' : '#c79a2a');
+    }
+    for (let q = 0; q < 8; q++) kit.frame(62 + q * 3.2, y, z0 + 0.4).add('gymMat', { y: 0.1, s: [1.6, 1.9, 1], k: q % 2 ? '#1f1f23' : GOLD });
+    // lobby: ticket desk, cases of cups, benches
+    const d = kit.frame(cx, y, z1 - 6.6);
+    d.box(-2.4, 0.08, -0.4, 2.4, 1.02, 0.4, BLACK).box(-2.45, 1.02, -0.46, 2.45, 1.08, 0.46, '#d8d4ca', 'marblecube').box(-2.4, 0.5, 0.4, 2.4, 0.62, 0.42, GOLD).block(2.45, 0.46, 1.1);
+    d.at(0, 0, -0.95).add('chairSwivel', { k: BLACK });
+    for (let i = -5; i <= 5; i++) if (Math.abs(i) !== 1) trophies(kit.frame(cx + i * 2.2, y, M + 0.4));
+    for (const u of [-12, -6, 6, 12]) seating(kit, kit.frame(cx + u, y, z1 - 0.8, OUT), { chairs: 0, rug: false });
     for (const s of [-1, 1]) {
       const rows = 7,
         f = kit.at(r, s * 9.6, 0, (-s * Math.PI) / 2);
       for (let i = 0; i < rows; i++)
         for (let q = -13; q < 13; q += 2)
-          if (Math.abs(q + 1) > 0.9 || i > 90) f.add('bleacher', { x: q + 1, y: i * 0.38, z: -i * 0.84, s: [2, 1, 1], k: i % 2 ? GOLD : '#232327' });
+          f.add('bleacher', { x: q + 1, y: i * 0.38, z: -i * 0.84, s: [2, 1, 1], k: i % 2 ? GOLD : '#232327' });
       f.block(13, 2.9, 3, 0, -2.6);
+      // what you see from behind
+      f.box(-13, 0, -6.1, 13, 3.1, -6.0, '#e6e1d4').box(-13, 1.35, -6.13, 13, 2.25, -6.1, BLACK).box(-13, 2.25, -6.13, 13, 2.33, -6.1, GOLD).box(-13, 1.27, -6.13, 13, 1.35, -6.1, GOLD);
+      if (kit.build)
+        for (const u of [-8.5, 0, 8.5]) kit.signs.push({ p: f.p(u, -6.14), y: y + 1.8, n: [s, 0], w: 5, h: 0.62, text: 'FIGHTING SCOTS', fg: '#e8b730' });
       for (let q = -9; q <= 9; q += 4.5) f.add('banner', { x: q, y: 4.6, z: -5.4, s: [1.5, 2.2, 1], k: BLACK });
     }
     for (const s of [-1, 1]) {
@@ -436,55 +534,6 @@ export function hall(kit, z, y, fi, ceil) {
       }
     }
     for (const u of [-20, 0, 20]) court(f.at(u, 0, 0), 15.2, 24);
-    // exercise machines along one long side
-    const e = f.at(0, 0, 22.3, Math.PI);
-    for (let i = -9; i <= 9; i++) {
-      const c = e.p(i * 1.7, 0);
-      if (!free(c[0], c[1], 1.1, 6)) continue;
-      if (i % 5 === 0)
-        e.at(i * 1.7, 0, 0)
-          .add('dumbbells', { s: [0.8, 1, 1] })
-          .block(0.72, 0.25, 0.9);
-      else
-        e.at(i * 1.7, 0, 0, Math.PI)
-          .add('treadmill')
-          .block(0.4, 0.85, 1);
-    }
-  }
-  function gallery() {
-    if (fi) {
-      // studios above the museum
-      grid(3.4, 3.4, 2, (u, v, i, j) => {
-        if ((i + j) % 3 === 2) return tableSet(kit, kit.at(r, u, v), { k: TONE.birch, ck: '#4a4d52', load: 0.8 });
-        const f = kit.at(r, u, v, kit.rnd() * 6);
-        f.add('easel', { cell: CELL.poster + ((kit.rnd() * 8) | 0) }).block(0.35, 0.35, 1.5);
-        f.at(0.1, 0, 1.1, Math.PI).add('stool', { k: TONE.birch, s: [1, 0.85, 1] });
-      });
-      return;
-    }
-    grid(5.2, 5, 2.4, (u, v, i, j) => {
-      if ((i + j) % 3 === 2) {
-        const f = kit.at(r, u, v);
-        f.box(-0.35, 0, -0.35, 0.35, 1.0, 0.35, '#f4f2ee').block(0.36, 0.36, 1.4);
-        kit.rnd() < 0.5
-          ? f.add('tableLamp', { y: 1, k: '#8a4b2a', s: 1.2 })
-          : f
-              .box(-0.16, 1, -0.12, 0.16, 1.22, 0.12, '#3f4a50')
-              .box(-0.06, 1.22, -0.06, 0.06, 1.62, 0.06, '#8a4b2a')
-              .box(-0.2, 1.62, -0.07, 0.14, 1.74, 0.07, '#b98a3c');
-        return;
-      }
-      const f = kit.at(r, u, v, (i + j) % 2 ? Math.PI / 2 : 0);
-      f.box(-1.8, 0, -0.1, 1.8, 3, 0.1, '#f4f2ee').block(1.8, 0.1, 3);
-      for (const s of [0, Math.PI])
-        f.at(0, 0, 0, s)
-          .at(0, 0, 0.1)
-          .add('frame', { x: -0.75, y: 1.05, s: [1.1, 0.95, 1], cell: CELL.poster + ((kit.rnd() * 8) | 0), k: BLACK })
-          .add('frame', { x: 0.85, y: 1.15, s: [0.75, 0.95, 1], cell: CELL.poster + ((kit.rnd() * 8) | 0), k: TONE.honey });
-    });
-    walls(4, 2.6, 0, (f, u, s) => {
-      if (!windowAt(s, u, 1.4)) f.add('frame', { y: 1.1, s: [1.2, 0.95, 1], cell: CELL.poster + ((kit.rnd() * 8) | 0), k: BLACK });
-    });
   }
 }
 

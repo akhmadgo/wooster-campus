@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { inPoly, edgeDist } from './geo.js';
 import { Kit, IN, OUT, TONE, col, shade, plateMesh } from './interior-kit.js';
-import { CELL, prepareMaterials } from './interior-textures.js';
+import { poster, prepareMaterials } from './interior-textures.js';
 import { prepareModels } from './furniture.js';
 import { furnish, windows } from './rooms.js';
 import { hall, archway, HALLS } from './halls.js';
@@ -323,6 +323,9 @@ function room(kit, r, prev, next, w) {
       }
     }
     const v1 = e ? e.v0 + T : B;
+    // Where the wall meets a window it runs on to the glass, or daylight would show round its end.
+    if (kit.build && !e && rear.outside && (i || !nb) && glazed(b, P((s * W) / 2, D), y))
+      kit.at(r, (s * W) / 2, D + 0.12, IN).box(-T, 0, -0.14, T, CT, 0.12, fin.wall, 'cube');
     // doors of rooms at the end of the wing that open off this one
     if (!nb && !probe[i]?.outside)
       for (const q of b.cells) {
@@ -560,7 +563,7 @@ function corridor(kit, w, fi, rs) {
         last = u0;
         kit.rnd() < 0.6
           ? f(u).add('corkboard', { y: 1.0, s: [1.2, 0.95, 1], k: S.trim })
-          : f(u).add('frame', { y: 1.3, s: [0.8, 0.62, 1], cell: CELL.poster + ((kit.rnd() * 7) | 0), k: S.trim });
+          : f(u).add('frame', { y: 1.3, s: [0.8, 0.62, 1], cell: poster(kit.rnd() * 16 | 0), k: S.trim });
       }
     }
   }
@@ -682,7 +685,7 @@ function* zone(kit, z, fi) {
     for (let j = 0; j < nz; j++) {
       const x = x0 + ((x1 - x0) * (i + 0.5)) / nx,
         q = z0 + ((z1 - z0) * (j + 0.5)) / nz;
-      if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.5) kit.frame(x, y + ceil, q).add(F.light, { s: ['gym', 'track'].includes(k) ? [2.6, 2, 2.6] : 1 });
+      if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.5) kit.frame(x, y + ceil, q).add(F.light, { s: ['gym', 'track', 'pool'].includes(k) ? [2.6, 2, 2.6] : 1 });
     }
   if (!z.plain) hall(kit, z, y, fi, ceil);
 }
@@ -728,7 +731,7 @@ function* raked(kit, P) {
 
 // How much further the inner face runs where the building turns outwards at this end of a wall.
 // Walls of neighbouring parts end up to 0.1 m apart in campus.json.
-function turn(b, s, end) {
+export function turn(b, s, end) {
   const e = end ? s.b : s.a,
     q =
       b.segs.find(
@@ -740,6 +743,14 @@ function turn(b, s, end) {
   const f = Math.acos(Math.max(-1, Math.min(1, q.n[0] * s.n[0] + q.n[1] * s.n[1])));
   return Math.min(0.5, 0.3 * Math.tan(f / 2) + 0.1);
 }
+// Is there a window in the outside wall at p?
+const glazed = (b, p, y) =>
+  b.segs.some((s) => {
+    const x = p[0] - s.a[0],
+      z = p[1] - s.a[1],
+      u = x * s.d[0] + z * s.d[1];
+    return Math.abs(x * s.n[0] + z * s.n[1]) < 0.5 && s.open.some((o) => o.type === 'win' && Math.abs(o.u - u) < o.w / 2 && o.y0 < y + 3 && o.y1 > y + 0.3);
+  });
 // Outside walls seen from inside: window casings everywhere, and the wall itself where no room has drawn it
 function outside(kit, s, fi) {
   const { b, S } = kit,

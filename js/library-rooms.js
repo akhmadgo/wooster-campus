@@ -2,8 +2,9 @@
 import { TONE, col } from './interior-kit.js';
 import { CELL, poster } from './interior-textures.js';
 import { seat, hearth } from './rooms.js';
-import { within, DIR } from './library-plans.js';
+import { boxes, within, DIR } from './library-plans.js';
 import { rail, roomOf } from './library.js';
+import { COMMONS, COMMONS_LOOK, commonsRoom } from './commons.js';
 
 const TH = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }, // the way a model faces
   WHITE = '#f3f1ea',
@@ -62,6 +63,7 @@ export const LOOK = {
     table: TONE.espresso,
     loungePanel: null,
   },
+  ...COMMONS_LOOK,
 };
 
 // Library of Congress classes as [class, last number, share of the shelves]; the numbers on the shelf ends are spread evenly between them.
@@ -257,6 +259,7 @@ export function furnishRoom(kit, F, r) {
   const door = r.doors[0]?.side,
     far = { W: ['E', e, Z, 'W'], E: ['W', a, Z, 'E'], N: ['S', X, g, 'N'], S: ['N', X, c, 'S'] }[door || 'S'],
     board = (side) => ({ N: [X, c, 'S'], S: [X, g, 'N'], W: [a, Z, 'E'], E: [e, Z, 'W'] })[side];
+  if (commonsRoom[r.name]) return commonsRoom[r.name](kit, Q, { a, c, e, g, X, Z, W, D, F });
   switch (r.name) {
     case 'Group study': {
       Q.table(X + (door === 'W' ? 0.35 : 0), Z, W > D ? 'S' : 'E', { w: Math.min(2.2, Math.max(W, D) - 1.9), n: 2, depth: 1.05, load: 0.7 });
@@ -430,21 +433,22 @@ const FLOORS = {
   },
   gaultlib: { 0: gault1, 1: gault2, 2: gault3, 3: () => {}, '-1': apex },
   timken: { 0: timken1, 1: timken2, 2: timken3 },
+  ...COMMONS,
 };
 export function* furnishFloor(kit, F) {
   const Q = tools(kit, F);
   kit.seed('floor' + F.k);
   if (!F.L.foot)
-    for (const q of F.b.data.parts)
-      if (F.b.key !== 'timken' || q !== F.b.data.parts[0] || F.k === 0)
+    for (const q of boxes(F.b))
+      if (F.b.key !== 'timken' || q !== boxes(F.b)[0] || F.k === 0)
         Q.lights(
-          q.box,
+          q,
           F.S.lamp,
           F.S.lamp === 'strip' ? 3.1 : 3.2,
           F.S.lamp === 'strip' ? 2.4 : 3.2,
           'S',
           F.ct,
-          (x, z) => !roomOf(F, x, z) && !F.b.plan.flights?.some((f) => f.k === F.k && within(f.at, x, z, 0.4)) && !F.b.plan.levels[F.k + 1]?.voids?.some((v) => within(v, x, z, 0.5)),
+          (x, z) => F.inside(x, z) && !roomOf(F, x, z) && !F.b.plan.flights?.some((f) => f.k === F.k && within(f.at, x, z, 0.4)) && !F.b.plan.levels[F.k + 1]?.voids?.some((v) => within(v, x, z, 0.5)),
         );
   yield;
   yield* FLOORS[F.b.key][F.k]?.(kit, F, Q) || [];

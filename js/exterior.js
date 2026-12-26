@@ -75,11 +75,12 @@ export function openings(b) {
     s.key = sideKey(s);
     segs.push(s);
   }
-  const near = (p, n, max) => {
+  // y: how high the thing starts; walls that begin above a lower roof count too, if they begin below it
+  const near = (p, n, max, y) => {
     let best = null,
       bd = max;
     for (const s of segs) {
-      if (s.y0 != null) continue;
+      if (s.y0 != null && !(y > s.y0 + 0.1)) continue;
       if (n && s.n[0] * n[0] + s.n[1] * n[1] < 0.9) continue;
       const u = (p[0] - s.a[0]) * s.d[0] + (p[1] - s.a[1]) * s.d[1];
       if (u < 0.2 || u > s.L - 0.2) continue;
@@ -181,9 +182,9 @@ export function openings(b) {
   };
   if (!S.own)
     for (const w of b.winAt) {
-      const m = near(w.p, w.n, 0.75);
+      const [y0, y1] = wh(w.k, w.y, w),
+        m = near(w.p, w.n, 0.75, y0);
       if (!m) continue;
-      const [y0, y1] = wh(w.k, w.y, w);
       if (y1 > m.s.y1 - 0.2) continue;
       const [ww, l] = kinds[w.k] || kinds[w.w > 1.6 ? 'd' : w.w > 1.2 ? 'L' : 's'] || kinds.d,
         fit = w.w < 0.95 && w.k !== 'b' ? Math.min(ww, 1) : ww;

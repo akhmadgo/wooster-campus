@@ -122,6 +122,12 @@ async function boot(saved) {
     { solid, pin, gate, standing, pushOut } = collide;
   for (const b of list)
     for (const s of b.segs) {
+      // no window looks straight into the wall of the building next door
+      s.open = s.open.filter((o) => {
+        const x = s.a[0] + s.d[0] * o.u + s.n[0] * 0.8,
+          z = s.a[1] + s.d[1] * o.u + s.n[1] * 0.8;
+        return o.type !== 'win' || !list.some((q) => q !== b && q.data.parts.some((p) => p.e > o.y1 && inPoly(x, z, p.p)));
+      });
       // outside walls, with gaps where you can walk through
       if (s.y0 != null) {
         let u = 0;

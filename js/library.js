@@ -1,7 +1,8 @@
 // Builds the inside of the libraries from library-plans.js: walls, glass, floors with openings, stairs, then the furniture of each floor.
 import { TONE, col, shade } from './interior-kit.js';
-import { DIR, doorsOf, within } from './library-plans.js';
-import { doorway, stairs } from './interior.js';
+import { inPoly } from './geo.js';
+import { DIR, boxes, doorsOf, within } from './library-plans.js';
+import { doorway, stairs, turn } from './interior.js';
 import { LOOK, furnishFloor, furnishRoom } from './library-rooms.js';
 
 const T = 0.055, // half a partition
@@ -45,13 +46,9 @@ export function* library(kit, open) {
   }
 }
 
-const footAt = (b, L, x, z, m = 0) => (L.foot || b.data.parts.map((q) => q.box)).some((q) => within(q, x, z, m));
+const covers = (b, x, z) => (b.plan.boxes ? b.data.parts.some((q) => inPoly(x, z, q.p)) : boxes(b).some((q) => within(q, x, z)));
+const footAt = (b, L, x, z) => (L.foot ? L.foot.some((q) => within(q, x, z)) : covers(b, x, z));
 function floorPlan(b, k) {
-  for (const q of b.data.parts) {
-    const X = q.p.map((p) => p[0]),
-      Z = q.p.map((p) => p[1]);
-    q.box ??= [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
-  }
   const L = b.plan.levels[k] || {},
     rooms = L.rooms.map(([num, name, at, doors, o = {}]) => ({ num, name, at, doors: doorsOf(doors), ...o }));
   for (const s of b.plan.shafts)
@@ -129,7 +126,7 @@ function wallLines(F) {
 }
 const edgeOf = (b, pt, u, s) => {
   // where the building ends along this line, near u
-  for (let t = -0.5; t < 0.6; t += 0.05) if (!b.data.parts.some((q) => within(q.box, ...pt(u + s * t)))) return u + s * (t - 0.05);
+  for (let t = -0.5; t < 0.6; t += 0.05) if (!covers(b, ...pt(u + s * t))) return u + s * (t - 0.05);
   return u;
 };
 
@@ -301,7 +298,7 @@ function rail(kit, F, [x0, z0, x1, z1], frosted) {
 function decks(kit, F, lines) {
   if (!kit.build) return;
   const { b, k, L, S, y } = F,
-    foot = L.foot || b.data.parts.map((q) => q.box),
+    foot = L.foot || boxes(b),
     up = b.plan.levels[k + 1],
     flights = (b.plan.flights || []).filter((f) => f.k === k - 1).map((f) => f.at),
     over = (b.plan.flights || []).filter((f) => f.k === k).map((f) => f.at),
@@ -364,6 +361,21 @@ function decks(kit, F, lines) {
     -1,
     CEIL,
   );
+  // where the outline is not square: the same floor and ceiling out to the walls, a finger's breadth behind
+  if (b.plan.boxes)
+    for (const i of b.plan.outline) {
+      const q = b.data.parts[i];
+      if (q.e < y + 2.2) continue;
+      const own = shafts.filter((h) => inPoly((h[0] + h[2]) / 2, (h[1] + h[3]) / 2, q.p)),
+        ring = own.map(([x0, z0, x1, z1]) => [
+          [x0, z0],
+          [x1, z0],
+          [x1, z1],
+          [x0, z1],
+        ]);
+      kit.buf(S.floor).poly(q.p, y - 0.02, true, S.floorK || [1, 1, 1], 1, ring);
+      kit.buf(S.ceil || 'grid').poly(q.p, y + F.ct + 0.02, false, CEIL, 1, ring);
+    }
   // edges of the floor round an opening, seen from below
   for (const q of [...L.voids, ...flights])
     for (const s of 'NESW') {
@@ -389,9 +401,9 @@ function* lining(kit, F, lines) {
         .filter((o) => o.y1 > y + 0.3 && o.y0 < y + F.ct - 0.15)
         .map((o) => ({ o, u0: o.u - o.w / 2, u1: o.u + o.w / 2, y0: o.type === 'win' ? Math.max(o.y0, y + 0.1) : y - 1, y1: Math.min(o.y1, y + F.ct - 0.06) })),
       // at an inner corner the wall runs on, at an outer one it stops
-      ext = (e, g) => (b.data.parts.some((q) => within(q.box, e[0] + s.d[0] * g * 0.6 - s.n[0] * 0.15, e[1] + s.d[1] * g * 0.6 - s.n[1] * 0.15)) ? 0.36 : -0.24),
-      u0 = -ext(s.a, -1),
-      u1 = s.L + ext(s.b, 1),
+      ext = (e, g) => (covers(b, e[0] + s.d[0] * g * 0.6 - s.n[0] * 0.15, e[1] + s.d[1] * g * 0.6 - s.n[1] * 0.15) ? 0.36 : -0.24),
+      u0 = -(b.plan.boxes ? turn(b, s, 0) : ext(s.a, -1)),
+      u1 = s.L + (b.plan.boxes ? turn(b, s, 1) : ext(s.b, 1)),
       cuts = [u0, ...lines.filter((l) => l.axis !== long).map((l) => (l.c - s.a[long]) * s.d[long]).filter((u) => u > u0 + 0.2 && u < u1 - 0.2), u1].sort((p, q) => p - q);
     let from = 0;
     const tone = (i) => finish(F, ...at((cuts[i - 1] + cuts[i]) / 2, 0.8));

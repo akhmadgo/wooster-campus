@@ -1,4 +1,5 @@
-// Floor plans of the three libraries, read off the maps the library publishes (libguides.wooster.edu/about).
+// Floor plans that are given room by room. Those of the three libraries are read off the maps the library publishes
+// (libguides.wooster.edu/about). For Lowry and Ebert only the list of what is on each floor is known; where it stands is a guess.
 // Metres in world coordinates: x east, z south. Rectangles are [x0, z0, x1, z1] with x0 < x1 and z0 < z1.
 //
 //   low      floors below the main one; floor numbers run from -low to n - 1
@@ -13,6 +14,8 @@
 //     decks  [rectangle, height]: raised parts of a floor
 //     see      1 / -1: this floor's furniture also shows from the floor above / below, over an opening
 //     ct       height of the ceiling
+//   boxes    rectangles that together cover the building, where its outline is not made of rectangles
+//   outline  the parts of the building (campus.json) that make its outline, then
 //   gaps     wide openings to the building next door: [x, z, width, floor]
 const YELLOW = '#e9c25a',
   STAFF = { staff: 1 };
@@ -208,6 +211,85 @@ export const PLANS = {
       },
     },
   },
+  lowry: {
+    low: 0,
+    outline: [0],
+    boxes: [
+      [15.6, -21.3, 78.6, 0.55],
+      [15.45, 0.55, 76.65, 6.9],
+      [27.2, 6.9, 76.6, 9.48],
+      [29.62, 9.48, 76.6, 11.9],
+      [29.6, 11.9, 64.45, 19.5],
+      [16.7, -23.45, 64.22, -21.3],
+      [19.3, -25.1, 64.22, -23.45],
+      [23, -27.2, 31, -25.1],
+      [58.46, -27.12, 64.24, -25.1],
+    ],
+    shafts: [
+      { num: 'West', at: [28, -2, 34, 1.2], enter: 'W', from: 0, to: 1 },
+      { num: 'East', at: [66, 2.6, 72, 5.8], enter: 'E', from: 0, to: 1 },
+      { lift: 1, at: [34, -2, 36.8, 1.2], enter: 'N', from: 0, to: 1 },
+    ],
+    levels: {
+      0: {
+        ct: 3.4,
+        rooms: [
+          ['', 'Kitchen', [38.5, -13, 62, -1.5], 'S60x', STAFF],
+          ['', 'Servery', [38.5, -1.5, 62, 7.2], 'W3/2.6o S43/3.4o S57/3.4o E3/2.6o', { floor: 'terrazzo', type: 'C' }],
+          ['', 'Restrooms', [33, -13, 38.5, -7.6], 'W-11.6x W-9x', STAFF],
+        ],
+      },
+      1: {
+        ct: 3.2,
+        rooms: [
+          ['', 'Dean of Students', [31, -25.1, 44.5, -17.6], 'S37.7/1.5g', { glass: 'S', wall: '#e9e2cf', floor: 'greycarpet', type: 'C' }],
+          ['', 'Residence Life and Student Activities', [44.5, -25.1, 58.46, -17.6], 'S51.5/1.5g', { glass: 'S', floor: 'greycarpet', type: 'C' }],
+          ['', 'Center for Diversity and Inclusion', [62, -21.3, 78.6, -10.6], 'W-15/1.6g', { glass: 'W', wall: '#e6c98f', floor: 'greycarpet', type: 'C' }],
+          ['', 'Meeting room', [29.6, 11.9, 41, 19.5], 'N38/1.5g', { glass: 'N', wall: '#cfd8c4', floor: 'greycarpet' }],
+          ['', 'Meeting room', [41, 11.9, 52.6, 19.5], 'N46.8/1.5g', { glass: 'N', floor: 'greycarpet' }],
+          ['', 'Student organizations', [52.6, 11.9, 64.45, 19.5], 'N55.5/1.5g', { glass: 'N', wall: '#e0b9a4', floor: 'greycarpet', type: 'C' }],
+          ['', 'Offices', [40.5, -10.5, 58, -3.5], 'W-7x E-7x', STAFF],
+          ['', 'Restrooms', [40.5, -3.5, 58, 0.6], 'S44x S54x', STAFF],
+        ],
+      },
+    },
+  },
+  ebert: {
+    low: 0,
+    outline: [0, 1, 2, 3],
+    boxes: [
+      [-215.3, -105.5, -175.2, -85.3],
+      [-199.8, -85.3, -190.2, -81.7],
+      [-198.5, -114, -191.5, -105.5],
+      [-215.3, -119.5, -174.9, -114],
+      [-211, -122.3, -179.3, -119.5],
+      [-204.5, -125.7, -186, -122.3],
+      [-200, -127.2, -191, -125.7],
+    ],
+    shafts: [
+      { num: 'South', at: [-200.4, -100.6, -197.2, -92.6], enter: 'S', from: 0, to: 1 },
+      { num: 'North', at: [-190.4, -120.9, -182.4, -117.7], enter: 'W', from: 0, to: 1 },
+      { lift: 1, at: [-192.6, -97.6, -189.6, -94.6], enter: 'W', from: 0, to: 1 },
+    ],
+    levels: {
+      0: {
+        rooms: [
+          ['', 'Sussel Gallery', [-215.3, -105.5, -200.4, -85.3], 'E-88.5/2.2o', { floor: 'walnut', type: 'C', wall: '#f6f4ef' }],
+          ['', 'Morgan Gallery', [-189.6, -105.5, -175.2, -85.3], 'W-88.5/2.2o', { floor: 'walnut', type: 'C', wall: '#f6f4ef' }],
+          ['', 'Museum office', [-200.4, -105.5, -197.2, -100.6], 'E-102x', STAFF],
+        ],
+      },
+      1: {
+        rooms: [
+          ['', 'Painting studio', [-215.3, -105.5, -200.4, -85.3], 'E-88.5/1.8g', { type: 'C' }],
+          ['', 'Drawing studio', [-189.6, -105.5, -175.2, -92.6], 'W-94/1.4', { type: 'C' }],
+          ['', 'Seminar room', [-189.6, -92.6, -175.2, -85.3], 'W-88.5/1.4', { type: 'C', wall: '#dfe3dc' }],
+          ['', 'Store', [-200.4, -105.5, -189.6, -100.6], 'S-195x', STAFF],
+          ['', 'Store', [-198.6, -116.4, -191.4, -114], 'N-195x', STAFF],
+        ],
+      },
+    },
+  },
 };
 export const DIR = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 const within = (q, x, z, m = 0) => x > q[0] - m && x < q[2] + m && z > q[1] - m && z < q[3] + m;
@@ -231,6 +313,12 @@ const entry = (q, side, u) => {
   return { c, dv, du: [dv[1], -dv[0]], W: dx ? q[3] - q[1] : q[2] - q[0], D: dx ? q[2] - q[0] : q[3] - q[1], dx: 0, at: u };
 };
 
+// The rectangles a building is made of
+export const boxes = (b) => (b.boxes ??= b.plan.boxes || b.data.parts.map((q) => {
+  const X = q.p.map((p) => p[0]),
+    Z = q.p.map((p) => p[1]);
+  return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
+}));
 export function addPlan(b) {
   const P = (b.plan = PLANS[b.key]);
   b.low = P.low;

@@ -703,8 +703,7 @@ export const B = {
   lowry: {
     n: 2,
     h: 3.7,
-    approx: 1,
-    zones: [{ part: 0, kind: 'dining' }],
+    plan: 1,
     doors: [
       { at: [15.4, -8], w: 3, glass: 1 },
       { at: [47, 19.6], w: 2.6, glass: 1 },
@@ -776,15 +775,17 @@ export const B = {
     n: 1,
     h: 8,
     approx: 1,
-    zones: [{ part: 0, kind: 'gym' }],
+    zones: [
+      { part: 0, kind: 'gym' },
+      { part: 1, kind: 'pool' },
+    ],
     doors: [{ at: [54.5, -120], w: 3, glass: 1 }],
-    note: 'Timken Gymnasium, home court of the Fighting Scots.',
+    note: 'Timken Gymnasium, home court of the Fighting Scots, and the six-lane Timken Natatorium.',
   },
   ebert: {
     n: 2,
     h: 5.8,
-    approx: 1,
-    zones: [{ part: 0, kind: 'gallery' }],
+    plan: 1,
     doors: [{ at: [-195, -81.7], w: 2.2 }],
     note: 'The old Severance Gymnasium, now studio art, art history and the college art museum.',
   },
