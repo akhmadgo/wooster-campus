@@ -684,6 +684,9 @@ export const B = {
       { part: 4, kind: 'link' },
       { in: 1, box: [0, -0.95, 0.4, 0.95], kind: 'link' },
       { in: 1, box: [19.7, -0.95, 20.12, 0.95], kind: 'link' },
+      // the strips between the end walls of the middle pavilion and the links
+      { in: 1, box: [19.84, -2.75, 20.35, 4.45], kind: 'link' },
+      { in: 1, box: [-0.25, -6.15, 0.26, 0.7], kind: 'link' },
       { in: 0, box: [16.2, -1.5, 18.2, 1.5], kind: 'link' },
       { in: 2, box: [0, -1.5, 1.6, 1.5], kind: 'link' },
     ],
