@@ -527,7 +527,9 @@ async function boot(saved) {
     });
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && !$('map').hidden) return closeMap();
-    if (e.code === 'KeyM' && player.playing && $('look').hidden && !/SELECT|INPUT/.test(e.target.tagName)) $('map').hidden ? openMap() : closeMap();
+    if (e.code === 'Escape' && !$('clubs').hidden) return showClubs(false);
+    if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey && !e.altKey && player.playing && $('look').hidden && $('map').hidden && $('help').hidden && !/SELECT|INPUT/.test(e.target.tagName)) return showClubs($('clubs').hidden);
+    if (e.code === 'KeyM' && player.playing && $('look').hidden && $('clubs').hidden && !/SELECT|INPUT/.test(e.target.tagName)) $('map').hidden ? openMap() : closeMap();
   });
 
   // --- Map ---
@@ -739,8 +741,8 @@ async function boot(saved) {
     best ||= sports.venues.find((v) => Math.hypot(v.mark[0] - x, v.mark[1] - z) < (v.key === 'golf' ? 190 : 55));
     if (best) pick(best);
   };
-  $('bGo').onclick = () => {
-    closeMap();
+  // Go to the place that is chosen: a door, a sport or a club
+  const goTo = () => {
     tour.close();
     sports.stop();
     jump(() => {
@@ -756,6 +758,40 @@ async function boot(saved) {
       begin();
     });
   };
+  $('bGo').onclick = () => {
+    closeMap();
+    goTo();
+  };
+  // The list of clubs
+  const showClubs = (on) => {
+    if (on) {
+      document.exitPointerLock?.();
+      player.release();
+    }
+    $('clubs').hidden = !on;
+    player.refresh();
+    on ? $('clubsX').focus() : V.focus();
+  };
+  const CLUBS = ['acappella', 'ballroom', 'fencing', 'frisbee', 'improv', 'astronomy'];
+  for (const v of [...sports.venues].sort((a, b) => a.name.localeCompare(b.name))) {
+    const li = document.createElement('li'),
+      name = document.createElement('strong'),
+      note = document.createElement('span'),
+      b = document.createElement('button');
+    name.textContent = v.name;
+    note.textContent = v.spec.note;
+    b.textContent = 'Take me there';
+    b.setAttribute('aria-label', `Take me to ${v.name}`);
+    b.onclick = () => {
+      showClubs(false);
+      sel = v;
+      goTo();
+    };
+    li.append(name, note, b);
+    $(CLUBS.includes(v.key) ? 'clubsA' : 'clubsB').append(li);
+  }
+  $('clubsBtn').onclick = () => showClubs($('clubs').hidden);
+  $('clubsX').onclick = () => showClubs(false);
   $('rGo').onclick = () => {
     closeMap();
     tour.close();

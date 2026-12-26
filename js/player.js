@@ -257,7 +257,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     } else me.yaw -= dx * k;
     me.pitch = clamp(me.pitch - dy * k, -1.45, 1.45);
   };
-  const busy = () => !$('map').hidden || dressing || !$('help').hidden;
+  const busy = () => !$('map').hidden || dressing || !$('help').hidden || !$('clubs').hidden;
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
       if (dressing) return dress(false);

@@ -1,9 +1,12 @@
 // Pool: seven colours, first to put four away. The balls really roll, bounce and knock each other about.
 import * as THREE from 'three';
-import { pose, hand, lean, toward, clamp, mix, wrap, IDLE } from '../clubs/kit.js';
+import { pose, hand, lean, toward, clamp, mix, ease, wrap, IDLE } from '../clubs/kit.js';
 import { sound } from '../sports/sounds.js';
 
-const D = sound.define;
+const D = sound.define,
+  v1 = new THREE.Vector3(),
+  q1 = new THREE.Quaternion(),
+  e1 = new THREE.Euler(0, 0, 0, 'YXZ');
 D('pool-hit', (s, p) => {
   s.tone(1900 + 500 * p, 0.035, { end: 1500, gain: 0.1 + 0.3 * p, wave: 'triangle' });
   s.noise(0.012, { type: 'highpass', freq: 3000, gain: 0.1 + 0.3 * p });
@@ -96,8 +99,9 @@ export function createPool({ me, player, ui, scene, crowd, collide, coarse, quit
       }
       lean(rig, mix(0.05, 0.62, k), -0.15 * k);
       const y = Y - floor + 0.07;
-      hand(rig, 'L', [-0.13, y - 0.01, mix(0.4, 0.66, k)], [0, 0.1, 1], [1, -0.2, 0]);
-      hand(rig, 'R', [-0.17, y + 0.1, mix(0.2, 0.02, k) - p.pull * 0.9], [0.1, 0, 1], [-1, 0.6, -0.6]);
+      const u = ease(clamp(k / 0.5, 0, 1));
+      hand(rig, 'L', [mix(0.24, -0.13, u), mix(0.84, y - 0.01, u), mix(0.08, mix(0.4, 0.66, k), u)], [0, 0.1, 1], [1, -0.2, 0]);
+      hand(rig, 'R', [mix(-0.3, -0.17, u), mix(1.12, y + 0.1, u), mix(0.28, mix(0.2, 0.02, k) - p.pull * 0.9, u)], [0.1 * u, 1 - u, 0.1 + 0.9 * u], [-1, 0.6 * u, -0.6 * u]);
     });
     return p;
   };
@@ -386,6 +390,7 @@ export function createPool({ me, player, ui, scene, crowd, collide, coarse, quit
         }
       } else if (state === 'hit' && (hitIn -= dt) <= 0) {
         const v = 0.25 + 4.1 * power ** 1.25;
+        turn_.stay = 2.2;
         cue.vu = Math.sin(aim) * v;
         cue.vw = Math.cos(aim) * v;
         sound.play('pool-cue', { at: at(cue), power });
@@ -406,22 +411,24 @@ export function createPool({ me, player, ui, scene, crowd, collide, coarse, quit
         const on = p === turn_ && (state === 'aim' || state === 'hit'),
           d = walk(p, dt, on ? behind(aim) : state === 'roll' || state === 'over' ? p.s : along(p === you ? -A : A, p === you ? B * 0.9 : -B * 0.9)),
           near = on && d < 0.12;
-        p.down = toward(p.down, near ? 1 : 0, dt, on ? 6 : 3);
-        p.pull = state === 'hit' ? -0.06 : near ? 0.02 + power * 0.2 : 0;
+        // after the shot stay down for a moment, the cue where it met the ball
+        p.stay = on ? 0 : Math.max(0, (p.stay || 0) - dt);
+        p.down = toward(p.down, near || p.stay ? 1 : 0, dt, on ? 6 : 3);
+        p.pull = state === 'hit' || p.stay ? -0.06 : near ? 0.02 + power * 0.2 : p.pull;
+        if (on) p.spot = at(cue).slice();
         const face = on || state === 'roll' ? (on ? headingOf(Math.sin(aim), Math.cos(aim)) : Math.atan2(X - p.x, Z - p.z)) : Math.atan2(X - p.x, Z - p.z),
           v = Math.hypot(p.vx, p.vz);
         p.h += wrap((v > 0.5 && !near ? Math.atan2(p.vx, p.vz) : face) - p.h) * (1 - Math.exp(-dt * 9));
         const S = p.stick;
-        if (p.down > 0.35) {
+        // upright beside the person, or along the shot
+        const k = ease(Math.min(1, Math.max(0, (p.down - 0.15) / 0.6)));
+        S.position.set(p.x + Math.sin(p.h) * 0.29 - Math.cos(p.h) * 0.3, floor + 1.47, p.z + Math.cos(p.h) * 0.29 + Math.sin(p.h) * 0.3);
+        S.quaternion.setFromEuler(e1.set(-Math.PI / 2, 0, 0));
+        if (k > 0 && p.spot) {
           const a = headingOf(Math.sin(aim), Math.cos(aim)),
-            q = at(cue),
             g = R + 0.012 + p.pull;
-          S.position.set(q[0] - Math.sin(a) * g, Y + R + 0.006 + 0.02, q[2] - Math.cos(a) * g);
-          S.rotation.set(0.075, a, 0);
-        } else {
-          // upright beside the person
-          S.position.set(p.x + Math.sin(p.h) * 0.29 - Math.cos(p.h) * 0.3, floor + 1.47, p.z + Math.cos(p.h) * 0.29 + Math.sin(p.h) * 0.3);
-          S.rotation.set(-Math.PI / 2, 0, 0);
+          S.position.lerp(v1.set(p.spot[0] - Math.sin(a) * g, Y + R + 0.026, p.spot[2] - Math.cos(a) * g), k);
+          S.quaternion.slerp(q1.setFromEuler(e1.set(0.075, a, 0)), k);
         }
       }
       Object.assign(me, { x: you.x, z: you.z, y: floor, vx: you.vx, vz: you.vz, heading: you.h, yaw: you.h + Math.PI, pitch: 0 });

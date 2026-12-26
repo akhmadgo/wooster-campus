@@ -36,14 +36,14 @@ export const LOOKS = {
   wear: { label: 'Upper body', set: { hoodie: 'Hoodie', crew: 'Sweatshirt', tee: 'T-shirt', jacket: 'Letter jacket', coat: 'Winter coat' } },
   top: {
     label: 'Colour, upper body',
-    set: { black: '#1d1d1f', gold: '#cf9a2e', white: '#e2ded4', grey: '#8d8f92', maroon: '#74232e', navy: '#27385a', green: '#3d6049', sky: '#7fa3bd', rose: '#c08585', raspberry: '#c24a5b', pink: '#e08fab', lilac: '#a493c4', cream: '#e6dac0', rust: '#a5532f' },
+    set: { black: '#1d1d1f', gold: '#cf9a2e', white: '#e2ded4', grey: '#8d8f92', maroon: '#74232e', navy: '#27385a', green: '#3d6049', sky: '#7fa3bd', rose: '#c08585', raspberry: '#cc5472', pink: '#e08fab', lilac: '#a493c4', cream: '#e6dac0', rust: '#a5532f' },
   },
   logo: { label: 'On the front', set: { none: 'Nothing', w: 'A Wooster W' } },
   low: { label: 'Lower body', set: { jeans: 'Jeans', slacks: 'Loose trousers', leggings: 'Leggings', shorts: 'Shorts', skirt: 'Skirt' } },
   legs: { label: 'Colour, lower body', set: { denim: '#3b5072', black: '#26262a', khaki: '#a8916c', grey: '#74767a', olive: '#575a40', navy: '#2b3550' } },
   extra: { label: 'Also', set: { none: 'Nothing', glasses: 'Glasses', bag: 'Backpack', both: 'Glasses and backpack' } },
 };
-export const DEFAULT_LOOK = { body: 'masc', build: 'medium', skin: 'light', hair: 'curls', hairColor: 'black', wear: 'hoodie', top: 'raspberry', logo: 'none', low: 'jeans', legs: 'grey', extra: 'none' };
+export const DEFAULT_LOOK = { body: 'masc', build: 'medium', skin: 'light', hair: 'curls', hairColor: 'black', wear: 'crew', top: 'raspberry', logo: 'none', low: 'jeans', legs: 'grey', extra: 'none' };
 // A headscarf that goes with the top
 const SCARF = { black: '#b78a2c', gold: '#26262a', white: '#6d2029', grey: '#2f4a5c', maroon: '#d8cdb8', navy: '#cfa445', green: '#e0d6c0', sky: '#2c3a52', rose: '#efe6da', raspberry: '#efe6da', pink: '#efe6da', lilac: '#2c3a52', cream: '#6d2029', rust: '#e0d6c0' };
 export const sizeOf = (look) => (look.body === 'fem' ? 0.95 : 1);

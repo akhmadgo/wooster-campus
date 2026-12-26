@@ -229,9 +229,9 @@ const bodyOf = (body, build) =>
       out.push(['hips', h * w], ['spine', Math.max(0, 1 - h - c) * w], ['chest', c * w]);
     };
     // cloth over the hips gives way to the thighs
-    const low = (x, y, z, o, spine, w = 1, from = 0.97, all = 0.75) => {
+    const low = (x, y, z, o, spine, w = 1, from = 0.97, all = 0.75, mid = 0.05) => {
       const k = y < from ? smooth(from, 0.84, y) * all : 0,
-        l = smooth(-0.05, 0.05, x);
+        l = smooth(-mid, mid, x);
       spine(y, o, w * (1 - k));
       if (k) o.push(['legL', w * k * l], ['legR', w * k * (1 - l)]);
     };
@@ -242,7 +242,7 @@ const bodyOf = (body, build) =>
           t = armT(x, y),
           a = smooth(k0, k1, own(ax, y, z) - sleeve(ax, y, z)) * smooth(-0.07, 0.07, t) * smooth(SH[0] - 0.11, SH[0] - 0.02, ax),
           f = smooth(ARM.up - 0.05, ARM.up + 0.05, t);
-        low(x, y, z, o, spineW, 1 - a, 1.0, 0.72);
+        low(x, y, z, o, spineW, 1 - a, 1.0, 0.6, 0.15);
         o.push(['arm' + S, a * (1 - f)], ['fore' + S, a * f]);
       };
     const bind = {
@@ -252,7 +252,7 @@ const bodyOf = (body, build) =>
           f = smooth(ARM.up - 0.05, ARM.up + 0.05, armT(x, y));
         o.push(['arm' + S, 1 - f], ['fore' + S, f]);
       },
-      hem: (x, y, z, o) => low(x, y, z, o, spineW, 1, 1.0, 0.72),
+      hem: (x, y, z, o) => low(x, y, z, o, spineW, 1, 1.0, 0.6, 0.15),
       chest(x, y, z, o) {
         o.push(['chest', 1]);
       },

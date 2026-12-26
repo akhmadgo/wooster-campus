@@ -284,6 +284,56 @@ legend {
 .swatch:hover {
   background: var(--c);
 }
+#clubs {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: min(470px, 100%);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--stone);
+  padding: 22px 28px 28px;
+}
+#clubs header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#clubs h3 {
+  margin: 22px 0 0;
+}
+#clubs p {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+#clubs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#clubs li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 14px;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.16);
+}
+#clubs li strong {
+  font: 700 17px/1.25 var(--slab);
+}
+#clubs li span {
+  grid-column: 1;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+#clubs li button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  white-space: nowrap;
+}
 #help dl {
   margin: 0;
 }
