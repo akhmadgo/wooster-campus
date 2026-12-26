@@ -78,12 +78,13 @@ export function createPanel() {
     },
     close() {
       root.hidden = box.hidden = say.hidden = true;
-      hud.classList.remove('sporting', 'busy', 'boxed');
+      hud.classList.remove('sporting', 'busy', 'boxed', 'walks');
       this.buttons([]);
     },
     // busy: the sport has the controls; otherwise you walk or drive as usual
-    busy(on) {
+    busy(on, walks) {
       hud.classList.toggle('busy', on);
+      hud.classList.toggle('walks', !!walks);
     },
     title: (t) => text(title, t),
     info: (t) => text(info, t),

@@ -84,7 +84,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     sound.start();
     now = g;
     ui.open(name);
-    ui.busy(true);
+    ui.busy(true, g.walks);
     player.setGame(g);
     const kit = KIT[g === run ? 'run' : g === tennis ? 'tennis' : g === golf ? 'golf' : clubs.clubs.find((c) => c.game === g)?.key];
     if (kit) player.wear({ ...kit, ...(winter() && kit.low === 'shorts' ? { wear: 'crew', low: 'leggings', legs: 'black' } : null) });
@@ -137,7 +137,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
   // Name of the place you are at, or null
   const where = () => {
     const c = clubs.offer();
-    if (c) return [c.name, 'Press F to join in'];
+    if (c) return [c.name, coarse ? 'Tap the yellow button to join in' : 'Press F to join in'];
     const o = TRACK.out(me.x, me.z);
     if (o < TRACK.lanes * TRACK.wide + 3) return ['Papp Stadium', o < -0.5 ? 'Football field' : 'Running track. Start and finish are at the thick white line'];
     const B = COURTS.pad;

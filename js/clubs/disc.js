@@ -221,6 +221,7 @@ export function createDisc({ me, player, ui, ground, scene, collide, coarse, qui
   };
   const game = {
     busy: true,
+    walks: true, // the arrows or the stick move you
     act: null,
     turn: 0,
     start() {

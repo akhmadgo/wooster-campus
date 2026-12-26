@@ -144,7 +144,8 @@
 .sporting.busy #foot {
   display: none;
 }
-.sporting.busy #stick {
+.sporting.busy:not(.walks) #stick,
+.boxed #stick {
   display: none !important;
 }
 .side #gFoot {
@@ -243,3 +244,5 @@
 #gScope[hidden] { display: none; }
 /* A question while people act: low, so that they stay in view */
 .side #gBox { top: auto; bottom: 20px; transform: translate(-50%, 0); max-height: 60%; }
+/* Phone: the walking stick sits above the Leave button */
+.sporting.walks #stick { bottom: 190px; }

@@ -253,6 +253,7 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
   };
   const game = {
     busy: true,
+    walks: true, // the arrows or the stick move you
     act: null,
     start() {
       state = 'ask';

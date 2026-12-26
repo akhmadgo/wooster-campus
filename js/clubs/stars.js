@@ -174,6 +174,7 @@ export function createStars({ me, player, ui, ground, coarse, quit, season, nigh
   };
   const game = {
     busy: true,
+    walks: true, // the arrows or the stick move you
     act: null,
     seen: new Set(),
     start() {

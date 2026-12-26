@@ -71,7 +71,7 @@ export function createClubs(all) {
     c.stand.forEach((q, i) => {
       const L = LOOK[(i + c.n * 2) % LOOK.length],
         // partners in the waltz: one leads, one follows
-        look = { extra: 'none', ...L, ...c.wear, ...(c.sport ? (winter() ? WARM : { ...FIT, legs: i % 2 ? 'black' : 'grey' }) : null) },
+        look = { extra: 'none', ...L, ...(winter() ? { wear: 'coat', low: i % 3 ? 'jeans' : 'slacks', legs: i % 2 ? 'denim' : 'black' } : null), ...c.wear, ...(c.sport ? (winter() ? WARM : { ...FIT, legs: i % 2 ? 'black' : 'grey' }) : null) },
         s = students.add({ spot: [c.x + q.x, c.z + q.z, q.h], activity: 'club', look });
       if (s) c.cast.push(s);
     });

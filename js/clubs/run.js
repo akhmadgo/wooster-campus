@@ -179,6 +179,7 @@ export function createGroupRun({ me, player, ui, ground, collide, students, byKe
   };
   const game = {
     busy: true,
+    walks: true, // the arrows or the stick move you
     act: null,
     base: PACE,
     start() {
