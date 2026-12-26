@@ -6,23 +6,25 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Read in the libraries, run the track, play golf and tennis, drive a golf cart, choose how you look, change the season and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Read in the libraries, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season and the time of day, or take the guided tour.
 
 | | |
 |---|---|
 | ![Driving a golf cart towards Kauke Hall](docs/cart.jpg) | ![Fall, late afternoon](docs/fall.jpg) |
 | ![Kauke Hall in snow](docs/winter.jpg) | ![Driving at night](docs/night.jpg) |
+| ![Bornhuetter Hall](docs/born.jpg) | ![The courtyard of Bornhuetter with its study nooks](docs/yard.jpg) |
+| ![Riding a scooter](docs/scooter.jpg) | ![A single room in Babcock Hall](docs/room.jpg) |
 | ![Kenarden Lodge](docs/kenarden.jpg) | ![Holden Hall](docs/holden.jpg) |
 | ![Running 400 metres on the track](docs/track.jpg) | ![Golf, hole 1](docs/golf.jpg) |
 | ![Tennis](docs/tennis.jpg) | ![Students outside Timken Science Library](docs/students.jpg) |
 | ![Gault Library](docs/library.jpg) | ![The reading room in Timken Science Library](docs/timken.jpg) |
-| ![A single room in Babcock Hall](docs/room.jpg) | ![The lounge in Babcock Hall](docs/lounge.jpg) |
+| ![The lounge in Babcock Hall](docs/lounge.jpg) | |
 
 ![Campus map with building and room picker](docs/map.jpg)
 
 ## Controls
 
-Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
+Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. Next to a scooter press F to ride it: arrow keys go, brake and steer, Space brakes, B rings the bell, F gets off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
 ## Sports
 
@@ -46,6 +48,7 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 - `js/player.js`: movement, input, prompts, choosing your look
 - `js/person.js`, `js/avatar.js`: the person's body (made in code from blended shapes in `js/surface.js`) and how it moves
 - `js/cart.js`: golf carts, how they drive, sound; `js/crash.js`: dents, broken lamps, flying pieces, smoke
+- `js/scooter.js`: the electric scooter and how you stand on it
 - `js/camera.js`, `js/collide.js`, `js/tour.js`: follow camera, collision, guided tour
 - `js/sound.js`: every sound (steps, doors, carts, birds, wind), made in code
 - `js/trees.js`: grown tree and shrub models, in three levels of detail
@@ -60,17 +63,17 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 
 ## Accuracy
 
-Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. Andrews, Gault and Timken libraries follow the floor maps the library publishes; furniture there follows photographs, and the call numbers on the shelves are only spread evenly. The interiors of Douglass, Bornhuetter and all other non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
+Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. Andrews, Gault and Timken libraries follow the floor maps the library publishes; furniture there follows photographs, and the call numbers on the shelves are only spread evenly. Bornhuetter follows the ground, first and upper floor plans its architects, [LTL](https://ltlarchitects.com/bornhuetter-hall), published, and their photographs; the drawings are small, so a room number may be misread, its second floor is drawn like the third, and the study nooks are placed to within a metre. The interiors of Douglass and all other non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
 
 The outdoor sculptures, the sundial, the emergency phones and the young black gums on the south walk are placed from the college's own guide, safety map and news, to within a few metres; parking rows and crossings follow a 2023 aerial photo. The sculptures are simplified. Benches, bikes, bins, hydrants, stop signs, name boards, finger posts and cabinets stand where such things usually stand, not where they were recorded, and the look of the boards and phones is a guess.
 
-Finishes and furniture styles in Andrews, Armington, Babcock, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
+Finishes and furniture styles in Andrews, Armington, Babcock, Bornhuetter, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
 
 The three libraries follow the floor maps the library publishes, with finishes from published photos; furniture counts, storey heights and how call numbers spread over the shelves are guesses. The rooms of Lowry, Ebert, Scot Center and Armington PEC are guesses from lists of what the buildings contain. Lowry's lower level is not modelled. The students are invented.
 
 Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers and fairways are traced, and the shape of the ground is surveyed; how deep the bunkers are and how fast the greens roll is guessed. Hole 1 is 253 yards here, shorter than on the college's card. Holes 3 to 8 are not modelled.
 
-Known gaps: curved, corner and spiral stairs are drawn as straight ones (Brush, Babcock's north stair, Luce); the attic and ground floor of Gault Manor, the Compton rooms above Kittredge and a few of its corner rooms are missing; Bissman's rooms are shown as singles although an older plan marks many for two.
+Known gaps: curved, corner and spiral stairs are drawn as straight ones (Brush, Babcock's north stair, Luce); the attic and ground floor of Gault Manor, the Compton rooms above Kittredge and a few of its corner rooms are missing; so are the basement floors of Andrews, Armington, Babcock, Bissman, Holden, Kenarden, Stevenson and Wagner, which hold about 90 student rooms; Bissman's rooms are shown as singles although an older plan marks many for two.
 
 ## Data credits
 
