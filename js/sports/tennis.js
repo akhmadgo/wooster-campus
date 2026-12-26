@@ -16,7 +16,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   NAMES = ['0', '15', '30', '40'],
   LEVELS = {
     easy: { name: 'Easy', window: 0.42, mine: 6.4, his: 3.0, react: 0.42, miss: 0.2, wide: 1.5, time: [1.75, 1.6], serve: 1.02 },
-    hard: { name: 'Harder', window: 0.27, mine: 6.0, his: 4.6, react: 0.24, miss: 0.08, wide: 3.1, time: [1.42, 1.22], serve: 0.74 },
+    hard: { name: 'Harder', window: 0.27, mine: 5.4, his: 4.9, react: 0.22, miss: 0.05, wide: 3.5, time: [1.32, 1.08], serve: 0.74 },
   };
 
 export function createTennis({ me, player, ui, crowd, ground, collide, scene, coarse, winter, quit }) {

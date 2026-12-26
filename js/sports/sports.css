@@ -150,7 +150,7 @@
 .side #gFoot {
   justify-items: end;
 }
-.side #gTip {
+#game #gTip {
   position: absolute;
   top: 16px;
   left: 50%;

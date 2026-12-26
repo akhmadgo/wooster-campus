@@ -289,9 +289,11 @@ ui.quiet(state !== 'aim' && state !== 'back');
     B.material.emissiveIntensity = night() ? 0.9 : winter() ? 0.15 : 0.05;
   };
   // Bring the cart along, a few steps behind the ball
+  // or out of the way if it stands right beside it
   const bringCart = (a) => {
     cart ||= player.carts.list.reduce((p, c) => (Math.hypot(c.x - me.x, c.z - me.z) < Math.hypot(p.x - me.x, p.z - me.z) ? c : p));
-    if (!cart || Math.hypot(cart.x - spot.x, cart.z - spot.z) < 18) return;
+    const d = cart ? Math.hypot(cart.x - spot.x, cart.z - spot.z) : 0;
+    if (!cart || (d > 7 && d < 18) || (d > 18 && far() < 25)) return;
     for (const [f, s] of [
       [-6, 6],
       [-7, -6],
@@ -315,8 +317,9 @@ ui.quiet(state !== 'aim' && state !== 'back');
       if (state !== 'moving') return;
       const g = goal(),
         a = Math.atan2(g[0] - spot.x, g[1] - spot.z);
-      if (me.cart || far() > 25) bringCart(a);
+      if (me.cart) cart = me.cart;
       player.place(spot.x - Math.sin(a), spot.z - Math.cos(a), a + Math.PI);
+      bringCart(a);
       address();
     });
   };
