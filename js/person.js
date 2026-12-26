@@ -35,11 +35,11 @@ export const LOOKS = {
   },
   wear: { label: 'Upper body', set: { hoodie: 'Hoodie', crew: 'Sweatshirt', tee: 'T-shirt', jacket: 'Letter jacket', coat: 'Winter coat' } },
   top: {
-    label: 'Its colour',
+    label: 'Colour, upper body',
     set: { black: '#1d1d1f', gold: '#cf9a2e', white: '#e2ded4', grey: '#8d8f92', maroon: '#74232e', navy: '#27385a', green: '#3d6049', sky: '#7fa3bd', rose: '#c08585' },
   },
   low: { label: 'Lower body', set: { jeans: 'Jeans', slacks: 'Loose trousers', leggings: 'Leggings', shorts: 'Shorts', skirt: 'Skirt' } },
-  legs: { label: 'Its colour', set: { denim: '#3b5072', black: '#26262a', khaki: '#a8916c', grey: '#74767a', olive: '#575a40', navy: '#2b3550' } },
+  legs: { label: 'Colour, lower body', set: { denim: '#3b5072', black: '#26262a', khaki: '#a8916c', grey: '#74767a', olive: '#575a40', navy: '#2b3550' } },
   extra: { label: 'Also', set: { none: 'Nothing', glasses: 'Glasses', bag: 'Backpack', both: 'Glasses and backpack' } },
 };
 export const DEFAULT_LOOK = { body: 'masc', build: 'medium', skin: 'light', hair: 'short', hairColor: 'brown', wear: 'hoodie', top: 'black', low: 'jeans', legs: 'denim', extra: 'none' };

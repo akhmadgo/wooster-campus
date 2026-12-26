@@ -393,7 +393,7 @@ const shoeField = mirror((x, y, z) => {
   return d;
 });
 const shoes = (c) => {
-  const cell = 0.0085 * c,
+  const cell = Math.min(0.0085 * c, 0.034),
     up = clip(polygonise(shoeField, [-0.16, 0.0, -0.1, 0.16, 0.17, 0.2], cell), (x, y) => 0.024 - y),
     // the outline of the foot seen from above, from heel to toe
     foot = [
@@ -409,9 +409,9 @@ const shoes = (c) => {
       [0.165, 0.021],
       [0.172, 0.0],
     ],
-    O = [...foot.map(([z, w]) => [w, z]), ...foot.slice(1, -1).reverse().map(([z, w]) => [-w, z])],
+    O = [...foot.map(([z, w]) => [w, z]), ...foot.slice(1, -1).reverse().map(([z, w]) => [-w, z])].filter((_, i) => c < 3 || i % 2 === 0),
     row = (y, k) => O.map(([w, z]) => [FX + w * k + Math.max(0, z) * 0.05, y + Math.max(0, z - 0.11) ** 1.5 * 0.55, 0.045 + (z - 0.045) * (1 + (k - 1) * 0.5)]),
-    sole = grid([row(0.0, 0.05), row(0.0, 0.94), row(0.004, 1.0), row(0.022, 1.03), row(0.029, 1.0), row(0.03, 0.8)], { loop: true, from: [FX, 0.014, 0.045] });
+    sole = grid(c < 3 ? [row(0.0, 0.05), row(0.0, 0.94), row(0.004, 1.0), row(0.022, 1.03), row(0.029, 1.0), row(0.03, 0.8)] : [row(0.0, 0.96), row(0.024, 1.03), row(0.03, 0.8)], { loop: true, from: [FX, 0.014, 0.045] });
   const out = [
     { slot: 'shoe', bind: shoeBind, field: shoeField, ...up },
     { slot: 'sole', bind: shoeBind, ...pair(sole) },
@@ -468,7 +468,8 @@ const hands = (body, c) => {
         h = smooth(0.515, 0.55, B.armT(x, y));
       o.push(['hand' + S, h], ['fore' + S, 1 - h]);
     };
-  const m = polygonise(f, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.0056 * Math.min(c, 2.4));
+  // from afar a slightly swollen hand, so that coarse steps do not lose the fingers
+  const m = c > 6 ? polygonise((x, y, z) => f(x, y, z) - 0.005, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.024) : polygonise(f, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.0056 * Math.min(c, 2.4));
   return [{ slot: 'skin', bind, field: f, tint: (x, y, z) => (B.armT(x, y) > 0.64 ? [1.02, 0.9, 0.87] : [1, 1, 1]), ...m }];
 };
 
@@ -579,7 +580,7 @@ const head = (body, c) => {
         s = 0.1 * bump(Math.hypot(x - EYE[0], (y - 1.6535) * 1.5), 0, 0.017) * smooth(0.05, 0.07, z) + 0.13 * bump(Math.hypot(x, y - 1.6115), 0, 0.009) * smooth(0.075, 0.085, z);
       return [1 - s * 0.8, 1 - 0.2 * w - s, 1 - 0.22 * w - s];
     },
-    ...clip(polygonise(f, [-0.1, 1.37, -0.12, 0.1, 1.78, 0.13], fine ? 0.0044 * c : 0.0044 * Math.min(c, 4)), (x, y) => 1.395 - y),
+    ...clip(polygonise(f, [-0.1, 1.37, -0.12, 0.1, 1.78, 0.13], fine ? 0.0044 * c : 0.0044 * Math.min(c, c > 6 ? 5.5 : 4)), (x, y) => 1.395 - y),
   });
   if (c > 3) {
     // from afar: dark eyes and brows are enough
@@ -798,7 +799,7 @@ const letterW = (at, cx, cy, w) => {
 };
 
 const hairParts = (style, c) => {
-  const cell = 0.0062 * Math.min(c, 3.4),
+  const cell = 0.0062 * Math.min(c, c > 6 ? 4.5 : 3.4),
     make = (k, box) => {
       const f = HAIR[k],
         m = polygonise(f, box, cell),
@@ -849,7 +850,7 @@ const topParts = (type, body, build, c) => {
     out = [],
     tube = B.arm(T.sl),
     sleeveAt = (x, y, z) => Math.abs(x) > B.SH[0] + 0.02 && B.armT(x, y) > 0.06 && tube(Math.abs(x), y, z) < 0.014,
-    shell = polygonise(f, [-0.5, T.hem - 0.05, -0.2, 0.5, 1.55, 0.21], 0.0115 * c),
+    shell = polygonise(f, [-0.5, T.hem - 0.05, -0.2, 0.5, 1.55, 0.21], Math.min(0.0115 * c, 0.06)),
     cut = clip(clip(shell, (x, y, z) => (sleeveAt(x, y, z) ? -1 : T.hem - y)), (x, y, z) => (sleeveAt(x, y, z) ? B.armT(x, y) - T.cuff : -1));
   const neck = HOLE(B.fem),
     body2 = clip(cut, (x, y, z) => (y > 1.38 ? -neck(x, y, z) : -1));
@@ -932,7 +933,7 @@ const topParts = (type, body, build, c) => {
   }
   if (type === 'tee') {
     const af = mirror(B.arm(0));
-    out.push({ slot: 'skin', bind: B.bind.sleeve, tint: (x, y) => shadeUnder(B.armT(x, y) - T.cuff), ...clip(clip(polygonise(af, [-0.5, 0.85, -0.07, 0.5, 1.4, 0.07], 0.0105 * c), (x, y) => (Math.abs(x) < B.SH[0] - 0.03 ? 1 : 0.1 - B.armT(x, y))), (x, y) => B.armT(x, y) - 0.545) });
+    out.push({ slot: 'skin', bind: B.bind.sleeve, tint: (x, y) => shadeUnder(B.armT(x, y) - T.cuff), ...clip(clip(polygonise(af, [-0.5, 0.85, -0.07, 0.5, 1.4, 0.07], Math.min(0.0105 * c, 0.024)), (x, y) => (Math.abs(x) < B.SH[0] - 0.03 ? 1 : 0.1 - B.armT(x, y))), (x, y) => B.armT(x, y) - 0.545) });
   }
   return out;
 };
@@ -965,7 +966,7 @@ const lowParts = (type, body, build, c) => {
       const k = 1 + 0.24 * bump(y, 0.72, 0.13) * smooth(0, 0.06, z) + 0.1 * bump(y, 0.48, 0.05) * smooth(0.02, 0.06, z) - 0.2 * smooth(0.1, 0.07, y);
       return [k, k, k];
     },
-    ...clip(polygonise(f, [-0.26, to - 0.05, -0.22, 0.26, 1.04, 0.22], 0.0125 * c), (x, y) => to - y),
+    ...clip(polygonise(f, [-0.26, to - 0.05, -0.22, 0.26, 1.04, 0.22], Math.min(0.0125 * c, skirt ? 0.06 : 0.046)), (x, y) => to - y),
   });
   const rows = [[-0.01, 0.0009], [0.004, 0.0012], [0.0055, -0.001], [0.001, -0.007]];
   out.push({ slot: 'legs', bind, tint: () => [0.86, 0.86, 0.86], ...(skirt ? band(f, [0, to + 0.004, 0], [0, -1, 0], rows, N * 2) : pair(band(f, [0.09, to + 0.004, -0.004], [0, -1, 0], rows, N))) });
@@ -973,11 +974,11 @@ const lowParts = (type, body, build, c) => {
     // bare legs and socks
     const g = mirror(B.leg(0)),
       sf = mirror(B.leg((y) => 0.0045));
-    out.push({ slot: 'skin', bind: legBind, tint: (x, y) => shadeUnder(to - y), ...clip(clip(polygonise(g, [-0.17, 0.1, -0.1, 0.17, 0.8, 0.12], 0.0125 * c), (x, y) => 0.18 - y), (x, y) => y - 0.72) });
-    out.push({ slot: 'sock', bind: legBind, field: sf, ...clip(clip(polygonise(sf, [-0.15, 0.04, -0.06, 0.15, 0.26, 0.06], 0.0105 * c), (x, y) => y - 0.205), (x, y) => 0.075 - y) });
+    out.push({ slot: 'skin', bind: legBind, tint: (x, y) => shadeUnder(to - y), ...clip(clip(polygonise(g, [-0.17, 0.1, -0.1, 0.17, 0.8, 0.12], Math.min(0.0125 * c, 0.034)), (x, y) => 0.18 - y), (x, y) => y - 0.72) });
+    out.push({ slot: 'sock', bind: legBind, field: sf, ...clip(clip(polygonise(sf, [-0.15, 0.04, -0.06, 0.15, 0.26, 0.06], Math.min(0.0105 * c, 0.022)), (x, y) => y - 0.205), (x, y) => 0.075 - y) });
   } else if (type === 'leggings') {
     const sf = mirror(B.leg((y) => 0.002));
-    out.push({ slot: 'sock', bind: legBind, field: sf, ...clip(clip(polygonise(sf, [-0.15, 0.04, -0.06, 0.15, 0.16, 0.06], 0.0105 * c), (x, y) => y - 0.112), (x, y) => 0.075 - y) });
+    out.push({ slot: 'sock', bind: legBind, field: sf, ...clip(clip(polygonise(sf, [-0.15, 0.04, -0.06, 0.15, 0.16, 0.06], Math.min(0.0105 * c, 0.022)), (x, y) => y - 0.112), (x, y) => 0.075 - y) });
   }
   out.push(...shoes(c));
   return out;

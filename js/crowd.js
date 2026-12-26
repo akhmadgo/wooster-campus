@@ -7,9 +7,9 @@ const BONES = NAMES.length,
   WIDE = BONES * 3 + SLOTS.length,
   // how coarse the shapes are, and up to what distance they are used
   LEVEL = [
-    [2, 8.5],
-    [3.8, 30],
-    [7.5, 1e9],
+    [2, 7],
+    [3.8, 22],
+    [9, 1e9],
   ];
 
 const SKIN = `
