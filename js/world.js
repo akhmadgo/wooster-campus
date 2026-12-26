@@ -760,6 +760,14 @@ export function props(D, ground, blds, isGrass, U) {
   const yard = furnish({ D, ground, blds, isGrass, cover: paint.low, lamps, solids, U, glow, root: G });
   seats.length = 0;
   seats.push(...yard.seats);
+  // For the students, one entry per bench: x, y of the ground, z and the way someone sitting there faces
+  const pairs = [];
+  for (const q of seats.filter((q) => q.kind === 'bench')) {
+    const p = pairs.find((p) => Math.hypot(p.x - q.x, p.z - q.z) < 1.1 && Math.abs(p.heading - q.heading) < 0.1);
+    if (p) Object.assign(p, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 });
+    else pairs.push({ ...q });
+  }
+  const benches = pairs.map((q) => [q.x, ground.sample(q.x, q.z), q.z, q.heading]);
   // Flags on Kauke
   const kb = blds.find((b) => b.key === 'kauke'),
     flags = [];
@@ -822,5 +830,5 @@ export function props(D, ground, blds, isGrass, U) {
     litter.userData.follow(x, z, yaw);
     flock.update(dt, U.uT.value, x, z, glow.emissiveIntensity > 2);
   };
-  return { G, lamps, glow, flags, sq, solids, seats, update };
+  return { G, lamps, glow, flags, sq, solids, seats, benches, update };
 }

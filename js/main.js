@@ -20,6 +20,7 @@ import { loadEast, joinLand, eastMesh } from './sports/land.js';
 import { fields, neutralEdge } from './sports/fields.js';
 import { TRACK_EDGE } from './sports/places.js';
 import { createSports } from './sports/index.js';
+import { createStudents } from './students.js';
 
 const $ = (i) => document.getElementById(i),
   coarse = matchMedia('(pointer: coarse)').matches,
@@ -222,7 +223,7 @@ async function boot(saved) {
           add(w - 0.1, 1.02, 0, 0.04, 0.16, 0.16, metal);
         }
         campus.add(g);
-        doors.push({ g, a, sg, x: s.a[0] + s.d[0] * o.u, z: s.a[1] + s.d[1] * o.u, y: o.y0, t: 0 });
+        doors.push({ g, a, sg, b, n: s.n, x: s.a[0] + s.d[0] * o.u, z: s.a[1] + s.d[1] * o.u, y: o.y0, t: 0, hold: 0 });
       }
     }
     if (b.spec.sign) {
@@ -457,6 +458,7 @@ async function boot(saved) {
       },
     }),
     { me, place, jump, begin } = player,
+    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors, benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
     V = $('view'),
     byKey = (k) => list.find((b) => b.key === k);
   const door = (b) => {
@@ -812,6 +814,7 @@ async function boot(saved) {
     last = now;
     U.uT.value += dt;
     player.update(dt);
+    students.update(dt);
     const playing = player.playing;
     const px = cam.position.x,
       pz = cam.position.z;
@@ -827,7 +830,7 @@ async function boot(saved) {
     sky.frame(dt, inside, px, cam.position.y, pz);
     halls.tick(me.x, me.z, 3);
     for (const d of doors) {
-      const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - me.x, d.z - me.z) < 3.4 ? 1 : 0;
+      const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - me.x, d.z - me.z) < 3.4 || d.hold > students.clock ? 1 : 0;
       if (d.t !== o) {
         const was = d.t;
         if (!was && playing) sound.play('door-open', { at: [d.x, d.y + 1, d.z] });
@@ -924,6 +927,7 @@ async function boot(saved) {
     begin();
   } else player.welcome();
   window.claude?.hot?.snapshot?.(() => (player.playing ? { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, season, time } : {}));
+  await player.avatar.ready;
   requestAnimationFrame(frameFn);
   say('Start walking');
   $('go').disabled = $('tourBtn').disabled = $('lookBtn0').disabled = false;
@@ -934,6 +938,7 @@ async function boot(saved) {
     surface: () => surface(me.x, me.z, me),
     me,
     player,
+    students,
     avatar: player.avatar,
     carts: player.carts.list,
     get cart() {

@@ -175,3 +175,96 @@ export function polygonise(field, box, cell) {
   }
   return { pos, nor, idx };
 }
+
+// Cut a mesh along a surface: keeps the side where `keep` is negative. The new edge lies exactly on it, so hems are straight.
+export function clip(m, keep, field) {
+  const pos = m.pos,
+    idx = [],
+    d = new Float32Array(pos.length / 3),
+    cut = new Map(),
+    nor = Array.from(m.nor);
+  for (let i = 0; i < d.length; i++) d[i] = keep(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+  const mid = (a, b) => {
+    const k = a < b ? a * 1e6 + b : b * 1e6 + a;
+    let v = cut.get(k);
+    if (v === undefined) {
+      const t = d[a] / (d[a] - d[b]);
+      v = pos.length / 3;
+      for (let i = 0; i < 3; i++) {
+        pos.push(pos[a * 3 + i] + (pos[b * 3 + i] - pos[a * 3 + i]) * t);
+        nor.push(nor[a * 3 + i] + (nor[b * 3 + i] - nor[a * 3 + i]) * t);
+      }
+      cut.set(k, v);
+    }
+    return v;
+  };
+  for (let i = 0; i < m.idx.length; i += 3) {
+    const T = [m.idx[i], m.idx[i + 1], m.idx[i + 2]],
+      out = [];
+    for (let k = 0; k < 3; k++) {
+      const a = T[k],
+        b = T[(k + 1) % 3];
+      if (d[a] <= 0) out.push(a);
+      if (d[a] <= 0 !== d[b] <= 0) out.push(mid(a, b));
+    }
+    for (let k = 2; k < out.length; k++) idx.push(out[0], out[k - 1], out[k]);
+  }
+  return tidy({ pos, nor, idx });
+}
+// Drop points no triangle uses.
+export function tidy({ pos, nor, idx }) {
+  const map = new Int32Array(pos.length / 3).fill(-1),
+    P = [],
+    N = [],
+    I = [];
+  for (const i of idx) {
+    if (map[i] < 0) {
+      map[i] = P.length / 3;
+      P.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+      N.push(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]);
+    }
+    I.push(map[i]);
+  }
+  return { pos: P, nor: N, idx: I };
+}
+
+// A surface given as rows of points; `loop` joins the last column to the first. Faces away from `from` (a point, or one per row).
+export function grid(rows, { loop = false, from = [0, 0, 0] } = {}) {
+  const R = rows.length,
+    C = rows[0].length,
+    pos = [],
+    nor = [],
+    idx = [];
+  let out = 0;
+  const at = (i, j) => rows[Math.max(0, Math.min(R - 1, i))][loop ? (j + C) % C : Math.max(0, Math.min(C - 1, j))];
+  for (let i = 0; i < R; i++)
+    for (let j = 0; j < C; j++) {
+      const p = at(i, j);
+      let q = i,
+        a,
+        b;
+      const l0 = at(i, j - 1),
+        l1 = at(i, j + 1),
+        v0 = at(q - 1, j),
+        v1 = at(q + 1, j);
+      a = [l1[0] - l0[0], l1[1] - l0[1], l1[2] - l0[2]];
+      b = [v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2]];
+      const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        l = Math.hypot(...n) || 1,
+        f = typeof from[0] === 'number' ? from : from[i];
+      out += Math.sign(n[0] * (p[0] - f[0]) + n[1] * (p[1] - f[1]) + n[2] * (p[2] - f[2]));
+      pos.push(p[0], p[1], p[2]);
+      nor.push(n[0] / l, n[1] / l, n[2] / l);
+    }
+  const s = out < 0;
+  if (s) for (let i = 0; i < nor.length; i++) nor[i] = -nor[i];
+  for (let i = 0; i < R - 1; i++)
+    for (let j = 0; j < (loop ? C : C - 1); j++) {
+      const a = i * C + j,
+        b = i * C + ((j + 1) % C),
+        c = a + C,
+        d = b + C;
+      s ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c);
+    }
+  return { pos, nor, idx };
+}
