@@ -489,6 +489,7 @@ async function boot(saved) {
     students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors: doors.filter((d) => !d.low), benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
     V = $('view'),
     byKey = (k) => list.find((b) => b.key === k);
+  player.setPeople(students);
   const door = (b) => {
     const o = b.doors.find((d) => d.main) || b.doors.find((d) => !d.closed) || b.doors[0];
     if (!o) {

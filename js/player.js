@@ -16,8 +16,8 @@ const $ = (i) => document.getElementById(i),
     return null;
   };
 
-// Metres per second: [at first, once you are under way, running]
-const PACE = { out: [3.2, 4.9, 8.4], in: [2.1, 2.3, 4.8] };
+// Metres per second: [the first steps, once you are under way, running]
+const PACE = { out: [1.75, 4.9, 8.4], in: [1.6, 2.3, 4.8] };
 
 // Where carts wait: x, z, heading (0 faces south)
 const CARTS = [
@@ -61,14 +61,20 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     dressing = false, // the look panel is open
     tour = null, // set by the tour: { on(), end() }
     game = null, // a sport in progress: { key(code), step(dt, input), act, camera(dt, cam), label }
+    people = null, // the students, who are in the way like walls are
     offer = null; // set by the sports: what E would start here, { text, go() } or null
 
   // --- Moving ---
   const move = (dx, dz) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
     for (let i = 0; i < n; i++) {
-      const [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, me.y),
-        s = collide.standing(x, z, me.y);
+      let [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, me.y);
+      const p = people?.block(x, z);
+      if (p) {
+        [x, z] = collide.pushOut(p[0], p[1], me.y);
+        if (people.block(x, z)) continue; // between someone and a wall
+      }
+      const s = collide.standing(x, z, me.y);
       if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b)) continue;
       if (!ground.within(x, z)) continue;
       me.x = x;
@@ -537,8 +543,9 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       P = me.b && !archway() ? PACE.in : PACE.out,
       run = on('ShiftLeft', 'ShiftRight') || (stick && l > 0.97 && going > 2.2);
     going = l > 0.1 ? going + dt : Math.max(0, going - dt * 4);
-    const ease = clamp((going - 0.5) / 1.1, 0, 1);
-    let sp = (run && !stick ? P[2] : P[0] + (P[1] - P[0]) * ease * ease * (3 - 2 * ease)) * full;
+    // a walking step or two first, then faster
+    const ease = run ? clamp((going - 0.08) / 0.8, 0, 1) : clamp((going - 0.3) / 1.2, 0, 1);
+    let sp = (P[0] + (P[run && !stick ? 2 : 1] - P[0]) * ease * ease * (3 - 2 * ease)) * full;
     if (stick && run) sp = P[1] + (P[2] - P[1]) * 0.45;
     sp *= 1 - 0.42 * slope;
     const sn = Math.sin(me.yaw),
@@ -721,6 +728,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     setTour: (t) => (tour = t),
     setGame: (g) => ((game = g), release(), refresh()),
     setOffer: (f) => (offer = f),
+    setPeople: (p) => (people = p),
     get cartNear() {
       return me.cart ? null : carts.nearest(me.x, me.z, 1.5);
     },

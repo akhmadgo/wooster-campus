@@ -697,6 +697,50 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
     if (!me.cart && Math.abs(me.y - s.y) < 1.5) from(me.x, me.z, me.vx, me.vz, true);
   };
 
+  // People are solid. Nobody gets closer to anybody than this, and who is closer already may only move away.
+  const room = (s) => (s.rest ? 0.4 : 0.5),
+    out = [0, 0];
+  const block = (x, z) => {
+    let hit = false;
+    for (let n = 0; n < 2; n++)
+      for (const s of all) {
+        const dx = x - s.x,
+          dz = z - s.z,
+          R = room(s);
+        if (Math.abs(dx) > R || Math.abs(dz) > R || Math.abs(s.y - me.y) > 1.2) continue;
+        const was = Math.hypot(me.x - s.x, me.z - s.z),
+          d = Math.hypot(dx, dz),
+          least = Math.min(R, was);
+        if (d >= least - 1e-4 || was < 1e-3) continue;
+        const ux = d > 0.02 ? dx / d : (me.x - s.x) / was,
+          uz = d > 0.02 ? dz / d : (me.z - s.z) / was;
+        x = s.x + ux * least;
+        z = s.z + uz * least;
+        hit = true;
+        bump(s, -ux, -uz);
+      }
+    out[0] = x;
+    out[1] = z;
+    return hit ? out : null;
+  };
+  // You walked into someone: a thud, and they take a step back and look at you
+  const bump = (s, x, z) => {
+    const v = me.vx * x + me.vz * z; // how hard
+    if (v < 0.5) return;
+    if (!(s.hurt > clock)) {
+      sound.play('bump', { at: [s.x, s.y + 1.1, s.z], power: clamp(v / 7, 0.15, 1) });
+      if (v > 1.2) sound.play('murmur', { at: [s.x, s.y + 1.5, s.z], gain: 0.9 });
+    }
+    s.hurt = clock + 1.2;
+    if (s.rest) return;
+    // away from you, and a little to the side they are on already
+    const w = me.vx * z - me.vz * x > 0 ? -0.45 : 0.45,
+      k = clamp(v * 0.5, 0.9, 2.8);
+    s.shove = 0.22;
+    s.sx = (x + z * w) * k;
+    s.sz = (z - x * w) * k;
+  };
+
   const step = (s, dt) => {
     let gx = 0,
       gz = 0,
@@ -807,6 +851,14 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
       converse(s, dt, dMe);
     }
     s.drive?.(dt, s);
+    if (s.hurt > clock) s.look2 = Math.atan2(me.x - s.x, me.z - s.z);
+    if (s.shove > 0 && !(s.flee > 0)) {
+      s.shove -= dt;
+      gx = s.sx;
+      gz = s.sz;
+      quick = 14;
+      face = s.heading;
+    }
     if (s.rest) {
       s.heading += clamp(wrap((face ?? s.heading) - s.heading), -3 * dt, 3 * dt);
       return;
@@ -820,6 +872,14 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
         z = s.z + s.vz * dt;
       const ox = s.x,
         oz = s.z;
+      if (!me.cart && dMe < 1.5 && Math.abs(s.y - me.y) < 1.2) {
+        // nor do they walk into you
+        const a = x - me.x,
+          b = z - me.z,
+          d = Math.hypot(a, b),
+          least = Math.min(room(s), dMe);
+        if (d < least && d > 1e-3) (x = me.x + (a / d) * least), (z = me.z + (b / d) * least);
+      }
       if (s.d < 70) [x, z] = collide.pushOut(x, z, s.y);
       s.x = x;
       s.z = z;
@@ -1030,6 +1090,7 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
   return {
     list: all,
     update,
+    block,
     add,
     remove: (s) => s && !s.gone && drop(s),
     near(x, z, r) {

@@ -225,7 +225,8 @@ export function createRig(look) {
       // set off with the foot that is further back
       const back = (f) => (f.x - o.x) * o.vx + (f.z - o.z) * o.vz,
         f = back(L) < back(R) ? L : R;
-      st.phase = (duty + 1.001 - f.ph + (f.on ? 0 : 0.1)) % 1;
+      // the other foot is under the body already, in the middle of its step: a short first step, not a lunge
+      st.phase = (Math.max(duty + 0.001, 0.5 + duty * 0.42) + 1 - f.ph + (f.on ? 0 : 0.06)) % 1;
     }
     // coming to a stop: a foot in the air comes down from where it is now
     if (!go && st.moving) for (const f of [L, R]) if (!f.on) lift(f, o);
@@ -528,7 +529,9 @@ export function createRig(look) {
       pole.set(Math.sin(yaw * 0.6) + f.s * 0.05, 0.12, Math.cos(yaw * 0.6));
       reach(root, t, LEG.up, LEG.fore, pole, d1, d2);
       setFrom('leg' + S, aim(tq, DOWN, FORWARD, d1, pole));
-      setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, pole));
+      // the front of the shin faces down when the heel comes up behind, so it needs the thigh to tell which side that is
+      p2.copy(pole).normalize().addScaledVector(d1, 0.8);
+      setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, p2));
       e.set(f.pitch, yaw, 0, 'YXZ');
       setFrom('foot' + S, tq.setFromEuler(e));
       e.set(f.on ? -Math.max(0, f.pitch) : -0.25 * Math.max(0, f.pitch), 0, 0);

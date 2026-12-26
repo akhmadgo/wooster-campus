@@ -255,6 +255,10 @@ define('steam', (s) => {
 define('click', (s) => {
   s.tone(620, 0.045, { end: 430, gain: 0.09, wave: 'triangle' });
 });
+define('bump', (s, p) => {
+  s.noise(0.09, { type: 'lowpass', freq: 420, gain: 0.3 + p * 0.4, attack: 0.004 });
+  s.tone(120, 0.09, { end: 62, gain: 0.14 + p * 0.22 });
+});
 define('seat', (s) => {
   s.noise(0.16, { type: 'lowpass', freq: 520, gain: 0.32, attack: 0.02 });
   s.tone(300, 0.07, { end: 210, gain: 0.05, wave: 'triangle', delay: 0.09 });
