@@ -675,6 +675,7 @@ export const B = {
 
   // Academic and shared buildings: exteriors are measured, interiors are furnished impressions.
   kauke: {
+    names: { '-1': 'Lower level', 0: 'First floor', 1: 'Second floor' },
     n: 2,
     h: 5.2,
     year: '1902',
@@ -682,6 +683,7 @@ export const B = {
     wide: 1,
     fz: 1.75,
     arch: { x: -195.4, z0: -1, z1: 16.4, w: 4.6, h: 4.7 },
+    cellar: 1, // a lower level with the café, see cafe.js
     wings: [
       W(
         0,

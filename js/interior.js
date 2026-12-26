@@ -7,6 +7,7 @@ import { prepareModels } from './furniture.js';
 import { furnish, windows } from './rooms.js';
 import { hall, archway, HALLS } from './halls.js';
 import { library } from './library.js';
+import { slots } from './cafe.js';
 import { signMesh } from './signs.js';
 
 const T = 0.055, // half a partition
@@ -128,6 +129,14 @@ function* steps(kit) {
       for (const s of b.segs) outside(kit, s, fi);
       yield;
     }
+  if (b.cellar) {
+    // the lower level is drawn like a library, with its own floor height
+    const { S, CT } = kit;
+    b.cellar.slots = slots(b, b.cellar);
+    Object.assign(kit, { b: b.cellar, CT: b.cellar.h - 0.22 });
+    yield* library(kit, () => open(-1));
+    Object.assign(kit, { b, S, CT });
+  }
   return chunks;
 }
 

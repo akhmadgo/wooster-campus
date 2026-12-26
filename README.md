@@ -6,7 +6,7 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Read in the libraries, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Get a coffee under Kauke, read in the libraries, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season and the time of day, or take the guided tour.
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 | ![Running 400 metres on the track](docs/track.jpg) | ![Golf, hole 1](docs/golf.jpg) |
 | ![Tennis](docs/tennis.jpg) | ![Students outside Timken Science Library](docs/students.jpg) |
 | ![Gault Library](docs/library.jpg) | ![The reading room in Timken Science Library](docs/timken.jpg) |
-| ![The lounge in Babcock Hall](docs/lounge.jpg) | |
+| ![The lounge in Babcock Hall](docs/lounge.jpg) | ![The Old Main Café under Kauke](docs/cafe.jpg) |
 
 ![Campus map with building and room picker](docs/map.jpg)
 
@@ -42,6 +42,7 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
 - `js/library-plans.js`: rooms of the libraries, Lowry and Ebert as rectangles; `js/library.js` builds them, `js/library-rooms.js` and `js/commons.js` furnish them, `js/signs.js` draws the signs, `js/punch.js` cuts the ground above basements
+- `js/cafe.js`, `js/cafe-room.js`: Kauke's lower level, the café and its terrace
 - `js/interior-kit.js`: building blocks and the look of each hall; `js/furniture.js`, `js/interior-textures.js`: models and materials
 - `js/exterior.js`, `js/world.js`: geometry outside
 - `js/main.js`: loading, light, map, frame loop
@@ -63,7 +64,7 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 
 ## Accuracy
 
-Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. Andrews, Gault and Timken libraries follow the floor maps the library publishes; furniture there follows photographs, and the call numbers on the shelves are only spread evenly. Bornhuetter follows the ground, first and upper floor plans its architects, [LTL](https://ltlarchitects.com/bornhuetter-hall), published, and their photographs; the drawings are small, so a room number may be misread, its second floor is drawn like the third, and the study nooks are placed to within a metre. The interiors of Douglass and all other non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
+Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. Andrews, Gault and Timken libraries follow the floor maps the library publishes; furniture there follows photographs, and the call numbers on the shelves are only spread evenly. Bornhuetter follows the ground, first and upper floor plans its architects, [LTL](https://ltlarchitects.com/bornhuetter-hall), published, and their photographs; the drawings are small, so a room number may be misread, its second floor is drawn like the third, and the study nooks are placed to within a metre. Kauke has its lower level: the Old Main Café, with the sunken terrace under the entrance. The counter, pastry case, terrace, steps and glass door follow photographs ([counter](https://openworks.wooster.edu/coronavirus_campus/25/), [entrance](https://openworks.wooster.edu/coronavirus_campus/29/), [architects](https://www.mcfarchitecture.com/highered/kauke-hall)); the size of the room, the tables and the hallway are guesses. The interiors of Douglass and all other non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
 
 The outdoor sculptures, the sundial, the emergency phones and the young black gums on the south walk are placed from the college's own guide, safety map and news, to within a few metres; parking rows and crossings follow a 2023 aerial photo. The sculptures are simplified. Benches, bikes, bins, hydrants, stop signs, name boards, finger posts and cabinets stand where such things usually stand, not where they were recorded, and the look of the boards and phones is a guess.
 

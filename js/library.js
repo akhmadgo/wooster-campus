@@ -188,7 +188,8 @@ function wall(kit, F, l) {
   for (const r of l.runs) {
     const holes = l.doors
         .filter((d) => !d.lift && d.u > r.a && d.u < r.e)
-        .map((d) => ({ u0: d.u - d.w / 2 - r.a, u1: d.u + d.w / 2 - r.a, y0: y - 1, y1: d.top, closed: d.closed })),
+        .map((d) => ({ u0: d.u - d.w / 2 - r.a, u1: d.u + d.w / 2 - r.a, y0: y - 1, y1: d.top, closed: d.closed }))
+        .concat((l.axis || Math.abs(l.c - 0.8) > 0.1 ? [] : b.slots || []).map((q) => ({ u0: q.c - q.w / 2 - r.a, u1: q.c + q.w / 2 - r.a, y0: q.y0, y1: q.y1, closed: 1 }))),
       top = y + (r.tall ? b.h : F.ct),
       L = r.e - r.a;
     let a = 0;
@@ -216,7 +217,7 @@ function wall(kit, F, l) {
             continue;
           }
           kit.skirt(P(u0, s * T), P(u1, s * T), N(s), y, col(S.base), hs);
-          if (S.rail) kit.skirt(P(u0, s * T), P(u1, s * T), N(s), y + 0.86, col(S.rail), hs.map((h) => ({ ...h, y0: 0 })), 0.09);
+          if (S.rail) kit.skirt(P(u0, s * T), P(u1, s * T), N(s), y + 0.86, col(S.rail), hs.filter((h) => h.y0 < y + 0.8).map((h) => ({ ...h, y0: 0 })), 0.09);
           from = i;
         }
       }

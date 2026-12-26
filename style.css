@@ -413,6 +413,9 @@ legend {
   #foot {
     bottom: 172px;
   }
+  #hint {
+    margin-right: 84px;
+  }
   #jumpBtn:not([hidden]) {
     display: block;
     position: fixed;

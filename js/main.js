@@ -212,8 +212,10 @@ async function boot(saved) {
       }
     for (const q of b.solids) solid(...q.slice(0, 4), q[4] ?? -1e3, q[5] ?? 1e3);
     if (b.enter) colliders(b, solid);
+    for (const q of b.cellar?.walls || []) solid(...q);
+    if (b.cellar) gate(...b.cellar.gate);
     const leafM = b.spec.doorColor ? std({ color: b.spec.doorColor, vertexColors: false, roughness: 0.55 }) : doorM;
-    for (const o of b.doors) {
+    for (const o of [...b.doors, ...(b.cellar?.doors || [])]) {
       if (o.closed || !b.enter) continue;
       const s = o.seg,
         leaves = o.w > 1.35 ? 2 : 1,
@@ -253,7 +255,7 @@ async function boot(saved) {
           add(w - 0.1, 1.02, 0, 0.04, 0.16, 0.16, metal);
         }
         campus.add(g);
-        doors.push({ g, a, sg, b, n: s.n, x: s.a[0] + s.d[0] * o.u, z: s.a[1] + s.d[1] * o.u, y: o.y0, t: 0, hold: 0 });
+        doors.push({ g, a, sg, b, n: s.n, x: s.a[0] + s.d[0] * o.u, z: s.a[1] + s.d[1] * o.u, y: o.y0, low: o.low, t: 0, hold: 0 });
       }
     }
     if (b.spec.sign) {
@@ -475,14 +477,14 @@ async function boot(saved) {
       calm,
       isNight: () => time === 'night',
       surface,
-      air: (p) => ({ season, time, quiet: /lib/.test(p.b?.key), trees: p.b ? 0 : Math.min(1, near(p.x, p.z) / 7) }),
+      air: (p) => ({ season, time, quiet: /lib/.test(p.b?.key), cafe: p.b?.cellar && p.y < p.b.f0 - 1.1 && Math.hypot(p.x + 195.4, p.z - 9) < 11 ? [-192, 8.5] : null, trees: p.b ? 0 : Math.min(1, near(p.x, p.z) / 7) }),
       onTeleport: (x, z) => {
         halls.now(x, z);
         tx = 1e9;
       },
     }),
     { me, place, jump, begin } = player,
-    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors, benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
+    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors: doors.filter((d) => !d.low), benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
     V = $('view'),
     byKey = (k) => list.find((b) => b.key === k);
   const door = (b) => {
@@ -587,6 +589,13 @@ async function boot(saved) {
     for (const v of sports.venues) g.append(new Option(v.name, v.key));
     $('find').prepend(g);
   }
+  const cafe = byKey('kauke').cellar.go;
+  {
+    const g = document.createElement('optgroup');
+    g.label = 'Food and coffee';
+    g.append(new Option(cafe.name, cafe.key));
+    $('find').prepend(g);
+  }
   const pick = (b) => {
     sel = b;
     $('find').value = b.key;
@@ -619,7 +628,7 @@ async function boot(saved) {
     // the whole width if it fits well; on a phone the part you are looking at
     const fit = (a, b) => Math.min(c.width / (b - a), c.height / (EXT.z1 - EXT.z0)),
       all = fit(EXT.x0, EXT.x2) > fit(EXT.x0, EXT.x1) * 0.62,
-      east = !all && (sel.venue && sel.key !== 'track'),
+      east = !all && sel.box[0] > EXT.x1,
       x0 = east ? EXT.x2 - (EXT.x1 - EXT.x0) : EXT.x0,
       x1 = all || east ? EXT.x2 : EXT.x1,
       S = fit(x0, x1),
@@ -690,7 +699,7 @@ async function boot(saved) {
     };
   $('mapBtn').onclick = $('mini').onclick = openMap;
   $('mapX').onclick = closeMap;
-  $('find').onchange = (e) => pick(byKey(e.target.value) || sports.venues.find((v) => v.key === e.target.value));
+  $('find').onchange = (e) => pick(byKey(e.target.value) || [cafe, ...sports.venues].find((v) => v.key === e.target.value));
   $('mapC').onclick = (e) => {
     const r = $('mapC').getBoundingClientRect(),
       x = view.ox + (e.clientX - r.left) / view.S,
@@ -714,8 +723,8 @@ async function boot(saved) {
     sports.stop();
     jump(() => {
       const [x, z, y] = sel.venue ? sel.at : door(sel);
-      const q = pushOut(x, z, ground.sample(x, z));
-      place(q[0], q[1], y, null, 0.08);
+      const q = pushOut(x, z, sel.y ?? ground.sample(x, z));
+      place(q[0], q[1], y, sel.y ?? null, sel.y ? 0 : 0.08);
       begin();
     });
   };

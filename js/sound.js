@@ -241,6 +241,17 @@ define('door-shut', (s) => {
   s.noise(0.09, { type: 'lowpass', freq: 800, gain: 0.4 });
   s.noise(0.03, { freq: 2300, q: 4, gain: 0.3, delay: 0.07 });
 });
+// The café: a cup set down on its saucer, and the milk steamer
+define('cup', (s) => {
+  const f = 2300 + Math.random() * 1500;
+  s.tone(f, 0.11, { end: f * 0.99, gain: 0.05 });
+  s.tone(f * 1.63, 0.07, { gain: 0.025 });
+  if (Math.random() < 0.5) s.tone(f * 1.08, 0.08, { gain: 0.03, delay: 0.09 });
+});
+define('steam', (s) => {
+  s.noise(1.9, { type: 'highpass', freq: 2600, to: 3800, gain: 0.05, attack: 0.25 });
+  s.noise(1.5, { freq: 640, to: 900, q: 5, gain: 0.05, attack: 0.3, delay: 0.2 });
+});
 define('click', (s) => {
   s.tone(620, 0.045, { end: 430, gain: 0.09, wave: 'triangle' });
 });
@@ -301,6 +312,7 @@ define('cricket', (s) => {
 // --- The air around you ---
 let wind, leaves, hush, hum, tyres;
 let gust = 0,
+  clink = 1,
   chirp = 2,
   insect = 0,
   clock = 0;
@@ -327,6 +339,10 @@ export const around = (dt, w) => {
       d = rnd(r * 0.3, r);
     return [w.x + Math.cos(a) * d, w.y + h * 0.4, w.z + Math.sin(a) * d];
   };
+  if (w.cafe && (clink -= dt) < 0) {
+    clink = rnd(0.7, 3.2);
+    play(Math.random() < 0.12 ? 'steam' : 'cup', { at: [w.cafe[0] + rnd(-1, 1), w.y + 1, w.cafe[1] + rnd(-2, 2)] });
+  }
   if (!out) return;
   if (!night && (chirp -= dt) < 0) {
     chirp = winter ? rnd(9, 22) : w.season === 'fall' ? rnd(4, 11) : rnd(1.6, 6);

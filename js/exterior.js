@@ -4,6 +4,7 @@ import { Buf, col, shade } from './geo.js';
 import { B } from './plans.js';
 import { FACADES, STYLES } from './facades.js';
 import { trimPlan } from './library-plans.js';
+import { terrace } from './cafe.js';
 
 for (const k in FACADES) Object.assign(B[k], FACADES[k]);
 
@@ -108,6 +109,8 @@ export function openings(b) {
     for (const z of [S.arch.z0, S.arch.z1]) {
       const q = near([S.arch.x, z], null, 1);
       if (q) add(q.s, { u: q.u, w: S.arch.w, y0: b.f0, y1: b.f0 + S.arch.h, floor: 0, type: 'arch' });
+      // the café door under the bridge
+      if (q && b.cellar && z > 0) add(q.s, { u: q.u, w: 4.3, y0: b.cellar.f0, y1: b.f0 - 0.4, floor: -1, type: 'gap', closed: 1 });
     }
   for (const q of b.doorAt) {
     const m = near(q.p, q.n, 2.4),
@@ -1660,36 +1663,7 @@ const EXTRA = {
       plate(M.trim, pl, q * 5.5 - 0.95, q * 5.5 + 0.95, g + 5.42, g + 5.55, 0.2, TR);
       b.solids.push([s.a[0] + a, z + 0.6, s.a[0] + c, z + 0.6], [s.a[0] + q * 7.35, z - 3.4, s.a[0] + q * 7.35, z + 0.6]);
     }
-    // stone cheek walls and white railings over the areaways either side of the arch
-    const W = col('#e6e4dc');
-    for (const q of [-1, 1]) {
-      const run = [
-        [3.75, 16.5],
-        [3.75, 18.3],
-        [10.8, 18.3],
-        [10.8, 13.1],
-      ].map(([x, zz]) => [-195.4 + q * x, zz]);
-      for (let i = 0; i < 3; i++) {
-        const a = run[i],
-          c = run[i + 1],
-          L = Math.hypot(c[0] - a[0], c[1] - a[1]),
-          d = [(c[0] - a[0]) / L, (c[1] - a[1]) / L],
-          y0 = Math.max(groundAt(...a), groundAt(...c)),
-          m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
-          hi = i ? 0.35 : 0.85;
-        b.solids.push([...a, ...c]);
-        M.trim.box(m[0], m[1], d, L / 2 + 0.18, 0.18, y0 - 1.5, y0 + hi, TR, 1.6, 'b');
-        M.trim.box(m[0], m[1], d, L / 2 + 0.24, 0.24, y0 + hi, y0 + hi + 0.1, TR, 1.6);
-        if (!i) continue;
-        for (const h of [0.12, 0.85, 1]) M.dark.beam([a[0], y0 + hi + h, a[1]], [c[0], y0 + hi + h, c[1]], 0.04, W);
-        const n = Math.round(L / 0.26);
-        for (let j = 0; j <= n; j++) {
-          const big = j % 7 === 0,
-            r = big ? 0.045 : 0.012;
-          M.dark.box(a[0] + (d[0] * L * j) / n, a[1] + (d[1] * L * j) / n, d, r, r, y0 + hi, y0 + hi + (big ? 1.12 : 1), W, 1, 'tb');
-        }
-      }
-    }
+    terrace({ b, M, TR, BR });
   },
   // Holden: stone shelf over the arched door between the twin turrets
   shelf({ M, TR, g }, x, z0, z1, y) {

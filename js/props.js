@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Buf, col, inPoly, edgeDist, segDist } from './geo.js';
 import * as T from './textures.js';
 import * as P from './parts.js';
+import { TABLES } from './cafe.js';
 
 export const flowerBeds = []; // [x, z, along, across, half depth], read by planting() for bare soil
 export const saplings = []; // extra trees: [x, z, height, radius, kind, hue]
@@ -291,6 +292,11 @@ export function furnish({ D, ground, blds, isGrass, cover, lamps, solids, U, glo
     near('bissman', pic, 3, 1.3);
     near('kittredge', pic, 2, 1.3);
     near('compton', sun, 4, 1.5);
+    const kc = byKey('kauke').cellar;
+    TABLES.forEach(([x, z], i) => {
+      yard.put(plain, x, kc.f0, z, i * 1.3);
+      solids.push([x, z, 0.62]);
+    });
     for (const [x, z] of [[91, -24], [91, -18], [91, -12], [106, 0.2], [101.5, -0.3]]) if (outside(x, z, 1.6)) place(plain, x, z, R() * 6, { kind: 'table', room: 1.4 });
   }
 

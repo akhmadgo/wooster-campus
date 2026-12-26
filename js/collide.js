@@ -134,12 +134,17 @@ export function createCollision(ground, list, boxD) {
   };
 
   const cand = [];
+  // Sunken terraces: open air with floors of their own
+  const wells = list.filter((b) => b.cellar).map((b) => b.cellar.well),
+    well = (x, z) => wells.find((w) => w.covers(x, z));
   const building = (x, z, y) => list.find((b) => b.enter && boxD(b, x, z) <= 0 && inside(b, x, z, y)) || null;
   // Every walkable height at a point, and the building it belongs to
   const heights = (x, z, y) => {
     cand.length = 0;
     const bl = building(x, z, y);
+    const w = !bl && well(x, z);
     if (bl) floorsAt(bl, x, z, cand);
+    else if (w) w.heights(x, z, cand);
     else cand.push(ground.sample(x, z));
     for (const b of list)
       if (boxD(b, x, z) < 9)
@@ -208,13 +213,14 @@ export function createCollision(ground, list, boxD) {
   };
   // Lowest and highest place for the camera above a point, for someone standing at height y
   const headroom = (x, z, y) => {
-    const b = heights(x, z, y);
+    const bl = heights(x, z, y),
+      b = bl || well(x, z);
     let low = b ? -1e9 : ground.sample(x, z),
       high = 1e9;
     for (const c of cand)
       if (c <= y + 1.05) low = Math.max(low, c);
       else if (b) high = Math.min(high, c - 0.36);
-    if (b) high = Math.min(high, b.f0 + b.n * b.h - 0.24);
+    if (bl) high = Math.min(high, bl.f0 + bl.n * bl.h - 0.24);
     return [low, high];
   };
   return { solid, gate, pin, movers, pushOut, hull, building, standing, footing, sweep, headroom };
