@@ -54,6 +54,7 @@ Also on the map under Sports and clubs. Walk up to the group and press F.
 - **A Round of Monkeys** (a cappella): sing Auld Lang Syne under the arch, one key, in time.
 - **Guitar at the arch**, at night except in winter: students sit at Kauke Arch with a guitar and sing. Sit down with them and sing Red River Valley, an old folk song.
 - **Hammocks**, in summer: students read between the trees. One hammock is free for you: swing, read, or doze.
+- **A horse and buggy** trots along Beall Avenue now and then, as Amish neighbours do in Wayne County. It stops if you stand in its way.
 - **Ballroom Dance Club**: a waltz, with the arrow keys in time.
 - **Ultimate Frisbee**: as many passes as you can in 75 seconds.
 - **Historical Fencing Club**: parry, lunge, first to five touches.

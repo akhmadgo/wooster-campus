@@ -142,7 +142,7 @@ export function createHammocks({ me, player, ui, scene, trees, ground, collide, 
     return Object.assign(o, { x: h.x - h.dz * side, z: h.z + h.dx * side, y: h.y, vx: 0, vz: 0, heading: h.head });
   };
   const fetch = (h) => {
-    const s = students.add({ spot: [h.x, h.z, h.head], activity: 'club', look: { wear: 'tee', low: Math.random() < 0.6 ? 'shorts' : 'jeans', extra: Math.random() < 0.3 ? 'glasses' : 'none' } });
+    const s = students.add({ spot: [h.x, h.z, h.head], activity: 'club', look: { wear: 'tee', low: Math.random() < 0.85 ? 'shorts' : 'jeans', extra: Math.random() < 0.3 ? 'glasses' : 'none' } });
     if (!s) return;
     h.leaf = book(COVER[(Math.random() * COVER.length) | 0]);
     s.rig.group.add(h.leaf);

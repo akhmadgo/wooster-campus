@@ -32,11 +32,11 @@ const CROWD = {
 };
 // What they wear
 const WEAR = {
-  spring: { wear: { tee: 5, crew: 3, hoodie: 4, jacket: 1 }, low: { shorts: 2, jeans: 5, slacks: 2, leggings: 2, skirt: 1.5 } },
-  rain: { wear: { jacket: 5, hoodie: 5, coat: 2 }, low: { jeans: 6, slacks: 2, leggings: 3 } },
-  summer: { wear: { tee: 9, crew: 1, hoodie: 1 }, low: { shorts: 5, jeans: 3, slacks: 1, leggings: 1, skirt: 2 } },
-  fall: { wear: { hoodie: 5, crew: 4, jacket: 3, tee: 1 }, low: { jeans: 6, slacks: 2, leggings: 3 } },
-  winter: { wear: { coat: 9, jacket: 1 }, low: { jeans: 6, slacks: 2, leggings: 2 } },
+  spring: { wear: { tee: 7, crew: 2, hoodie: 5, jacket: 0.3 }, low: { shorts: 8, jeans: 3, slacks: 1, leggings: 1.5, skirt: 1.5 } },
+  rain: { wear: { jacket: 3, hoodie: 7, coat: 1.5 }, low: { shorts: 3, jeans: 5, slacks: 2, leggings: 2 } },
+  summer: { wear: { tee: 9, crew: 1, hoodie: 1 }, low: { shorts: 11, jeans: 1.5, slacks: 0.5, leggings: 0.7, skirt: 2 } },
+  fall: { wear: { hoodie: 7, crew: 3, jacket: 1, tee: 4 }, low: { shorts: 6, jeans: 5, slacks: 1.5, leggings: 2 } },
+  winter: { wear: { coat: 9, jacket: 1 }, low: { shorts: 0.6, jeans: 6, slacks: 2, leggings: 2 } },
 };
 let wet = false; // rain: hoods and jackets
 const dressed = (season, inside) => {

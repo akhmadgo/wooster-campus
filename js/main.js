@@ -21,6 +21,7 @@ import { loadEast, joinLand, eastMesh } from './sports/land.js';
 import { rain, another } from './weather.js';
 import { fields, neutralEdge } from './sports/fields.js';
 import { TRACK_EDGE } from './sports/places.js';
+import { createBuggy } from './buggy.js';
 import { createSports } from './sports/index.js';
 import { createStudents } from './students.js';
 
@@ -518,6 +519,7 @@ async function boot(saved) {
 
   const tour = createTour({ player, ground, byKey }),
     sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night', students, list, isGrass, wet: () => U.uWet.value > 0, season: () => season, dark: () => window.campus?.set(season, 'night', 'clear') });
+  const buggy = createBuggy({ scene, ground, me, students, night: () => time === 'night' });
   $('go').onclick = () =>
     jump(() => {
       place(-195.4, 96, 0, null, 0.06);
@@ -918,6 +920,7 @@ async function boot(saved) {
     player.update(dt);
     sports.update(dt);
     students.update(dt);
+    buggy.update(dt);
     const playing = player.playing;
     const px = cam.position.x,
       pz = cam.position.z;
@@ -1033,6 +1036,7 @@ async function boot(saved) {
   $('go').focus({ preventScroll: true });
   window.campus = {
     sound,
+    buggy,
     playSound: (n) => sound.play(n, { power: 0.8 }),
     surface: () => surface(me.x, me.z, me),
     me,
