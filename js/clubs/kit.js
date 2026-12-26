@@ -19,6 +19,33 @@ export const hand = (rig, S, p, along = [0, 0.6, 0.8], out = [0.8, -1, -0.3]) =>
   inReach(rig, S, at, 0.6);
   hold(rig, S, at, al.set(...along).normalize(), out);
 };
+// An open hand: wrist at w, fingers pointing along f, the palm towards p, elbow out to o, k: how far the fingers are closed
+const REST_F = { L: V(...ARM.dir), R: V(-ARM.dir[0], ARM.dir[1], 0) },
+  hf = V(),
+  hp = V(),
+  ht = V(),
+  hw = V(),
+  hr = V(),
+  hd = V(),
+  he = V(),
+  hq = new THREE.Quaternion();
+export const palm = (rig, S, w, f, p, o, k = 0.3) => {
+  const s = S === 'L' ? 1 : -1,
+    c = rig.B.chest.userData;
+  hw.copy(w);
+  inReach(rig, S, hw, 0.52);
+  hr.copy(rig.B['arm' + S].position).applyQuaternion(c.q).add(c.p);
+  hf.copy(f).normalize();
+  hp.copy(p).addScaledVector(hf, -hf.dot(p)).normalize();
+  ht.crossVectors(hp, hf).multiplyScalar(s); // the side of the thumb
+  rig.aim(hq, FRONT, REST_F[S], ht, hf);
+  al.set(s * o[0], o[1], o[2]);
+  rig.reach(hr, hw, ARM.up, ARM.fore, al, hd, he);
+  al.negate();
+  rig.arm(S, s, hd, he, al, null);
+  rig.setFrom('hand' + S, hq);
+  rig.curl(S, k);
+};
 export const lean = (rig, fwd, turn = 0, side = 0) => {
   rig.setFrom('spine', back(turned, fwd * 0.6, turn * 0.5, side * 0.6));
   rig.setFrom('chest', back(turned, fwd, turn, side));

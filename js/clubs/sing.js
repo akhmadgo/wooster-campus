@@ -1,5 +1,5 @@
 // Singing with an a cappella group: one button, in time with the words.
-import { pose, hand, lean, lens, strip, toward, wrap, IDLE } from './kit.js';
+import { V, pose, hand, palm, lean, lens, strip, toward, wrap, IDLE } from './kit.js';
 import { syne, valley, note } from './tunes.js';
 import { acoustic } from './guitar.js';
 import { sound } from '../sports/sounds.js';
@@ -12,29 +12,58 @@ const sway = (o, beat) =>
     for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (0.17 + 0.13 * k), 1.02 + 0.16 * k + 0.02 * w * s, 0.24 + 0.06 * k], [-s * 0.5, 0.1, 0.8], [1, -0.8, -0.3]);
   });
 
-// Sitting in the ring: swaying, and now and then a hand on the knee in time
+// Sitting in the ring: swaying, hands on the knees, one patting in time; some clap along
+const w1 = V(),
+  f1 = V(),
+  p1 = V();
 const sit = (o, beat) =>
   pose((rig, t, dt, a) => {
     const u = (a.at ?? t) / beat,
-      w = Math.sin(u * Math.PI * 0.5 + o * 0.4);
+      w = Math.sin(u * Math.PI * 0.5 + o * 0.4),
+      claps = o % 3 === 1;
     lean(rig, 0.1 + 0.02 * w, 0.05 * w, 0.07 * w);
-    if (o % 2) return;
-    const tap = Math.abs(Math.sin(u * Math.PI));
-    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (0.03 + 0.07 * tap), 0.46, 0.3], [-s * 0.1, 0.7, 0.6]);
+    // apart, and together on every second beat
+    const c = Math.pow(Math.abs(Math.cos((u * Math.PI) / 2)), 1.6),
+      pat = Math.pow(Math.abs(Math.sin(u * Math.PI)), 0.7);
+    for (const s of [1, -1]) {
+      const S = s > 0 ? 'L' : 'R';
+      if (claps) palm(rig, S, w1.set(s * (0.03 + 0.09 * c), 0.55 + s * 0.008, 0.27), f1.set(-s * 0.05, 0.62, 0.78), p1.set(-s, 0, 0), [0.8, -1, -0.2], 0.12);
+      else palm(rig, S, w1.set(s * 0.225, 0.315 + (s < 0 ? 0.05 * pat : 0), 0.235), f1.set(s * 0.45, -0.3 + (s < 0 ? 0.25 * pat : 0), 0.85), p1.set(0, -1, -0.2), [0.9, -0.5, -0.5], 0.22);
+    }
   }, { seated: true });
-const strum = (axe, beat) =>
-  pose((rig, t, dt, a) => {
+// Playing: the left hand comes from below, its fingers over the strings; the right one strums at the sound hole
+const strum = (axe, beat) => {
+  const along = V(),
+    up = V(),
+    out = V();
+  return pose((rig, t, dt, a) => {
     const u = (a.at ?? t) / beat,
-      w = Math.sin(u * Math.PI * 0.5),
-      s = Math.sin(u * Math.PI * 2) * 0.045,
-      up = 0.3;
-    lean(rig, 0.2, -0.1, 0.04 * w);
-    axe.position.set(-0.1, 0.36, 0.24);
-    axe.rotation.set(-0.16, 0, up);
-    hand(rig, 'R', [-0.06, 0.39 + s, 0.35], [0.7, 0.3, 0.5], [-1, 0.1, -0.2]);
-    const k = 0.5 + 0.1 * Math.sin(Math.floor(u / 4) * 2.1);
-    hand(rig, 'L', [-0.1 + Math.cos(up) * k, 0.33 + Math.sin(up) * k, 0.3], [-0.2, 0.9, 0.3], [1, -0.8, -0.2]);
+      w = Math.sin(u * Math.PI * 0.5);
+    lean(rig, 0.16, -0.06, 0.03 * w);
+    axe.position.set(-0.1, 0.375, 0.25);
+    axe.rotation.set(-0.2, -0.3, 0.46, 'YXZ');
+    along.set(1, 0, 0).applyQuaternion(axe.quaternion);
+    up.set(0, 1, 0).applyQuaternion(axe.quaternion);
+    out.set(0, 0, 1).applyQuaternion(axe.quaternion);
+    const on = (v, x, y, z) => v.copy(axe.position).addScaledVector(along, x * axe.scale.x).addScaledVector(up, y * axe.scale.x).addScaledVector(out, z * axe.scale.x);
+    // from chord to chord the hand slides along the neck
+    const c = u / 4,
+      n = Math.floor(c),
+      place = (i) => 0.56 + 0.055 * Math.sin(i * 2.1),
+      k = Math.min(1, (c - n) * 9),
+      x = place(n - 1) + (place(n) - place(n - 1)) * k * k * (3 - 2 * k);
+    on(w1, x, -0.125, 0.04);
+    f1.copy(up).multiplyScalar(0.86).addScaledVector(out, 0.5);
+    p1.copy(out).multiplyScalar(-0.86).addScaledVector(up, 0.5);
+    palm(rig, 'L', w1, f1, p1, [0.7, -1, -0.1], 0.62 - 0.14 * Math.sin(Math.min(1, k) * Math.PI));
+    // down on the beat, up in between
+    const s = Math.cos(u * Math.PI * 2);
+    on(w1, 0.075, 0.075 + 0.035 * s, 0.115);
+    f1.copy(along).multiplyScalar(0.72).addScaledVector(up, -0.68 + 0.22 * s).addScaledVector(out, -0.12);
+    p1.copy(out).negate().addScaledVector(up, -0.25);
+    palm(rig, 'R', w1, f1, p1, [1, -0.15, -0.35], 0.4);
   }, { seated: true });
+};
 // What is sung, and how. you: your place from the middle of the group, and which way you face
 const SONGS = {
   syne: { title: 'Auld Lang Syne', make: syne, you: [0, 1.1, Math.PI], me: (b) => sway(2, b), act: (s, j, b) => sway(j, b), ask: 'Sing with the a cappella group', about: 'Five voices, no instruments. The song is Auld Lang Syne.', cam: [-0.2, 1.12, 5.1, 48] },
@@ -203,6 +232,7 @@ export function createSing({ me, player, ui, ground, coarse, quit }, club, which
 export const bring = (s, i) => {
   if (i) return;
   s.axe = acoustic();
+  s.axe.scale.setScalar(0.88);
   s.rig.group.add(s.axe);
 };
 // In a half circle, facing south, out of the arch

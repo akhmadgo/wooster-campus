@@ -28,7 +28,7 @@ const LIST = [
     note: 'In winter only: fill Kauke Arch with snow, hoping for a day without classes. Going there from the map brings the winter.', src: 'A custom of more than 60 years: the legend says a full arch cancels classes (Wooster Voice, wooster.edu). The clock and the number of people are made up.' },
   { key: 'acappella', name: 'A Round of Monkeys', title: 'Sing with A Round of Monkeys', x: -195.4, z: 21.5, view: 0, r: 5, make: createSing, stand: CHOIR, winterZ: 33, day: true, wear: { wear: 'jacket', top: 'black', low: 'slacks', legs: 'khaki' },
     note: 'A cappella group for all voices. Sing Auld Lang Syne with them at Kauke Arch.', src: GUESS },
-  { key: 'guitar', name: 'Guitar at the arch', title: 'Sing along', x: -193.6, z: 20.2, view: 0, r: 4.6, make: (all, c) => createSing(all, c, 'valley'), night: true, rest: 'cross', bring,
+  { key: 'guitar', name: 'Guitar at the arch', title: 'Sing along', x: -193.6, z: 20.2, view: 0, r: 4.6, make: (all, c) => createSing(all, c, 'valley'), night: true, rest: 'cross', bring, wear: { low: 'jeans' },
     stand: [3.14, 0.95, 1.7, 2.42, 3.86, 4.58, 5.33].map((a) => ({ x: Math.sin(a) * 1.25, z: Math.cos(a) * 1.25, h: a + Math.PI })),
     note: 'At night, except in winter, students sit at Kauke Arch with a guitar and sing. Going there from the map brings the night.', src: 'That students play and sing at the arch at night is known. The song and the people are chosen freely.' },
   { key: 'ballroom', name: 'Ballroom Dance Club', title: 'Dance with the Ballroom Dance Club', x: 6, z: -12, view: 0, r: 6, make: createDance, stand: ring(5, 1.9), wear: { wear: 'crew', low: 'slacks', legs: 'black' },
