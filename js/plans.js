@@ -806,14 +806,15 @@ export const B = {
   },
   lowry: {
     n: 2,
-    h: 3.7,
+    h: 4.2,
     plan: 1,
+    names: { '-1': 'Lower level', 0: 'Main floor', 1: 'Upper floor' },
     doors: [
       { at: [15.4, -8], w: 3, glass: 1 },
       { at: [47, 19.6], w: 2.6, glass: 1 },
-      { at: [78.7, -10], w: 3, glass: 1 },
+      { at: [78.7, -10], w: 3, glass: 1, floor: -1, fill: 1 }, // level with the terrace
     ],
-    note: 'The student center: dining hall, bookstore, mail center, the WOO 91 radio station and The Alley.',
+    note: 'The student center, renewed in 2021-23. Lower level: bookstore, mail center, MacLeod’s, The Alley and WOO 91. Main floor: Brush Lobby and dining. Upper floor: the Upper Commons, student life offices and meeting rooms.',
   },
   kittredge: {
     n: 1,

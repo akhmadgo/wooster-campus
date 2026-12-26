@@ -29,7 +29,11 @@ export function* library(kit, open) {
     for (const r of b.rooms.filter((q) => q.floor === k && 'SV'.includes(q.type))) {
       if (r.type === 'S') {
         r.flip = Math.sign(r.du[0] * r.dv[1] - r.du[1] * r.dv[0]);
+        // under a roof that is lower than a full storey
+        const CT = kit.CT;
+        if (P.pits && r.last) kit.CT = F.ct;
         stairs(kit, r);
+        kit.CT = CT;
       }
       yield;
     }
@@ -368,14 +372,15 @@ function decks(kit, F, lines) {
       const q = b.data.parts[i];
       if (q.e < y + 2.2) continue;
       const own = shafts.filter((h) => inPoly((h[0] + h[2]) / 2, (h[1] + h[3]) / 2, q.p)),
-        ring = own.map(([x0, z0, x1, z1]) => [
-          [x0, z0],
-          [x1, z0],
-          [x1, z1],
-          [x0, z1],
-        ]);
-      kit.buf(S.floor).poly(q.p, y - 0.02, true, S.floorK || [1, 1, 1], 1, ring);
-      kit.buf(S.ceil || 'grid').poly(q.p, y + F.ct + 0.02, false, CEIL, 1, ring);
+        ring = (list) =>
+          own.concat(list || []).map(([x0, z0, x1, z1]) => [
+            [x0, z0],
+            [x1, z0],
+            [x1, z1],
+            [x0, z1],
+          ]);
+      kit.buf(S.floor).poly(q.p, y - 0.02, true, S.floorK || [1, 1, 1], 1, ring(L.voids));
+      kit.buf(S.ceil || 'grid').poly(q.p, y + F.ct + 0.02, false, CEIL, 1, ring(up?.voids));
     }
   // edges of the floor round an opening, seen from below
   for (const q of [...L.voids, ...flights])
@@ -392,7 +397,7 @@ function decks(kit, F, lines) {
 function* lining(kit, F, lines) {
   const { b, S, y, L } = F;
   if (!kit.build || L.foot) return;
-  const top = y + b.h;
+  const top = y + (b.plan.pits && F.k === b.n - 1 ? F.ct + 0.05 : b.h);
   for (const s of b.segs) {
     if (s.y0 != null && s.y0 > y + 0.5) continue;
     const at = (u, o) => [s.a[0] + s.d[0] * u - s.n[0] * o, s.a[1] + s.d[1] * u - s.n[1] * o],
