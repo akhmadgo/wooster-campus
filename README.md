@@ -4,6 +4,10 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 **[Play it in your browser](https://akhmadgo.github.io/wooster-campus/)**
 
+[![Watch the trailer, 52 seconds with sound](docs/trailer.jpg)](https://akhmadgo.github.io/wooster-campus/docs/trailer.mp4)
+
+*Click the picture for the trailer: 52 seconds, with sound, filmed in the game.*
+
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
 Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Get a coffee under Kauke, read in the libraries, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season and the time of day, or take the guided tour.
