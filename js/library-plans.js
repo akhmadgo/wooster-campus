@@ -17,10 +17,13 @@
 //   boxes    rectangles that together cover the building, where its outline is not made of rectangles
 //   outline  the parts of the building (campus.json) that make its outline, then
 //   gaps     wide openings to the building next door: [x, z, width, floor]
+import { CAFE_PLAN } from './cafe.js';
+
 const YELLOW = '#e9c25a',
   STAFF = { staff: 1 };
 
 export const PLANS = {
+  kaukecafe: CAFE_PLAN,
   andrewslib: {
     low: 2,
     shafts: [

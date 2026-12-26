@@ -618,6 +618,7 @@ export const B = {
     wide: 1,
     fz: 1.75,
     arch: { x: -195.4, z0: -1, z1: 16.4, w: 4.6, h: 4.7 },
+    cellar: 1, // a lower level with the café, see cafe.js
     wings: [
       W(
         0,

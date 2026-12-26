@@ -5,6 +5,7 @@ import { seat, hearth } from './rooms.js';
 import { boxes, within, DIR } from './library-plans.js';
 import { rail, roomOf } from './library.js';
 import { COMMONS, COMMONS_LOOK, commonsRoom } from './commons.js';
+import { CAFE_LOOK } from './cafe-room.js';
 
 const TH = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }, // the way a model faces
   WHITE = '#f3f1ea',
@@ -64,6 +65,7 @@ export const LOOK = {
     loungePanel: null,
   },
   ...COMMONS_LOOK,
+  kaukecafe: CAFE_LOOK,
 };
 
 // Library of Congress classes as [class, last number, share of the shelves]; the numbers on the shelf ends are spread evenly between them.
@@ -451,7 +453,7 @@ export function* furnishFloor(kit, F) {
           (x, z) => F.inside(x, z) && !roomOf(F, x, z) && !F.b.plan.flights?.some((f) => f.k === F.k && within(f.at, x, z, 0.4)) && !F.b.plan.levels[F.k + 1]?.voids?.some((v) => within(v, x, z, 0.5)),
         );
   yield;
-  yield* FLOORS[F.b.key][F.k]?.(kit, F, Q) || [];
+  yield* FLOORS[F.b.key]?.[F.k]?.(kit, F, Q) || [];
   // way out signs over the stairs
   for (const r of F.L.rooms)
     if (r.shaft && !r.lift && r.doors.length) {

@@ -2,6 +2,7 @@
 import { B } from './plans.js';
 import { inPoly } from './geo.js';
 import { addPlan, planFloors } from './library-plans.js';
+import { cellar } from './cafe.js';
 
 const WIDTH = {
   s: 2.9,
@@ -389,6 +390,10 @@ export function layout(D) {
       r.base = r.floor === 0; // nothing below it
       r.last = r.floor === b.n - 1; // no flight going up
     }
+  if (S.cellar) {
+    b.low = 1;
+    b.cellar = cellar(b, addPlan);
+  }
   for (const d of S.doors || []) {
     const r = d.room && b.rooms.find((q) => q.num === d.room);
     if (r) r.way = 1;
@@ -431,6 +436,7 @@ function windows(b, G, R) {
 // Which building (if any) covers this point, and what floor heights are walkable there.
 export function floorsAt(b, x, z, out) {
   let hit = false;
+  if (b.cellar) floorsAt(b.cellar, x, z, out);
   if (b.plan) planFloors(b, x, z, out);
   for (const r of b.stairs) {
     const px = x - r.c[0],
@@ -458,6 +464,7 @@ export function floorsAt(b, x, z, out) {
 }
 export const inside = (b, x, z) => b.data.parts.some((p) => !p.open && inPoly(x, z, p.p));
 export function roomAt(b, x, z, y) {
+  if (b.cellar && y < b.f0 - 1.1) return { ...roomAt(b.cellar, x, z, y), floor: -1 };
   const fi = Math.max(-(b.low || 0), Math.min(b.n - 1, Math.round((y - b.f0) / b.h - 0.2)));
   for (const r of b.rooms) {
     if (r.floor !== fi) continue;

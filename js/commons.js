@@ -1,6 +1,7 @@
 // Lowry Student Center and Ebert Art Center. What each floor holds comes from the college's pages; the arrangement is a guess.
 import { TONE } from './interior-kit.js';
 import { CELL, poster } from './interior-textures.js';
+import { CAFE_ROOMS } from './cafe-room.js';
 
 const WHITE = '#f3f1ea',
   BLACK = '#1b1b1e',
@@ -260,6 +261,7 @@ const office = (kit, Q, { a, c, e, g, X, Z, W }, i) => {
   Q.plant(e - 0.5, g - 3.2);
 };
 export const commonsRoom = {
+  ...CAFE_ROOMS,
   Servery(kit, Q, { a, c, e, X }) {
     // hot food along the kitchen wall, an oven of brick, then islands with salad, bread and drinks
     const line = (x, z, d, n, name) => {

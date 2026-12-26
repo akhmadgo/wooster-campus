@@ -6,6 +6,7 @@ import { SITE_GLSL, scenery, seeThrough } from './render.js';
 import { LAND_GLSL, leaves, birds, squirrel } from './life.js';
 import { furnish, flowerBeds, saplings, pads } from './props.js';
 import { punch, bounds } from './punch.js';
+import { APRON } from './cafe.js';
 
 export function terrain(t, blds) {
   const raw = Uint8Array.from(atob(t.b), (c) => c.charCodeAt(0)),
@@ -45,6 +46,7 @@ export function terrain(t, blds) {
           else if (edgeDist(x, z, P.p) < 2.3) h[o] = Math.min(h[o], b.f0 - 0.1 + (b.spec.rim || 0));
         });
       }
+      if (b.cellar) each(b.cellar.pits.at(-1)[0] - 2, 16, b.cellar.pits.at(-1)[2] + 2, 24, (x, z, o) => (h[o] = b.f0 - 0.004));
       for (const d of b.doors) {
         const S = d.seg,
           x = S.a[0] + S.d[0] * d.u + S.n[0] * 2.6,
@@ -83,7 +85,7 @@ export function terrain(t, blds) {
     };
     const lods = [1, 2, 4].map(grid),
       // no ground inside buildings with floors below it
-      pits = blds.filter((b) => b.plan && !b.plan.boxes).flatMap((b) => b.data.parts.map((P) => bounds(P.p)));
+      pits = blds.filter((b) => b.plan && !b.plan.boxes).flatMap((b) => b.data.parts.map((P) => bounds(P.p))).concat(blds.flatMap((b) => b.cellar?.pits || []));
     for (let tj = 0; tj < nz - 1; tj += N)
       for (let ti = 0; ti < nx - 1; ti += N) {
         const m = W * W + ring.length,
@@ -263,6 +265,8 @@ export function paint(D, ground, k, view) {
   // sidewalks run on across drives, but stop at the kerb of a street
   for (const w of D.ways) if (!road(w) && !w.brick) line(w, w.w, '#f00');
   for (const w of D.ways) if (street(w)) line(w, w.w, '#00f');
+  poly(APRON.map(([a, c]) => [a + Math.sign(a + 195.4) * 0.35, c + 0.35]), '#f00');
+  poly(APRON, '#0f0');
   // The broad walk to Kauke arch is wider than the mapped line. All kerbs go down before any brick, so junctions stay open.
   const bricks = D.ways.filter((w) => w.brick),
     broad = { w: 3.4, p: [[-195.4, 16], [-195.4, 122]] };
