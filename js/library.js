@@ -27,6 +27,7 @@ export function* library(kit, open) {
     }
     yield* lining(kit, F, lines);
     for (const r of b.rooms.filter((q) => q.floor === k && 'SV'.includes(q.type))) {
+      if (r.last && P.lid) kit.CT = P.lid;
       if (r.type === 'S') {
         r.flip = Math.sign(r.du[0] * r.dv[1] - r.du[1] * r.dv[0]);
         // under a roof that is lower than a full storey
@@ -395,9 +396,9 @@ function decks(kit, F, lines) {
 
 // The inner side of the outside walls, with window frames; tall windows are cut by the floors
 function* lining(kit, F, lines) {
-  const { b, S, y, L } = F;
+  const { b, k, S, y, L } = F;
   if (!kit.build || L.foot) return;
-  const top = y + (b.plan.pits && F.k === b.n - 1 ? F.ct + 0.05 : b.h);
+  const top = y + (k === b.n - 1 && b.plan.lid ? b.plan.lid : b.plan.pits && k === b.n - 1 ? F.ct + 0.05 : b.h);
   for (const s of b.segs) {
     if (s.y0 != null && s.y0 > y + 0.5) continue;
     const at = (u, o) => [s.a[0] + s.d[0] * u - s.n[0] * o, s.a[1] + s.d[1] * u - s.n[1] * o],

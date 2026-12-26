@@ -21,6 +21,7 @@
 //   gaps     wide openings to the building next door: [x, z, width, floor]
 //   pits     where the ground is cut away, for buildings with boxes and a lower level
 import { CAFE_PLAN } from './cafe.js';
+import { TAYLOR_PLAN } from './taylor-plan.js';
 
 const YELLOW = '#e9c25a',
   STAFF = { staff: 1 },
@@ -28,6 +29,7 @@ const YELLOW = '#e9c25a',
 
 export const PLANS = {
   kaukecafe: CAFE_PLAN,
+  taylor: TAYLOR_PLAN,
   andrewslib: {
     low: 2,
     shafts: [

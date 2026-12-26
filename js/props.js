@@ -327,7 +327,7 @@ export function furnish({ D, ground, blds, isGrass, cover, lamps, solids, U, glo
         done = true;
         break;
       }
-    if (b.enter || /lowry|scot|pec|gaultlib|andrewslib|ebert|scheide|williams|luce/.test(b.key))
+    if ((b.enter && b.key !== 'taylor') || /lowry|scot|pec|gaultlib|andrewslib|ebert|scheide|williams|luce/.test(b.key))
       for (const u of [7, -7, 9, -9, 12, -12, 15, -15]) {
         const p = [3.2, 4.2, 5.4].map((v) => rel(u, v)).find((q) => free(...q, 1.7) && outside(...q, 2));
         if (!p) continue;

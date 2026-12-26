@@ -2319,6 +2319,8 @@ M.easel = (m) => {
   m.at();
 };
 
+// More models, for one building
+export const addModels = (more) => Object.assign(M, more);
 const built = {};
 export function model(name) {
   if (!built[name]) {
