@@ -10,7 +10,7 @@ const strike = (s, m, g, len = 1) => {
   for (const [k, v, q] of [[1, 1, 1], [2, 0.42, 0.7], [3, 0.2, 0.5], [4.01, 0.1, 0.35], [6.02, 0.05, 0.2]]) s.tone(f * k, d * q, { gain: g * v, attack: 0.003, wave: k === 1 ? 'triangle' : 'sine' });
   s.noise(0.018, { type: 'lowpass', freq: 1800, gain: g * 0.35 });
 };
-for (const n of 'abcd') sound.define('piano-' + n, (s, p) => strike(s, Math.floor(p), 0.2, 1));
+for (const n of 'abcd') sound.define('piano-' + n, (s, _, p) => strike(s, Math.floor(p), 0.2, 1));
 const tone = (m, v = 'a', o = {}) => sound.play('piano-' + v, { ...o, power: m });
 
 // letter keys, laid out like the piano's

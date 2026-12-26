@@ -54,12 +54,12 @@ const dressed = (season, inside) => {
     hair: cold ? odds(fem ? { beanieLong: 5, beanie: 2, long: 2, scarf: 1, ponytail: 1 } : { beanie: 6, short: 2, curls: 1, wavy: 1 }) : fem ? odds({ long: 5, ponytail: 4, bob: 3, bun: 2, curls: 1, afro: darkSkin ? 5 : 0, scarf: 0.8, capTail: 0.7 }) : odds({ short: 5, wavy: darkSkin ? 0 : 3, buzz: darkSkin ? 4 : 1, curls: 2.5, afro: darkSkin ? 3 : 0, cap: 1.6, bun: 0.3 }),
     hairColor: darkSkin || skin === 'brown' ? odds({ black: 5, brown: 1 }) : odds({ black: 3, brown: 5, chestnut: 3, blond: 3, red: 1 }),
     wear: odds(W.wear),
-    top: odds({ black: 6, gold: 4, white: 2.5, grey: 2.5, navy: 2, maroon: 1.4, green: 1.4, sky: 1.4, rose: fem ? 1.6 : 0.3 }),
+    top: odds({ black: 4, navy: 3, grey: 3, white: 3, green: 2, sky: 2, maroon: 1.6, cream: 1.6, rust: 1.2, gold: 1.2, lilac: fem ? 1.6 : 0.4, pink: fem ? 1.8 : 0.8, rose: fem ? 1.2 : 0.3 }),
     low: low === 'skirt' && !fem ? 'shorts' : low === 'leggings' && !fem ? 'slacks' : low,
     legs: low === 'leggings' ? odds({ black: 5, grey: 1, navy: 1 }) : low === 'jeans' ? odds({ denim: 5, black: 2, navy: 2 }) : odds({ khaki: 3, black: 3, grey: 2, olive: 2, navy: 1 }),
     extra: inside ? odds({ none: 3, glasses: 1 }) : odds({ none: 5, bag: 4, glasses: 1, both: 0.8 }),
     size: rnd(0.955, 1.05),
-    plain: Math.random() < 0.5,
+    logo: Math.random() < 0.12 ? 'w' : 'none', // a few wear the college's W
   };
 };
 

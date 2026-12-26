@@ -1,8 +1,9 @@
 // Clubs and groups on campus: who waits where, and what you can do with them.
 // Names and what they do come from the college's list (Scots Connect, December 2026). Where they meet here is guessed, and nobody is a real person.
+import * as THREE from 'three';
 import { IDLE } from './kit.js';
 import { createGroupRun } from './run.js';
-import { createSing, CHOIR } from './sing.js';
+import { createSing, CHOIR, bring } from './sing.js';
 import { createDance } from './dance.js';
 import { createDuel } from './duel.js';
 import { createDisc } from './disc.js';
@@ -25,8 +26,11 @@ const LIST = [
   { key: 'archfill', name: 'Fill the arch', title: 'Fill the arch with snow', x: -195.4, z: 21.5, view: 0, r: 5.5, make: createArch, idle: null, cold: true,
     stand: [{ x: -2.6, z: -0.6, h: 0.6 }, { x: -1.5, z: 0.6, h: 2.2 }, { x: 2.5, z: -0.4, h: -0.7 }, { x: 1.4, z: 0.8, h: 3.6 }, { x: -3.4, z: 1.2, h: 1.6 }, { x: 3.4, z: 1.5, h: -1.7 }, { x: 0.2, z: -1.6, h: 0 }],
     note: 'In winter only: fill Kauke Arch with snow, hoping for a day without classes. Going there from the map brings the winter.', src: 'A custom of more than 60 years: the legend says a full arch cancels classes (Wooster Voice, wooster.edu). The clock and the number of people are made up.' },
-  { key: 'acappella', name: 'A Round of Monkeys', title: 'Sing with A Round of Monkeys', x: -195.4, z: 21.5, view: 0, r: 5, make: createSing, stand: CHOIR, winterZ: 33, wear: { wear: 'jacket', top: 'black', low: 'slacks', legs: 'khaki' },
+  { key: 'acappella', name: 'A Round of Monkeys', title: 'Sing with A Round of Monkeys', x: -195.4, z: 21.5, view: 0, r: 5, make: createSing, stand: CHOIR, winterZ: 33, day: true, wear: { wear: 'jacket', top: 'black', low: 'slacks', legs: 'khaki' },
     note: 'A cappella group for all voices. Sing Auld Lang Syne with them at Kauke Arch.', src: GUESS },
+  { key: 'guitar', name: 'Guitar at the arch', title: 'Sing along', x: -193.6, z: 20.2, view: 0, r: 4.6, make: (all, c) => createSing(all, c, 'valley'), night: true, rest: 'cross', bring,
+    stand: [3.14, 0.95, 1.7, 2.42, 3.86, 4.58, 5.33].map((a) => ({ x: Math.sin(a) * 1.25, z: Math.cos(a) * 1.25, h: a + Math.PI })),
+    note: 'At night, except in winter, students sit at Kauke Arch with a guitar and sing. Going there from the map brings the night.', src: 'That students play and sing at the arch at night is known. The song and the people are chosen freely.' },
   { key: 'ballroom', name: 'Ballroom Dance Club', title: 'Dance with the Ballroom Dance Club', x: 6, z: -12, view: 0, r: 6, make: createDance, stand: ring(5, 1.9), wear: { wear: 'crew', low: 'slacks', legs: 'black' },
     note: 'The most active club on the college list. Dance a waltz outside Lowry Center.', src: GUESS },
   { key: 'fencing', name: 'Historical Fencing Club', title: 'Fence with the Historical Fencing Club', x: -104, z: 43, view: -Math.PI / 2, r: 6, make: createDuel, wear: { low: 'leggings', legs: 'black', wear: 'crew' }, idle: 'hips', stand: [{ x: 0, z: -1.3, h: 0 }, { x: -1.8, z: -1.6, h: 0.5 }, { x: 1.7, z: -1.8, h: -0.5 }],
@@ -47,7 +51,9 @@ const LOOK = [
 ];
 
 export function createClubs(all) {
-  const { me, students, ground, scene, winter } = all;
+  const { me, students, ground, scene, winter, night } = all;
+  // not now: some are there only in winter, only at night or only by day
+  const off = (c) => (c.cold && !winter()) || (c.night && (!night() || winter())) || (c.day && night());
   const scope = telescope();
   scene.add(scope);
   const clubs = LIST.map((L, n) => ({ ...L, n, z0: L.z, cast: [] }));
@@ -58,27 +64,45 @@ export function createClubs(all) {
     scope.rotation.y = c.view + Math.PI;
     all.collide.pin?.(c.x, c.z, 0.22);
   }
+  // the lantern in the middle of the singers
+  const lantern = new THREE.Group(),
+    ring_ = clubs.find((c) => c.key === 'guitar');
+  for (const [geo, m, y] of [
+    [new THREE.CylinderGeometry(0.075, 0.085, 0.035, 16), { color: '#2b2b2e', roughness: 0.4, metalness: 0.6 }, 0.018],
+    [new THREE.CylinderGeometry(0.052, 0.058, 0.13, 16), { color: '#000000', emissive: '#ffcf86', emissiveIntensity: 2.2 }, 0.1],
+    [new THREE.CylinderGeometry(0.03, 0.075, 0.045, 16), { color: '#2b2b2e', roughness: 0.4, metalness: 0.6 }, 0.187],
+  ]) {
+    const q = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(m));
+    q.position.y = y;
+    lantern.add(q);
+  }
+  lantern.visible = false;
+  scene.add(lantern);
   const settle = (c) =>
     c.cast.forEach((s, i) => {
       const q = c.stand[i];
       s.led = null;
       s.look2 = undefined;
       s.home = [c.x + q.x, c.z + q.z, q.h];
+      s.pose = s.rest = c.rest;
       s.act = c.idle ? IDLE[c.idle]() : i % 2 ? 'pockets' : undefined;
     });
   const call = (c) => {
-    if (c.cold && !winter()) return;
+    if (off(c)) return;
     c.stand.forEach((q, i) => {
       const L = LOOK[(i + c.n * 2) % LOOK.length],
         // partners in the waltz: one leads, one follows
         look = { extra: 'none', ...L, ...(winter() ? { wear: 'coat', low: i % 3 ? 'jeans' : 'slacks', legs: i % 2 ? 'denim' : 'black' } : null), ...c.wear, ...(c.sport ? (winter() ? WARM : { ...FIT, legs: i % 2 ? 'black' : 'grey' }) : null) },
         s = students.add({ spot: [c.x + q.x, c.z + q.z, q.h], activity: 'club', look });
-      if (s) c.cast.push(s);
+      if (s) {
+        c.cast.push(s);
+        c.bring?.(s, i);
+      }
     });
     settle(c);
   };
   const send = (c) => {
-    c.cast.forEach((s) => students.remove(s));
+    c.cast.forEach((s) => (s.axe?.removeFromParent(), students.remove(s)));
     c.cast = [];
   };
   // Where the map takes you. The arrays stay the same, so the map follows when a club moves
@@ -95,14 +119,21 @@ export function createClubs(all) {
     cold = null;
   return {
     clubs,
+    glow: () => (lantern.visible ? [lantern.position.x, lantern.position.y + 0.55, lantern.position.z, 3.4 + 0.2 * Math.sin(performance.now() / 170)] : null),
     settle,
     // called every frame; now: the game that is on
     update(dt, now) {
+      for (const c of clubs) if (c.game !== now) c.game.live?.(dt);
+      if ((lantern.visible = ring_.cast.length > 0)) lantern.position.set(ring_.x, ring_.cast[0].y, ring_.z);
       if ((beat -= dt) > 0) return;
       beat = 0.4;
       const w = winter();
       for (const c of clubs) {
         if (c.game === now) continue;
+        if (off(c)) {
+          if (c.cast.length) send(c);
+          continue;
+        }
         // the runners need the arch
         if (c.key === 'acappella' && now && now === clubs.find((o) => o.key === 'grouprun').game) {
           if (c.cast.length) send(c);
@@ -124,9 +155,9 @@ export function createClubs(all) {
       if (c.cold) for (const o of clubs) if (o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 16) send(o);
     },
     offer() {
-      for (const c of clubs) if ((!c.cold || winter()) && Math.hypot(me.x - c.x, me.z - c.z) < (c.at || c.r)) return c;
+      for (const c of clubs) if (!off(c) && Math.hypot(me.x - c.x, me.z - c.z) < (c.at || c.r)) return c;
       return null;
     },
-    venues: clubs.map((c) => ({ key: c.key, name: c.name, go: 'Go there', note: c.note, src: c.src, cold: c.cold, at: c.go, mark: c.mark })),
+    venues: clubs.map((c) => ({ key: c.key, name: c.name, go: 'Go there', note: c.note, src: c.src, cold: c.cold, night: c.night, day: c.day, at: c.go, mark: c.mark })),
   };
 }

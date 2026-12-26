@@ -1,6 +1,7 @@
 // What the club activities share: poses, a camera, things to hold and the strip with notes that come towards a line.
 import * as THREE from 'three';
 import { hold, inReach, back, headTo } from '../moves.js';
+import { ARM } from '../person.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -29,6 +30,22 @@ export const pose = (f, more) => {
   return a;
 };
 
+// Turn a bone of the right arm: along dir, its front towards face; k of the way from where it was
+const DOWN_R = V(-ARM.dir[0], ARM.dir[1], 0),
+  FRONT = V(0, 0, 1),
+  up = V(),
+  fore = V(),
+  side = V(),
+  was = [0, 1, 2].map(() => new THREE.Quaternion()),
+  to = new THREE.Quaternion();
+const place = (rig, bone, dir, face, from, k) => {
+  rig.setFrom(bone, rig.aim(to, DOWN_R, FRONT, dir, face));
+  const q = rig.B[bone].quaternion;
+  to.copy(q);
+  q.copy(from).slerp(to, k);
+  rig.fk(bone);
+};
+
 // Idle bits for people who wait
 export const IDLE = {
   stretch: () => {
@@ -55,14 +72,25 @@ export const IDLE = {
   cheer: () => pose((rig, t) => {
     for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * 0.34, 1.82 + 0.06 * Math.sin(t * 9 + s), 0.12], [-s * 0.2, 0.2, 1], [1, -0.5, -0.5]);
   }),
-  // left: seconds to go. The hand goes up, waves an open palm, and comes down
+  // left: seconds to go. The arm comes up, the forearm rocks on a still elbow with the palm to the front, and it goes down
   wave: () =>
     pose(
       (rig, t, dt, a) => {
-        const k = ease(clamp(Math.min(t * 4, (a.left ?? 9) * 4), 0, 1)),
-          p = rig.B.chest.userData.p;
-        hand(rig, 'R', [p.x + mix(-0.25, -0.33 + 0.1 * Math.sin(t * 9.5), k), p.y + mix(-0.2, 0.55, k), p.z + mix(0.12, 0.2, k)], [mix(0.2, 0.25 * Math.cos(t * 9.5), k), mix(0.4, 0.25, k), 1], [1, -0.6, -0.4]);
-        rig.curl('R', mix(0.3, 0.02, k));
+        const k = ease(clamp(Math.min(t / 0.38, (a.left ?? 9) / 0.42), 0, 1)),
+          w = (t - 0.22) * 11,
+          on = clamp((t - 0.22) * 5, 0, 1),
+          tilt = 0.08 + 0.28 * on * Math.sin(w), // of the forearm, outwards
+          bend = tilt * 0.75 + 0.2 * on * Math.sin(w - 0.7), // the hand follows a little late
+          { armR, foreR, handR } = rig.B;
+        [armR, foreR, handR].forEach((b, i) => was[i].copy(b.quaternion));
+        up.set(-0.7, -0.56 + 0.03 * Math.sin(w), 0.36).normalize();
+        fore.set(-Math.sin(tilt), Math.cos(tilt), 0.2).normalize();
+        place(rig, 'armR', up, fore, was[0], k);
+        // the thumb is on the side of the head, so the palm looks forward
+        place(rig, 'foreR', fore, side.set(1, 0, -0.15), was[1], k);
+        up.set(-Math.sin(bend), Math.cos(bend), 0.06).normalize();
+        place(rig, 'handR', up, side.set(1, 0, -0.05), was[2], k);
+        rig.curl('R', mix(0.22, 0.07, k));
       },
       { seated: true },
     ),

@@ -8,6 +8,7 @@ import { createAvatar } from '../avatar.js';
 import { DEFAULT_LOOK } from '../person.js';
 import { createClubs } from '../clubs/index.js';
 import { createRec } from '../rec/index.js';
+import { createHammocks } from '../hammocks.js';
 import { sound } from './sounds.js';
 
 const LOOKS = [
@@ -32,7 +33,7 @@ const SPORT = { wear: 'tee', low: 'shorts', legs: 'black', extra: 'none' },
     astronomy: { wear: 'jacket', top: 'navy' },
   };
 
-export function createSports({ player, ground, collide, scene, trees, coarse, calm, winter, night, students, list, season, dark }) {
+export function createSports({ player, ground, collide, scene, trees, coarse, calm, winter, night, students, list, season, dark, isGrass, wet }) {
   const { me } = player,
     ui = createPanel(),
     // opponents are made when a game first needs them, while the picture is dark
@@ -62,14 +63,15 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     fit();
     document.getElementById('view').focus({ preventScroll: true });
   };
-  const all = { me, player, ui, crowd, ground, collide, scene, trees, coarse, calm, winter, night, students, list, season, dark, quit },
+  const all = { me, player, ui, crowd, ground, collide, scene, trees, coarse, calm, winter, night, students, list, season, dark, isGrass, wet, quit },
     run = createRun(all),
     golf = createGolf(all),
     tennis = createTennis(all),
     clubs = createClubs(all),
-    rec = createRec(all);
+    rec = createRec(all),
+    hammocks = createHammocks(all);
   run.touch = coarse;
-  for (const g of [run, golf, tennis, ...clubs.clubs.map((c) => c.game), ...rec.list.map((c) => c.game)]) {
+  for (const g of [run, golf, tennis, ...clubs.clubs.map((c) => c.game), ...rec.list.map((c) => c.game), hammocks.game]) {
     const key = g.key;
     g.key = (code, repeat) => {
       if (code === 'Escape') {
@@ -107,6 +109,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     for (const [i, h] of GOLF.holes.entries()) if (at(...h.tee, 7)) return { text: `Play golf, hole ${h.n}`, go: () => start(golf, 'Golf', i) };
     const B = COURTS.blocks;
     if (B.some((b) => me.x > b[0] - 2 && me.x < b[2] + 1 && me.z > b[1] - 1 && me.z < b[3] + 1)) return { text: 'Play tennis', go: () => start(tennis, 'Tennis') };
+    if (hammocks.offer()) return { text: 'Lie in the hammock', go: () => start(hammocks.game, 'In the hammock') };
     const c = clubs.offer();
     if (c)
       return {
@@ -138,6 +141,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     { key: 'golf', name: 'Golf course', go: 'Go to the first tee', note: 'L.C. Boles Golf Course. All nine holes, par 36. Holes 3 to 8 are across Palmer Street. A golf cart waits at the first and at the third tee.', src: 'Greens, bunkers, fairways and the pond are at their real places, and the ground is surveyed. The tees are where the map has them, to within a few metres.', at: look(tee[0] - s1 * 4 + c1 * 1.5, tee[1] - c1 * 4 - s1 * 1.5, ...GOLF.holes[0].aim[0]), mark: [560, -130] },
     ...clubs.venues,
     ...rec.venues,
+    ...(hammocks.venue ? [hammocks.venue] : []),
   ].map((v) => ({ ...v, spec: { note: v.note }, venue: true, enter: false, rooms: [], data: { parts: [] }, box: [...v.mark, ...v.mark] }));
   // Name of the place you are at, or null
   const where = () => {
@@ -198,7 +202,12 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     tennis,
     clubs: clubs.clubs,
     rec,
-    update: (dt) => (clubs.update(dt, now), rec.update(dt)),
+    hammocks,
+    update: (dt) => (clubs.update(dt, now), rec.update(dt), hammocks.update(dt)),
+    // a light somebody has set down: [x, y, z, strength]
+    get glow() {
+      return clubs.glow();
+    },
     get on() {
       return !!now;
     },

@@ -517,7 +517,7 @@ async function boot(saved) {
   };
 
   const tour = createTour({ player, ground, byKey }),
-    sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night', students, list, season: () => season, dark: () => window.campus?.set(season, 'night', 'clear') });
+    sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night', students, list, isGrass, wet: () => U.uWet.value > 0, season: () => season, dark: () => window.campus?.set(season, 'night', 'clear') });
   $('go').onclick = () =>
     jump(() => {
       place(-195.4, 96, 0, null, 0.06);
@@ -742,10 +742,12 @@ async function boot(saved) {
     tour.close();
     sports.stop();
     jump(() => {
-      if (sel.cold && season !== 'winter') {
-        $('season').value = 'winter';
-        $('season').onchange({ target: $('season') });
-      }
+      // some things belong to a season or to the night
+      for (const [id, want, is] of [['season', sel.cold ? 'winter' : sel.season || (sel.night && season === 'winter' && 'fall'), season], ['time', sel.night ? 'night' : sel.day && time === 'night' && 'day', time]])
+        if (want && want !== is) {
+          $(id).value = want;
+          $(id).onchange({ target: $(id) });
+        }
       const [x, z, y] = sel.venue ? sel.at : door(sel);
       const q = pushOut(x, z, sel.y ?? ground.sample(x, z));
       place(q[0], q[1], y, sel.y ?? null, sel.y ? 0 : 0.08);
@@ -928,7 +930,7 @@ async function boot(saved) {
     blades.userData.follow(px, pz, cam.rotation.y);
     sunny.follow(px, playing ? me.y : 334, pz, cam.rotation.y, me.x, me.y, me.z);
     const inside = !me.b || !playing ? 0 : me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.4 ? 0.7 : (me.b.cellar?.dim?.(me.y, time) ?? 1);
-    sky.frame(dt, inside, px, cam.position.y, pz);
+    sky.frame(dt, inside, px, cam.position.y, pz, sports?.glow);
     halls.tick(me.x, me.z, 3);
     for (const d of doors) {
       const o = Math.abs(d.y - me.y) < 2.2 && Math.hypot(d.x - me.x, d.z - me.z) < 3.4 || d.hold > students.clock ? 1 : 0;

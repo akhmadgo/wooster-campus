@@ -1,6 +1,7 @@
 // Live music in the Underground. The band plays while people are there; join in on the drums, in time.
 import * as THREE from 'three';
 import { pose, hand, lean, lens, strip, toward, IDLE } from '../clubs/kit.js';
+import { guitar, mat } from '../clubs/guitar.js';
 import { sound } from '../sports/sounds.js';
 
 const D = sound.define,
@@ -15,18 +16,18 @@ D('snare', (s, p) => {
 });
 D('hat', (s, p) => s.noise(0.035 + 0.05 * p, { type: 'highpass', freq: 7500, gain: 0.07 + 0.05 * p }));
 D('crash', (s) => s.noise(1.3, { type: 'highpass', freq: 4200, gain: 0.2 }));
-D('band-bass', (s, p) => {
+D('band-bass', (s, _, p) => {
   const f = hz(Math.floor(p));
   s.tone(f, 0.24, { gain: 0.34, attack: 0.005, wave: 'triangle' });
   s.tone(f * 2, 0.12, { gain: 0.09, attack: 0.004, wave: 'sawtooth' });
 });
 // an overdriven fifth: root, fifth and octave, slightly out of tune with each other
-D('band-chord', (s, p) => {
+D('band-chord', (s, _, p) => {
   const f = hz(Math.floor(p)),
     len = 0.1 + (p % 1) * 0.6;
   for (const [k, v] of [[1, 0.07], [1.004, 0.05], [1.5, 0.06], [2, 0.045], [2.007, 0.03]]) s.tone(f * k, len, { gain: v, attack: 0.004, wave: 'sawtooth' });
 });
-D('band-lead', (s, p) => {
+D('band-lead', (s, _, p) => {
   const f = hz(Math.floor(p)),
     len = 0.12 + (p % 1) * 1.2;
   for (const [k, v] of [[1, 0.075], [1.005, 0.05], [2, 0.03]]) s.tone(f * k, len, { gain: v, attack: 0.008, wave: 'square' });
@@ -49,22 +50,6 @@ const BPM = 132,
   BARS = 12,
   LOOPS = 2; // of the twelve bars, when you play along
 
-const mat = (c, r = 0.5, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-const guitar = (k, long) => {
-  const g = new THREE.Group(),
-    add = (geo, m, x = 0, y = 0, z = 0) => {
-      const q = new THREE.Mesh(geo, m);
-      q.position.set(x, y, z);
-      q.castShadow = true;
-      g.add(q);
-    };
-  add(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 24).rotateX(Math.PI / 2).scale(1.1, 1, 1), mat(k, 0.2));
-  add(new THREE.CylinderGeometry(0.115, 0.115, 0.045, 24).rotateX(Math.PI / 2), mat(k, 0.2), 0.17);
-  add(new THREE.BoxGeometry(long, 0.045, 0.025), mat('#4a2c1a'), 0.2 + long / 2, 0, 0.02);
-  add(new THREE.BoxGeometry(0.15, 0.075, 0.02), mat('#1c1c20'), 0.26 + long, 0.01, 0.01);
-  add(new THREE.BoxGeometry(0.16, 0.05, 0.01), mat('#e9e6dc', 0.3), 0.03, 0, 0.026);
-  return g;
-};
 const LOOKS = [
   { skin: 'deep', hair: 'curls', hairColor: 'black', wear: 'tee', top: 'black', low: 'jeans', legs: 'black' }, // guitar and voice
   { body: 'fem', skin: 'fair', hair: 'long', hairColor: 'red', wear: 'tee', top: 'white', low: 'jeans', legs: 'denim' }, // bass

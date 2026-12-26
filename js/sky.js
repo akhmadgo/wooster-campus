@@ -228,15 +228,18 @@ void main(){ vec3 v=normalize(d); float el=asin(clamp(v.y,0.,1.));
       return t;
     },
     // Each frame: ease between outdoor light and the warmer, flatter light of a room (inside = 0 to 1).
-    frame(dt, inside, x, y, z) {
+    // lamp: [x, y, z, strength], a lantern outside at night
+    frame(dt, inside, x, y, z, lamp) {
       inK += (inside - inK) * Math.min(1, dt * 4);
       const night = now === TIMES.night;
       hemi.intensity = now.hemi * soft * (1 + inK * (night ? 3.6 : 1.3));
       hemi.color.set(now.hs).lerp(WARM, inK);
       hemi.groundColor.set(snowy ? '#b9c0ca' : now.hg).lerp(WARM2, inK);
       scene.environmentIntensity = env * (1 - inK * 0.72);
+      room.color.set('#fff3df');
       room.intensity = inK * (night ? 9 : 5);
       room.position.set(x, y + 0.75, z);
+      if (lamp && night && inK < 0.1) room.color.set('#ffc27a'), (room.intensity = lamp[3]), room.position.set(lamp[0], lamp[1], lamp[2]);
     },
   };
 }

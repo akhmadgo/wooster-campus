@@ -1,6 +1,7 @@
 // Singing with an a cappella group: one button, in time with the words.
 import { pose, hand, lean, lens, strip, toward, wrap, IDLE } from './kit.js';
-import { syne, note } from './tunes.js';
+import { syne, valley, note } from './tunes.js';
+import { acoustic } from './guitar.js';
 import { sound } from '../sports/sounds.js';
 
 const sway = (o, beat) =>
@@ -11,35 +12,71 @@ const sway = (o, beat) =>
     for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (0.17 + 0.13 * k), 1.02 + 0.16 * k + 0.02 * w * s, 0.24 + 0.06 * k], [-s * 0.5, 0.1, 0.8], [1, -0.8, -0.3]);
   });
 
-export function createSing({ me, player, ui, ground, coarse, quit }, club) {
+// Sitting in the ring: swaying, and now and then a hand on the knee in time
+const sit = (o, beat) =>
+  pose((rig, t, dt, a) => {
+    const u = (a.at ?? t) / beat,
+      w = Math.sin(u * Math.PI * 0.5 + o * 0.4);
+    lean(rig, 0.1 + 0.02 * w, 0.05 * w, 0.07 * w);
+    if (o % 2) return;
+    const tap = Math.abs(Math.sin(u * Math.PI));
+    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (0.03 + 0.07 * tap), 0.46, 0.3], [-s * 0.1, 0.7, 0.6]);
+  }, { seated: true });
+const strum = (axe, beat) =>
+  pose((rig, t, dt, a) => {
+    const u = (a.at ?? t) / beat,
+      w = Math.sin(u * Math.PI * 0.5),
+      s = Math.sin(u * Math.PI * 2) * 0.045,
+      up = 0.3;
+    lean(rig, 0.2, -0.1, 0.04 * w);
+    axe.position.set(-0.1, 0.36, 0.24);
+    axe.rotation.set(-0.16, 0, up);
+    hand(rig, 'R', [-0.06, 0.39 + s, 0.35], [0.7, 0.3, 0.5], [-1, 0.1, -0.2]);
+    const k = 0.5 + 0.1 * Math.sin(Math.floor(u / 4) * 2.1);
+    hand(rig, 'L', [-0.1 + Math.cos(up) * k, 0.33 + Math.sin(up) * k, 0.3], [-0.2, 0.9, 0.3], [1, -0.8, -0.2]);
+  }, { seated: true });
+// What is sung, and how. you: your place from the middle of the group, and which way you face
+const SONGS = {
+  syne: { title: 'Auld Lang Syne', make: syne, you: [0, 1.1, Math.PI], me: (b) => sway(2, b), act: (s, j, b) => sway(j, b), ask: 'Sing with the a cappella group', about: 'Five voices, no instruments. The song is Auld Lang Syne.', cam: [-0.2, 1.12, 5.1, 48] },
+  valley: {
+    title: 'Red River Valley', make: valley, you: [0, 1.25, Math.PI], low: true, me: (b) => sit(3, b), act: (s, j, b) => (s.axe ? strum(s.axe, b) : sit(j, b)),
+    ask: 'Sing along', about: 'Someone brought a guitar. The song is Red River Valley, an old folk song.', cam: [0, 0.55, 3.9, 46],
+  },
+};
+export function createSing({ me, player, ui, ground, coarse, quit }, club, which = 'syne') {
+  const song = SONGS[which];
   const eye = lens(ground);
-  let state = 'ask',
+  let far = null,
+    state = 'ask',
     t = 0,
     S = null,
     i = 0,
     k = 0,
+    v = 0,
     mine = null,
     bar = null,
     chain = 0,
     top = 0,
     wait = 0;
   const go = () => {
-    S = syne();
+    S = song.make();
     bar ??= strip();
     const words = S.lead.filter((n) => n.w);
     bar.load(words.map((n) => ({ t: n.t, text: n.w, n })));
     state = 'sing';
     t = -3.2;
-    i = k = chain = top = 0;
-    mine = sway(2, S.beat);
+    i = k = v = chain = top = 0;
+    mine = song.me(S.beat);
+    game.rest = song.low ? 'cross' : undefined;
     game.act = mine;
     // you take the free place in the half circle
-    player.place(club.x, club.z + 1.1, Math.PI, null);
+    player.place(club.x + song.you[0], club.z + song.you[1], 0, null);
+    me.heading = song.you[2];
     club.cast.forEach((s, j) => {
-      s.act = sway(j, S.beat);
+      s.act = song.act(s, j, S.beat);
     });
     eye.cut();
-    ui.open('Auld Lang Syne', true);
+    ui.open(song.title, true);
     ui.tip(coarse ? 'Tap Sing when a word reaches the yellow line' : 'Press the space bar when a word reaches the yellow line');
     ui.buttons([{ text: 'Sing', key: 'Space', main: 1, down: sing }, { text: 'Leave', key: 'Esc', go: quit }]);
   };
@@ -67,8 +104,10 @@ export function createSing({ me, player, ui, ground, coarse, quit }, club) {
     ui.tip('');
     ui.buttons([]);
     sound.play('finish');
-    club.cast.forEach((s) => (s.act = IDLE.clap()));
-    game.act = IDLE.clap();
+    if (!song.low) {
+      club.cast.forEach((s) => (s.act = IDLE.clap()));
+      game.act = IDLE.clap();
+    }
     wait = 2.4;
     game.last = () =>
       ui.ask(
@@ -85,7 +124,7 @@ export function createSing({ me, player, ui, ground, coarse, quit }, club) {
     act: null,
     start() {
       state = 'ask';
-      ui.ask('Sing with the a cappella group', `Five voices, no instruments. The song is Auld Lang Syne. Words come from the right; press ${coarse ? 'Sing' : 'the space bar'} when one reaches the yellow line. The tune is yours to carry.`, [
+      ui.ask(song.ask, `${song.about} Words come from the right; press ${coarse ? 'Sing' : 'the space bar'} when one reaches the yellow line. The tune is yours to carry.`, [
         { text: 'Sing', main: 1, go },
         { text: 'Leave', go: quit },
       ]);
@@ -116,7 +155,10 @@ export function createSing({ me, player, ui, ground, coarse, quit }, club) {
         note('sing-b', c.p[3], c.len * 1.02);
         note('strings2', c.p[1], c.len, { gain: 0.35 });
       }
-      while (i < S.lead.length && S.lead[i].t <= t) i++;
+      if (S.picks) {
+        while (i < S.picks.length && S.picks[i].t <= t) note('guitar', S.picks[i].p, S.picks[i++].len);
+        while (v < S.lead.length && S.lead[v].t <= t) note('sing-far', S.lead[v].p, S.lead[v++].len, { gain: 0.35 });
+      }
       for (const s of club.cast) if (s.act) (s.act.at = t), (s.act.sings = t > 0);
       mine.at = t;
       mine.sings = t < (mine.until ?? -1);
@@ -127,15 +169,42 @@ export function createSing({ me, player, ui, ground, coarse, quit }, club) {
     },
     camera(dt, c) {
       if (state === 'ask') return false;
-      return eye.set(dt, c, club.x, me.y + 1.12, club.z - 0.2, Math.sin(t * 0.09) * 0.55, 5.1, 0.45, 48);
+      return eye.set(dt, c, club.x, me.y + song.cam[1], club.z + song.cam[0], Math.sin(t * 0.09) * 0.55, song.cam[2], song.low ? 0.9 : 0.45, song.cam[3]);
     },
     end() {
       bar?.hide();
       state = 'ask';
+      game.act = null;
+      game.rest = undefined;
+      far = null;
+    },
+    // They sing by themselves too; you hear it as you come near
+    live(dt) {
+      if (which !== 'valley' || !club.cast.length) return void (far = null);
+      if (state !== 'ask' || Math.hypot(me.x - club.x, me.z - club.z) > 45) return;
+      if (!far) {
+        far = { S: song.make(), t: -1, i: 0, v: 0 };
+        club.cast.forEach((s, j) => (s.act = song.act(s, j, far.S.beat)));
+      }
+      far.t += dt;
+      const at = [club.x, me.y + 1, club.z];
+      while (far.i < far.S.picks.length && far.S.picks[far.i].t <= far.t) note('guitar', far.S.picks[far.i].p, far.S.picks[far.i++].len, { at, gain: 1.5 });
+      while (far.v < far.S.lead.length && far.S.lead[far.v].t <= far.t) {
+        const n = far.S.lead[far.v++];
+        note('sing-far', n.p, n.len, { at, gain: 1.5 });
+      }
+      for (const s of club.cast) if (s.act) s.act.at = far.t;
+      if (far.t > far.S.end + 3) far = null;
     },
   };
   return game;
 }
+// Things they bring along: the first one has the guitar
+export const bring = (s, i) => {
+  if (i) return;
+  s.axe = acoustic();
+  s.rig.group.add(s.axe);
+};
 // In a half circle, facing south, out of the arch
 export const CHOIR = [-2, -1, 1, 2].map((j) => {
   const a = j * 0.52;

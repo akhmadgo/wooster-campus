@@ -445,18 +445,20 @@ const shoes = (c) => {
 
 // --- Hands, modelled hanging straight down, palm toward the body, thumb forward ---
 const handShape = blend(
-  [egg([0, -0.052, 0.002], [0.0135, 0.049, 0.036]), 0],
+  [egg([0, -0.05, 0.001], [0.0132, 0.048, 0.0385]), 0],
   [limb([0, 0.035, 0], [0, -0.02, 0], 0.0235, 0.021), 0.02],
-  [limb([-0.002, -0.022, 0.022], [-0.01, -0.058, 0.046], 0.0125, 0.0105), 0.016],
-  [limb([-0.01, -0.058, 0.046], [-0.015, -0.086, 0.049], 0.0105, 0.0085), 0.004],
+  // thumb
+  [limb([-0.002, -0.02, 0.022], [-0.01, -0.056, 0.05], 0.0125, 0.0102), 0.014],
+  [limb([-0.01, -0.056, 0.05], [-0.014, -0.086, 0.058], 0.0102, 0.0082), 0.004],
+  // four fingers, a little apart, each in two pieces: place across the hand, start, length, thickness
   ...[
-    [0.026, -0.086, 0.06, 0.0092],
-    [0.0085, -0.09, 0.068, 0.0095],
-    [-0.009, -0.088, 0.062, 0.009],
-    [-0.0255, -0.081, 0.049, 0.008],
+    [0.0305, -0.083, 0.063, 0.0082],
+    [0.0104, -0.088, 0.07, 0.0085],
+    [-0.0098, -0.0855, 0.065, 0.0081],
+    [-0.0288, -0.078, 0.052, 0.0072],
   ].flatMap(([z, y, l, r]) => [
-    [limb([0, y, z], [-0.008, y - l * 0.5, z * 0.95], r + 0.0008, r), 0.007],
-    [limb([-0.008, y - l * 0.5, z * 0.95], [-0.03, y - l * 0.93, z * 0.9], r, r - 0.0012), 0.003],
+    [limb([0, y + 0.012, z * 0.94], [-0.006, y - l * 0.5, z * 1.1], r + 0.0006, r), 0.0035],
+    [limb([-0.006, y - l * 0.5, z * 1.1], [-0.02, y - l * 0.95, z * 1.17], r, r - 0.0014), 0.0025],
   ]),
 );
 const hands = (body, c) => {
@@ -476,15 +478,18 @@ const hands = (body, c) => {
         t = B.armT(x, y),
         h = smooth(0.515, 0.55, t),
         d = (t - ARM.up - ARM.fore) / k,
-        own = z / k < 0.0395 ? 1 : 0, // the thumb stays with the palm
+        own = z / k < 0.0435 ? 1 : 0, // the thumb stays with the palm
         g = smooth(0.076, 0.094, d) * own,
         m = smooth(0.111, 0.129, d) * own;
       if (g > 0) o.push(['tip' + S, m], ['fing' + S, g - m], ['hand' + S, 1 - g]);
       else o.push(['hand' + S, h], ['fore' + S, 1 - h]);
     };
+  const tint = (x, y, z) => (B.armT(x, y) > 0.64 ? [1.02, 0.9, 0.87] : [1, 1, 1]);
   // from afar a slightly swollen hand, so that coarse steps do not lose the fingers
-  const m = c > 6 ? polygonise((x, y, z) => f(x, y, z) - 0.005, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.024) : polygonise(f, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.0056 * Math.min(c, 2.4));
-  return [{ slot: 'skin', bind, field: f, tint: (x, y, z) => (B.armT(x, y) > 0.64 ? [1.02, 0.9, 0.87] : [1, 1, 1]), ...m }];
+  if (c > 3) return [{ slot: 'skin', bind, field: f, tint, ...(c > 6 ? polygonise((x, y, z) => f(x, y, z) - 0.005, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.024) : polygonise(f, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.0056 * 2.4)) }];
+  // close by, fine enough to see between the fingers
+  const cell = c < 1.5 ? 0.0033 : 0.0044;
+  return [-1, 1].map((s) => ({ slot: 'skin', bind, field: f, tint, ...polygonise(f, s < 0 ? [-0.53, 0.68, -0.06, -0.28, 0.97, 0.085] : [0.28, 0.68, -0.06, 0.53, 0.97, 0.085], cell) }));
 };
 
 // --- Head ---

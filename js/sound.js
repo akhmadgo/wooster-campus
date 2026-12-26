@@ -138,6 +138,7 @@ const play = (name, { at, power = 0.7, gain = 1, wait = 0 } = {}) => {
       },
     },
     clamp(power, 0, 1),
+    power, // as given: music sends its notes this way
   );
 };
 

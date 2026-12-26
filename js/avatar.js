@@ -468,6 +468,7 @@ export function createRig(look) {
   const REPOSE = {
     chair: { hip: 0.075, lean: -0.1, back: 0.03, foot: [0.1, 0.09, 0.42], knee: [0.12, 1, 0.5], hand: [0.105, 0.17, 0.33], hr: [-0.2, 0, 0] },
     lawn: { hip: 0.1, lean: -0.42, back: 0.16, foot: [0.13, 0.09, 0.52], knee: [0.1, 1, 0.1], hand: [0.27, -0.02, -0.27], hr: [-1.2, 0, 0] },
+    lie: { hip: 0.1, lean: -1.14, back: 0.17, foot: [0.075, 0.4, 0.84], knee: [0.12, 1, 0.1], hand: [0.2, 0.2, 0.1], hr: [-0.3, 0, 0], up: 1 }, // in a hammock
     cross: { hip: 0.1, lean: 0.02, back: 0.12, foot: [-0.07, 0.075, 0.27], knee: [1, 0.45, 0.35], hand: [0.22, 0.17, 0.27], hr: [-0.3, 0, 0] },
   };
   const repose = (dt, o) => {
@@ -486,13 +487,13 @@ export function createRig(look) {
         q = st.own * 0.02 * s;
       root.copy(B['leg' + S].position).applyQuaternion(H.userData.q).add(H.userData.p);
       pole.set(s * R.knee[0], R.knee[1], R.knee[2]);
-      hv.set(s * R.foot[0], R.foot[1] + (o.rest === 'cross' && i ? 0.05 : 0), R.foot[2] + q + (o.rest === 'cross' && i ? 0.07 : 0));
+      hv.set(s * R.foot[0], R.foot[1] + (R.up ? (o.seat || 0) / size : 0) + (o.rest === 'cross' && i ? 0.05 : 0), R.foot[2] + q + (o.rest === 'cross' && i ? 0.07 : 0));
       reach(root, hv, LEG.up, LEG.fore, pole, d1, d2);
       setFrom('leg' + S, aim(tq, DOWN, FORWARD, d1, pole));
       p2.copy(pole).addScaledVector(d1, 0.6);
       setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, p2));
       if (o.rest === 'cross') e.set(0.5, -s * 0.9, s * 0.9, 'YXZ');
-      else e.set(o.rest === 'lawn' ? -0.05 : 0, s * 0.14, 0, 'YXZ');
+      else e.set(o.rest === 'lawn' ? -0.05 : o.rest === 'lie' ? -1.0 : 0, s * (o.rest === 'lie' ? 0.3 : 0.14), 0, 'YXZ');
       setFrom('foot' + S, tq.setFromEuler(e));
       B['toe' + S].quaternion.identity();
     }
