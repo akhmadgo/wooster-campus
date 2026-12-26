@@ -23,6 +23,7 @@ const WIDTH = {
   Q: 5.5,
   A: 7,
   H: 2,
+  Y: 3.1,
 };
 const NAMES = {
   s: 'Single room',
@@ -44,7 +45,10 @@ const NAMES = {
   Q: 'Study room',
   A: 'Staff apartment',
   H: 'Hallway',
+  Y: 'Lift lobby',
 };
+// Room numbers as on the door: without the letter the plans add, but with a leading zero
+export const numOf = (n) => (parseInt(n) ? /^\d+/.exec(n)[0] : n);
 export const roomName = (r) => r.name || NAMES[r.type];
 export const FL = Object.assign(['First floor', 'Second floor', 'Third floor', 'Fourth floor'], { '-1': 'Lower level 1', '-2': 'Lower level 2' });
 // "number:type:width" plus flags, see the key at the top of plans.js.
@@ -57,7 +61,7 @@ const parse = (s) => {
     num,
     type,
     w: w ? +w : WIDTH[type],
-    open: 'EoH'.includes(type) || flags.includes('!'),
+    open: 'EoHY'.includes(type) || flags.includes('!'),
     ensuite: flags.includes('~'),
     door: flags.includes('<') ? -1 : flags.includes('>') ? 1 : 0,
     deep: deep && +deep[1],
@@ -158,6 +162,38 @@ function annexes(b, S, D) {
   }
 }
 
+// Boxes that hang on a wall one or more floors up (Bornhuetter's study nooks): their own three walls, and a way in through the wall behind.
+function nooks(b, S, D) {
+  for (const q of S.nooks || []) {
+    const y = b.f0 + q.f * b.h,
+      [x0, z0, x1, z1] = q.at,
+      own = D.parts.length,
+      P = [
+        [x0, z0],
+        [x1, z0],
+        [x1, z1],
+        [x0, z1],
+      ], // clockwise from the north-west corner: sides N E S W
+      c = [(x0 + x1) / 2, (z0 + z1) / 2];
+    D.parts.push({ p: P, e: y + b.h, t: 'flat', annex: 1, hang: y });
+    P.forEach((p, i) => {
+      const r = P[(i + 1) % 4],
+        side = 'NESW'[i];
+      if (side === q.back) return;
+      const L = Math.hypot(r[0] - p[0], r[1] - p[1]),
+        n = [(r[1] - p[1]) / L, -(r[0] - p[0]) / L];
+      D.w.push([...p, ...r, y, y + b.h, own]);
+      if (q.blank !== side) b.winAt.push({ p: [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2], n, w: L - 0.75, k: 'nook', floor: q.f, y });
+    });
+    const V = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] }[q.back],
+      e = V[0] ? [V[0] < 0 ? x0 : x1, q.way[0]] : [q.way[0], V[1] < 0 ? z0 : z1];
+    b.doorAt.push({ p: e, n: [-V[0], -V[1]], w: q.way[1], floor: q.f, gap: 1 });
+    // the floor runs in under the wall
+    const poly = P.map((p) => p.map((v, i) => v + (V[i] && Math.sign(v - c[i]) === V[i] ? V[i] * 0.34 : 0)));
+    b.zones.push({ kind: 'nook', poly, from: q.f, to: q.f + 1, way: { c: e, n: V, w: q.way[1] }, blank: q.blank });
+  }
+}
+
 export function layout(D) {
   const S = B[D.k],
     b = { key: D.k, name: D.n, data: D, spec: S, rooms: [], stairs: [], wings: [], zones: [], winAt: [], doorAt: [], solos: [], cells: [] };
@@ -172,7 +208,29 @@ export function layout(D) {
   b.h = S.h || (E0 - b.f0) / S.n;
   b.enter = !!(S.wings || S.zones || S.plan);
   if (S.plan) addPlan(b);
+  if (S.court != null) {
+    // open to the sky: the map counts it as part of the building
+    D.parts[S.court].open = 1;
+    D.w = D.w.filter((w) => w[6] !== S.court).concat(S.courtWalls);
+  }
   annexes(b, S, D);
+  nooks(b, S, D);
+  for (const [x0, z0, x1, z1, f, own, n] of S.glazed || []) {
+    // a wall of glass on one floor only
+    const y = b.f0 + f * b.h,
+      L = Math.hypot(x1 - x0, z1 - z0);
+    D.w.push([x0, z0, x1, z1, y, y + b.h, own]);
+    for (let i = 0; i < n; i++)
+      b.winAt.push({
+        p: [x0 + ((x1 - x0) * (i + 0.5)) / n, z0 + ((z1 - z0) * (i + 0.5)) / n],
+        n: [(z1 - z0) / L, -(x1 - x0) / L],
+        w: L / n - 0.28,
+        k: 'pane',
+        floor: f,
+        y,
+      });
+  }
+  for (const [x, z, n, w, floor] of S.gaps || []) b.doorAt.push({ p: [x, z], n, w, floor, gap: 1 });
   const frame = (part) => {
     const [ax, az, bx, bz, hw] = D.parts[part].ax,
       L = Math.hypot(bx - ax, bz - az),
@@ -395,6 +453,7 @@ export function layout(D) {
     b.doorAt.push({ p: r ? r.wing.at((r.t0 + r.t1) / 2 + (d.du || 0), r.side * r.out) : d.at, n: r && r.dv, w: d.w, glass: d.glass, main: d.main, floor: d.floor, fill: d.fill });
   }
   for (const d of S.doorsClosed || []) b.doorAt.push({ p: d, w: 2, closed: 1 });
+  if (S.called) for (const r of b.rooms) if (S.called[r.num]) r.name = S.called[r.num];
   return b;
 }
 
@@ -418,9 +477,15 @@ function windows(b, G, R) {
     }
     return;
   }
-  if (T === 'V' || T === 'X' || R.ensuite) return;
+  if (T === 'V' || T === 'X' || T === 'Y' || R.ensuite) return;
   if (T === 'S') return put(m, 1, 'S');
   if (T === 'b' && !R.deep) return put(m, 0.8, 'b');
+  if (T === 'L' && b.spec.tall?.pane) {
+    // glass from wall to wall
+    const n = Math.max(2, Math.round(R.W / 1.4));
+    for (let i = 0; i < n; i++) put(R.t0 + (R.W * (i + 0.5)) / n, R.W / n - 0.28, 'pane');
+    return;
+  }
   const wide = b.spec.wide,
     one = wide ? 2.7 : { s: 1.15, d: 1.8, t: 1.8 }[T] || 1.5,
     step = wide ? 4.3 : T === 't' ? 2.6 : 3,
@@ -456,7 +521,8 @@ export function floorsAt(b, x, z, out) {
   if (b.rake) return void out.push(b.rake.y(x, z));
   for (let k = 0; k < b.n; k++) out.push(b.f0 + k * b.h);
 }
-export const inside = (b, x, z) => b.data.parts.some((p) => !p.open && inPoly(x, z, p.p));
+// y: how high you are; under a box that hangs on the wall you are still outside
+export const inside = (b, x, z, y = 1e9) => b.data.parts.some((p) => !p.open && !(p.hang > y + 1) && inPoly(x, z, p.p));
 export function roomAt(b, x, z, y) {
   const fi = Math.max(-(b.low || 0), Math.min(b.n - 1, Math.round((y - b.f0) / b.h - 0.2)));
   for (const r of b.rooms) {

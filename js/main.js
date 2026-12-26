@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
-import { layout, roomAt, roomName, FL } from './layout.js';
+import { layout, roomAt, roomName, numOf, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
 import { sound } from './sound.js';
 import { styleOf } from './interior-kit.js';
@@ -147,19 +147,27 @@ async function boot(saved) {
           z = s.a[1] + s.d[1] * o.u + s.n[1] * 0.8;
         return o.type !== 'win' || !next.some((q) => q.data.parts.some((p) => p.e > o.y1 && inPoly(x, z, p.p)));
       });
+      // where the hillside covers the wall there is no window
+      if (b.spec.dig)
+        s.open = s.open.filter((o) => {
+          const x = s.a[0] + s.d[0] * o.u + s.n[0] * 0.5,
+            z = s.a[1] + s.d[1] * o.u + s.n[1] * 0.5;
+          return o.type !== 'win' || (ground.sample(x, z) < o.y0 + 0.5 && !b.data.parts.some((p) => !p.open && !p.annex && inPoly(x, z, p.p)));
+        });
       // outside walls, with gaps where you can walk through
       if (s.y0 != null) {
+        const top = b.spec.dig ? s.y1 : 1e3;
         let u = 0;
         const Q = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
         for (const o of s.open) {
           if (o.type !== 'gap') continue;
-          solid(...Q(u), ...Q(o.u - o.w / 2), s.y0, 1e3);
+          solid(...Q(u), ...Q(o.u - o.w / 2), s.y0, top);
           u = o.u + o.w / 2;
         }
-        solid(...Q(u), ...s.b, s.y0, 1e3);
+        solid(...Q(u), ...s.b, s.y0, top);
         continue;
       }
-      if (b.plan) {
+      if (b.plan || b.spec.dig) {
         planWalls(s, solid, gate);
         continue;
       }
@@ -202,7 +210,7 @@ async function boot(saved) {
         const g = mesh(M[k], k === 'roof' ? (flat ? mat.flat : mat.roof) : mat[k], k !== 'glass' && k !== 'lit');
         campus.add(g);
       }
-    for (const q of b.solids) solid(...q, -1e3, 1e3);
+    for (const q of b.solids) solid(...q.slice(0, 4), q[4] ?? -1e3, q[5] ?? 1e3);
     if (b.enter) colliders(b, solid);
     const leafM = b.spec.doorColor ? std({ color: b.spec.doorColor, vertexColors: false, roughness: 0.55 }) : doorM;
     for (const o of b.doors) {
@@ -596,7 +604,7 @@ async function boot(saved) {
     $('roomRow').hidden = !R.length;
     $('room').replaceChildren(
       ...R.sort((p, q) => parseInt(p.num) - parseInt(q.num)).map(
-        (r) => new Option(`${parseInt(r.num) || r.num} · ${r.name || roomName(r).toLowerCase()}`, b.rooms.indexOf(r)),
+        (r) => new Option(`${numOf(r.num)} · ${r.name || roomName(r).toLowerCase()}`, b.rooms.indexOf(r)),
       ),
     );
     drawBig();
@@ -755,12 +763,12 @@ async function boot(saved) {
     if (me.b) {
       const q = roomAt(me.b, me.x, me.z, me.y);
       t = me.b.name;
-      s = me.b.n > 1 ? FL[q.floor] : 'Inside';
+      s = me.b.n > 1 ? (me.b.spec.names || FL)[q.floor] : 'Inside';
       if (me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.3 && q.floor === 0) s = 'Delmar Archway';
       else if (q.room)
         s +=
           ', ' +
-          (q.room.num && !/^K/.test(q.room.num) && 'sdt'.includes(q.room.type) ? `room ${parseInt(q.room.num)}` : q.room.name || roomName(q.room).toLowerCase());
+          (q.room.num && !/^K/.test(q.room.num) && 'sdt'.includes(q.room.type) ? `room ${numOf(q.room.num)}` : q.room.name || roomName(q.room).toLowerCase());
     } else {
       let bd = 14,
         b = null;

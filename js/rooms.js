@@ -402,6 +402,7 @@ export const hearth = (kit, f, stone) => {
 const HEARTHS = { kenarden: ['127', '139B', '121', '101'], luce: ['123'], holden: ['143'] };
 
 export function lounge(kit, r) {
+  if (kit.b.key === 'bornhuetter') return bornLounge(kit, r);
   const { W, D, num } = r,
     S = kit.S,
     [w0, w1] = r.wall,
@@ -466,6 +467,21 @@ export function lounge(kit, r) {
     if (D > 4 && !(taken && S.glassBoard)) sideAt(kit, r, s, D * 0.76, 0).add(taken ? 'corkboard' : 'frame', { y: taken ? 1.15 : 1.35, s: taken ? [1.1, 0.8, 1] : [0.6, 0.8, 1], cell: taken ? undefined : poster(cell + 5), k: S.trim });
   }
   if (S.motif && kit.build) motif(kit, r);
+}
+// Green sofas and white tables on striped carpet. The far corner of 139 is cut off by the passage to the garden.
+function bornLounge(kit, r) {
+  const cut = r.num === '139' ? 4.6 : 0,
+    n = r.W - cut > 6 ? 2 : 1,
+    w = (r.W - cut) / n;
+  for (let i = 0; i < n; i++) {
+    const u = -r.W / 2 + w * (i + 0.5),
+      f = kit.at(r, u, r.back - 0.5, OUT);
+    seat(kit, f.at(0, 0, 0.1), 'sofa', 0);
+    f.at(0, 0, 1.35).add('cubeTable', { k: '#e9e8e2', s: [1.5, 1, 0.8] }).block(0.6, 0.32, 0.42);
+    seat(kit, f.at(-0.55, 0, 2.55, Math.PI), 'armchair', i ? 1 : 0);
+    if (w > 3.4) seat(kit, f.at(0.75, 0, 2.55, Math.PI), 'armchair', 1);
+  }
+  if (r.wall[0] > 1.4 && r.plain[0]) sideAt(kit, r, -1, 1.2, 0).add('corkboard', { y: 1.0, s: [1.3, 0.95, 1], k: kit.S.trim });
 }
 const corner = (kit, r, s) => {
   kit
@@ -806,6 +822,25 @@ export function lift(kit, r) {
   f.box(0.76, 1.0, 0, 0.86, 1.22, 0.015, '#9a9ea1', 'steelcube').box(0.79, 1.13, 0.015, 0.83, 1.17, 0.02, [1.4, 1.1, 0.5], 'glowcube');
 }
 
+// A lift at the back, a small kitchen counter along the side
+function liftLobby(kit, r) {
+  const { W } = r,
+    v = Math.min(3, r.back - 1.4),
+    S = kit.S,
+    f = kit.at(r, 0, v, OUT);
+  f.box(-W / 2, 0, -0.12, W / 2, r.ceil, 0, S.wall, 'cube');
+  kit.solid(f.p(-W / 2, 0), f.p(W / 2, 0), r.y, r.y + r.ceil);
+  const g = -1; // the counter
+  lift(kit, { ...r, c: [r.c[0] + r.dv[0] * (v - 0.01) - r.du[0] * g * 0.55, r.c[1] + r.dv[1] * (v - 0.01) - r.du[1] * g * 0.55] });
+  const q = sideAt(kit, r, g, 0.35 + 1.1, 0);
+  counterRun(kit, q, 2.2, [
+    ['stuff', 0.7],
+    ['sink', 0.8],
+    ['micro', 0.7],
+  ]);
+  uppers(kit, q, [-0.5, 0.5]);
+}
+
 // Shades, curtains and radiators at the windows of a room
 export function windows(kit, r, holes) {
   const S = kit.S,
@@ -852,6 +887,7 @@ const FURNISH = {
   X: storage,
   C: classroom,
   V: lift,
+  Y: liftLobby,
 };
 FURNISH.D = (kit, r) => {
   for (let u = -r.W / 2 + 1.5; u < r.W / 2 - 1; u += 2.5)

@@ -35,7 +35,8 @@ export function terrain(t, blds) {
   const carve = () => {
     for (const b of blds) {
       if (!b.enter) continue;
-      for (const P of b.data.parts) {
+      for (const [ax, az, bx, bz, y] of b.spec.level || []) each(ax, az, bx, bz, (x, z, o) => x >= ax && x <= bx && z >= az && z <= bz && (h[o] = y));
+      for (const P of b.spec.dig ? [] : b.data.parts) {
         if (P.open) continue;
         const X = P.p.map((p) => p[0]),
           Z = P.p.map((p) => p[1]);
@@ -83,7 +84,7 @@ export function terrain(t, blds) {
     };
     const lods = [1, 2, 4].map(grid),
       // no ground inside buildings with floors below it
-      pits = blds.filter((b) => b.plan && !b.plan.boxes).flatMap((b) => b.data.parts.map((P) => bounds(P.p)));
+      pits = blds.filter((b) => (b.plan && !b.plan.boxes) || b.spec.dig).flatMap((b) => b.data.parts.filter((P) => !P.open && !P.annex).map((P) => bounds(P.p)));
     for (let tj = 0; tj < nz - 1; tj += N)
       for (let ti = 0; ti < nx - 1; ti += N) {
         const m = W * W + ring.length,

@@ -142,6 +142,25 @@ export function hall(kit, z, y, fi, ceil) {
         .frame(cx + 0.15, y, q, Math.PI / 2 + (q > cz ? Math.PI : 0) + (q > cz ? 1.2 : -1.2))
         .add('armchair', { k: '#8a8d90', cell: CELL.weave })
         .block(0.4, 0.38, 0.8);
+  } else if (k === 'nook') {
+    // a box lined with yellow plywood: a bench along one side, a table, glass round the rest
+    const { c, n, w } = z.way,
+      ply = '#d9ab52',
+      f = kit.frame(c[0], y, c[1], Math.atan2(-n[0], -n[1])), // +z leads into the nook
+      cross = [Math.cos(Math.atan2(-n[0], -n[1])), -Math.sin(Math.atan2(-n[0], -n[1]))],
+      U = P.map((p) => (p[0] - c[0]) * cross[0] + (p[1] - c[1]) * cross[1]),
+      V = P.map((p) => -(p[0] - c[0]) * n[0] - (p[1] - c[1]) * n[1]),
+      [u0, u1, d] = [Math.min(...U), Math.max(...U), Math.max(...V)],
+      s = z.blank ? Math.sign((({ N: -1, S: 1 })[z.blank] || 0) * cross[1] + (({ W: -1, E: 1 })[z.blank] || 0) * cross[0]) : 1,
+      e = s > 0 ? u1 - 0.32 : u0 + 0.32;
+    for (const g of [-1, 1]) f.box((g * w) / 2 - 0.05, 0, -0.36, (g * w) / 2 + 0.05, 2.42, 0.04, ply, 'woodcube');
+    f.box(-w / 2, 2.36, -0.36, w / 2, 2.44, 0.04, ply, 'woodbar');
+    f.box(u0 + 0.31, ceil - 0.05, 0.02, u1 - 0.31, ceil - 0.02, d - 0.31, ply, 'woodbar');
+    f.box(Math.min(e, e - s * 0.05), 0, 0.02, Math.max(e, e - s * 0.05), ceil - 0.05, d - 0.31, ply, 'woodcube');
+    f.box(Math.min(e, e - s * 0.62), 0.38, 0.04, Math.max(e, e - s * 0.62), 0.46, d - 0.31, ply, 'woodbar');
+    f.box(Math.min(e, e - s * 0.5), 0, 0.04, Math.max(e, e - s * 0.5), 0.38, d - 0.31, ply, 'woodcube');
+    kit.solid(f.p(e - s * 0.6, 0.1), f.p(e - s * 0.6, d - 0.35), y, y + 0.5);
+    f.at(e - s * 1.05, 0, d * 0.55).add('cubeTable', { k: '#e9e8e2', s: [0.6, 1, 1] });
   } else if (k === 'landing' || k === 'link' || k === 'porch' || k === 'annex') {
     if (k === 'link' && b.key === 'kauke')
       walls(3, 4, 0.02, (f, u, s) => !windowAt(s, u, 1.6) && f.add('corkboard', { y: 1.05, s: [1.5, 0.95, 1], k: TONE.oak }));

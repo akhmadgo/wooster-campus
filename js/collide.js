@@ -136,11 +136,11 @@ export function createCollision(ground, list, boxD) {
   };
 
   const cand = [];
-  const building = (x, z) => list.find((b) => b.enter && boxD(b, x, z) <= 0 && inside(b, x, z)) || null;
+  const building = (x, z, y) => list.find((b) => b.enter && boxD(b, x, z) <= 0 && inside(b, x, z, y)) || null;
   // Every walkable height at a point, and the building it belongs to
-  const heights = (x, z) => {
+  const heights = (x, z, y) => {
     cand.length = 0;
-    const bl = building(x, z);
+    const bl = building(x, z, y);
     if (bl) floorsAt(bl, x, z, cand);
     else cand.push(ground.sample(x, z));
     for (const b of list)
@@ -156,7 +156,7 @@ export function createCollision(ground, list, boxD) {
     return bl;
   };
   const standing = (x, z, y) => {
-    const b = heights(x, z);
+    const b = heights(x, z, y);
     let best = -1e9;
     for (const c of cand) if (c <= y + 0.55 && c > best) best = c;
     return { y: best, b };
@@ -210,7 +210,7 @@ export function createCollision(ground, list, boxD) {
   };
   // Lowest and highest place for the camera above a point, for someone standing at height y
   const headroom = (x, z, y) => {
-    const b = heights(x, z);
+    const b = heights(x, z, y);
     let low = b ? -1e9 : ground.sample(x, z),
       high = 1e9;
     for (const c of cand)

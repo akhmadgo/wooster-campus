@@ -232,29 +232,93 @@ export const B = {
     note: 'Gift of Birt E. Babcock, class of 1894. About 98 students, a formal lounge with a fireplace, and a dining hall used as a study room.',
   },
   bornhuetter: {
-    n: 3,
-    approx: 1,
+    n: 4,
+    fz: -0.54,
+    h: 2.92,
+    year: '2004',
+    dig: 1,
+    names: ['Ground floor', 'First floor', 'Second floor', 'Third floor'],
+    // The map draws the courtyard between the wings as a building; it is open to the sky.
+    court: 2,
+    courtWalls: [
+      [-65.53, -356.03, -65.53, -342.37, null, 345.84, 0],
+      [-52.57, -355.12, -65.53, -355.12, null, 345.84, 1],
+    ],
+    level: [[-66, -356, -52, -346.4, 336.95]],
+    // The passage from the courtyard to the garden cuts the corner off the first-floor lounge.
+    gaps: [
+      [-68, -356.03, [0, -1], 4.6, 1],
+      [-65.53, -354.7, [1, 0], 2.3, 1],
+    ],
+    glazed: [[-70.4, -355.95, -65.53, -353.4, 1, 0, 4]],
+    // Wood-clad study nooks over the courtyard: floor, box, side of the wall, way in, side with the bench
+    nooks: [
+      { f: 2, at: [-65.5, -353, -63.6, -350.3], back: 'W', way: [-351.65, 2.3], blank: 'N' },
+      { f: 3, at: [-65.5, -350.1, -62.9, -347.4], back: 'W', way: [-349.2, 1.5], blank: 'S' },
+      { f: 2, at: [-60, -355.1, -57.1, -352.8], back: 'N', way: [-59.1, 1.5], blank: 'E' },
+      { f: 3, at: [-62.9, -355.1, -60.7, -353.1], back: 'N', way: [-61.8, 1.8], blank: 'W' },
+    ],
+    tall: { nook: [0.45, 2.4], pane: [0.25, 2.55], S: [0.1, 2.72] },
+    annex: [
+      {
+        p: [
+          [-104.5, -356],
+          [-104.5, -358],
+          [-93.2, -358],
+          [-93.2, -356],
+        ],
+        h: 3.1,
+        win: [0, 7, 0, 0],
+        ww: 1.3,
+      },
+    ],
     wings: [
       W(
         0,
-        [1, 2, 3].map((n) => [
-          `${n}01:d ${n}03:d ${n}05:d ${n}07:d ${n}09:b ${n}11:d ${n}13:d ${n}15:d ${n}17:d ${n}19:L:5`,
-          `${n}00:S ${n}02:d ${n}04:d ${n}06:d ${n}08:d ${n}10:L:5 ${n}12:d ${n}14:d ${n}16:d ${n}18:b`,
-        ]),
-        { endA: 'win', endB: 'link' },
+        [
+          ['051:E:2.93 060:d 059:d 058:d 057:d 056:d 055:d 054:d 053:t:5 052:X:1.65 031:Y:3.1 S3:S:2.7', 'S4:S:2.93 048:G:9.15! 050:K:2.1 045:b:7.55 044:d 043:d 042:d 041:d 040:L:4.9!'],
+          ['146:o:2.93 159:d 158:d 157:d 156:d 155:d 154:d 153:d 152:d 151:s:2.95 150:Y:3.1 S3:S:2.7', 'S4:S:2.93 145:d 144:d 143:d 147:b:7.55 142:d 141:d 140:d 139:L:8.67!'],
+          ...[2, 3].map((n) => [
+            `${n}60:o:2.93 ${n}59:d ${n}58:d ${n}57:d ${n}56:d ${n}55:d ${n}54:d ${n}53:d ${n}52:d ${n}51:s:2.95 ${n}50:Y:3.1 S3:S:2.7`,
+            `S4:S:2.93 ${n}46:d ${n}45:d ${n}44:d ${n}47:b:7.55 ${n}43:d ${n}42:d ${n}41:d ${n}40:d ${n}39:L:4.9!`,
+          ]),
+        ].map((f) => f.map((s) => s.replace(/:d /g, ':d:3.76 '))),
+        { endA: 'win', endB: 'court', cw: 0.86 },
       ),
       W(
         1,
-        [1, 2, 3].map((n) => [
-          `${n}50:S ${n}52:d ${n}54:d ${n}56:d ${n}58:L:5 ${n}60:d ${n}62:d`,
-          `${n}51:d ${n}53:d ${n}55:b ${n}57:d ${n}59:d ${n}61:d ${n}63:b`,
-        ]),
-        { endA: 'win', endB: 'link' },
+        [
+          ['S2:S:2.7 014:X:3.9 013:U:7.5 012:X:3.7 007:A:11.3 003:L:5!', '_:2.5 016:X:3.9 015:X:11.1 006:Q:3.8 005:X:6.8 002:Y:3 S1:S:2.7'],
+          ['S2:S:2.7 113:d 112:d 115:b:7.4 111:d 110:d 109:d 108:L:5!', '118:o:2.5 107:d 106:d 105:d 104:d 103:d 102:d 101:s:3 116:Y:3 S1:S:2.7'],
+          ...[2, 3].map((n) => [
+            `S2:S:2.7 ${n}13:d ${n}12:d ${n}15:b:7.4 ${n}11:d ${n}10:d ${n}09:d ${n}08:L:5!`,
+            `${n}18:o:2.5 ${n}07:d ${n}06:d ${n}05:d ${n}04:d ${n}03:d ${n}02:d ${n}01:s:3 ${n}16:Y:3 S1:S:2.7`,
+          ]),
+        ].map((f) => f.map((s) => s.replace(/:d /g, ':d:3.76 '))),
+        { endA: 'win', endB: 'court', cw: 0.88 },
       ),
     ],
-    zones: [{ part: 2, kind: 'lobby' }],
-    doors: [{ at: [-55, -347], w: 2.6, glass: 1 }],
-    note: 'Two wings joined by a glass atrium: 185 first-year students, nearly all in doubles, with a study lounge on every floor.',
+    doors: [
+      { at: [-65.53, -349.2], w: 1.5, glass: 1, floor: 1, main: 1 },
+      { at: [-59.05, -355.12], w: 1.5, glass: 1, floor: 1, main: 1 },
+      { at: [-55, -389.83], w: 1, glass: 1, floor: 1 },
+    ],
+    called: {
+      '048': 'Multi-purpose room',
+      '014': 'Receiving',
+      '012': 'Utility room',
+      '016': 'Utility room',
+      '015': 'Electrical room',
+      '005': 'Utility room',
+      '006': 'Computer room',
+      '007': "Hall director's apartment",
+      '003': 'Vending lounge',
+      '057': 'Double room (RA)',
+      ...Object.fromEntries([1, 2, 3].flatMap((n) => [`${n}01`, `${n}51`]).map((k) => [k, 'Single room (RA)'])),
+      ...Object.fromEntries(['146', '260', '360', '218', '318'].map((k) => [k, 'Sitting nook'])),
+      118: 'Vestibule',
+    },
+    note: 'Two wings round a courtyard, from the plans the architects LTL published: 185 beds in all. Wood-clad study nooks hang over the brick yard, and a passage leads through to the garden. The second floor is drawn like the third, whose plan was published. Finished in 2004.',
   },
   compton: {
     n: 3,

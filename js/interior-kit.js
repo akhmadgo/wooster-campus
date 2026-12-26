@@ -264,7 +264,22 @@ export const STYLE = {
       ['#8c8a80', CELL.strie],
     ],
   }, // guess
-  bornhuetter: { floor: 'greycarpet', wall: '#eeebe2', ceil: 'grid', accents: ['#7f9a8a', '#d6a84a'], closet: 'closet', light: 'lightTroffer' }, // guess
+  bornhuetter: {
+    floor: 'greycarpet',
+    wall: '#efede4',
+    hall: 'greycarpet',
+    hallWall: '#efede4',
+    lounge: 'greycarpet',
+    ceil: 'plaster',
+    accents: ['#7f9a8a', '#d6a84a'],
+    closet: 'closet',
+    light: 'lightTroffer',
+    trim: col('#cdb27a'),
+    seats: [
+      ['#93a845', CELL.weave],
+      ['#5d4d3c', CELL.leather],
+    ],
+  }, // lounges, nooks and furniture after the architects' photographs
   kauke: {
     floor: 'greycarpet',
     wall: '#eee8d8',

@@ -11,9 +11,9 @@ import { signMesh } from './signs.js';
 
 const T = 0.055, // half a partition
   CEIL = [1.16, 1.14, 1.08],
-  TILE = { b: 'tile', U: 'tile', V: 'darkvct', S: 'terrazzo', X: 'darkvct' },
+  TILE = { Y: 'vct', b: 'tile', U: 'tile', V: 'darkvct', S: 'terrazzo', X: 'darkvct' },
   LOUNGE = 'LQGoD',
-  OPEN = 'LGDoEHSV';
+  OPEN = 'LGDoEHSVY';
 
 // Colliders only.
 export function colliders(b, solids) {
@@ -380,7 +380,7 @@ function room(kit, r, prev, next, w) {
   const o = r.inner ? rear : outer(b, P(ends[0], B), P(ends[1], B), N(0, 1), y, 1);
   // Where a one-storey bay or wing adjoins, the wall is open
   rear.bare = rear.bare.filter(([a, c]) => {
-    if (r.open && !r.inner && !r.deep && !r.solo) {
+    if (r.open && !r.inner && !r.deep && !r.solo && c - a > 0.9) {
       // another wing's hallway or an entrance runs in here; its rooms bring their own walls
       const u0 = a < 0.1 ? a - W / 2 : a - W / 2 + 0.3,
         u1 = c > W - 0.1 ? c - W / 2 : c - W / 2 - 0.3;
@@ -552,7 +552,7 @@ function corridor(kit, w, fi, rs) {
     const u0 = (q.t0 + q.t1) / 2 - m,
       f = (u) => kit.at(r, u0 + u, q.side * (cw - T - 0.004), q.side > 0 ? OUT : IN);
     if (q.type === 'S') {
-      const g = kit.at(r, u0 + q.W / 2 + 0.3, 0, Math.PI / 2);
+      const g = kit.at(r, Math.min(u0 + q.W / 2 + 0.3, r.W / 2 - 0.4), 0, Math.PI / 2);
       g.add('exit', { y: CT - 0.3 }).box(-0.01, CT - 0.12, -0.01, 0.01, CT, 0.01, '#888');
       f(q.W / 2 - 0.02 < 1.3 ? q.W / 2 - 0.02 : 1.35).add('extinguisher', { y: 0.75 });
     } else if (q.type === 'b' && q.W > 3 && cw > 0.9) f(-q.W / 2 + 0.45).add('fountain');
