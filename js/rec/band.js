@@ -116,6 +116,20 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
       hand(rig, 'L', [-0.08 + Math.cos(0.42) * w, 1.02 + Math.sin(0.42) * w - 0.03, z + 0.03], [-0.2, 0.9, 0.3], [1, -0.7, -0.2]);
       void a;
     });
+  const wood = mat('#d9b98a'),
+    held = new Map(); // drumsticks, for whoever sits there
+  const sticks = (rig) => {
+    if (!held.has(rig)) {
+      const two = [0, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.4, 7).rotateX(Math.PI / 2).translate(0, 0, 0.13), wood));
+      rig.group.add(...two);
+      held.set(rig, two);
+    }
+    return held.get(rig);
+  };
+  const drop = () => {
+    for (const two of held.values()) two.forEach((m) => m.removeFromParent());
+    held.clear();
+  };
   const drum = pose((rig, q, dt) => {
     hitR = toward(hitR, 0, dt, 13);
     hitL = toward(hitL, 0, dt, 13);
@@ -123,6 +137,11 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
     lean(rig, 0.16 + 0.04 * n, 0.08 * (hitL - hitR));
     hand(rig, 'R', [-0.1, 1.02 + 0.2 * (1 - hitR), 0.42], [0.1, 0.5 - hitR * 0.6, 1], [-1, -0.3, -0.4]);
     hand(rig, 'L', [0.16, 0.92 + 0.2 * (1 - hitL), 0.4], [-0.1, 0.5 - hitL * 0.6, 1], [1, -0.3, -0.4]);
+    const [r, l] = sticks(rig);
+    r.position.set(-0.1, 1.0 + 0.2 * (1 - hitR), 0.45);
+    r.rotation.set(0.35 - 0.95 * (1 - hitR), -0.25, 0);
+    l.position.set(0.16, 0.9 + 0.2 * (1 - hitL), 0.43);
+    l.rotation.set(0.35 - 0.95 * (1 - hitL), 0.2, 0);
   }, { seated: true });
   const dance = (o) =>
     pose((rig) => {
@@ -173,8 +192,8 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
       cast.push(d);
     }
     for (let i = 0; i < 8; i++) {
-      const a = ((i % 4) - 1.5) * 1.25 + (i > 3 ? 0.5 : 0),
-        b = -0.3 + ((i / 4) | 0) * 1.35 + 0.3 * Math.sin(i * 7),
+      const a = (i % 2 ? 1 : -1) * (1.25 + ((i >> 1) % 2) * 1.05 + (i > 3 ? 0.35 : 0)), // two groups, with the way to the stage open
+        b = -0.5 + (i >> 2) * 1.3 + 0.3 * Math.sin(i * 7),
         x = P.crowd.x + fx * b + fz * a,
         z = P.crowd.z + fz * b - fx * a,
         s = students.add({ spot: [x, z, face + Math.PI], activity: 'club', look: { wear: i % 3 ? 'tee' : 'hoodie', top: TOPS[i], low: 'jeans', legs: i % 2 ? 'denim' : 'black', extra: 'none' } });
@@ -186,6 +205,7 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
     }
   };
   const send = () => {
+    drop();
     for (const s of [...cast, ...crowd]) {
       s.axe?.removeFromParent();
       students.remove(s);
@@ -254,6 +274,7 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
         z = P.drums.z - fx * 1.9;
       return () => Object.assign(d, { x, z, y: P.drums.y, vx: 0, vz: 0, heading: face, look2: face, nod: 0 });
     })();
+    drop();
     if (d) (d.act = dance(1)), (d.rest = d.pose = null);
     eye.cut();
     ui.open('On the drums', true);
@@ -326,8 +347,15 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
       if (state === 'ask') return false;
       const w = Math.sin(performance.now() / 5200),
         [x, z] = seatOf();
-      // beside the drums, looking over them at the room
-      return eye.set(dt, c, x + fx * 1.2, P.stage.y + 1.05, z + fz * 1.2, face + Math.PI * (0.8 + 0.06 * w), 3.1, 0.75, 58);
+      // from the front corner of the stage: you, the kit and the band's side; now and then slowly round
+      const a = 0.62 + 0.2 * w,
+        d = 2.7,
+        ex = x + fx * Math.cos(a) * d - fz * Math.sin(a) * d,
+        ez = z + fz * Math.cos(a) * d + fx * Math.sin(a) * d;
+      c.position.set(ex, P.drums.y + 1.75, ez);
+      c.lookAt(x + fx * 0.35, P.drums.y + 0.86, z + fz * 0.35);
+      if (Math.abs(c.fov - 58) > 0.01) (c.fov = 58), c.updateProjectionMatrix();
+      return true;
     },
     end() {
       bar?.hide();

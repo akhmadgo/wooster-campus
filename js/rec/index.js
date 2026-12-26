@@ -11,7 +11,7 @@ const ALLEY = 325.92, // floor of Lowry's lower level
 // x, z, y: the middle and the floor; r: how near you have to be; at: where the map puts you, and which way you look
 const LIST = [
   { key: 'pool', name: 'Pool in The Alley', title: 'Play pool', x: 42.6, z: 9.4, y: ALLEY, r: 2.6, at: [42.6, 11.3, 0], make: (all) => createPool(all, { x: 42.6, z: 9.4, y: ALLEY + 0.81, floor: ALLEY, turn: Math.PI / 2 }), note: 'On the lower level of Lowry, once the bowling alley. First to put four balls away wins.', src: GUESS },
-  { key: 'band', name: 'Live music in the Underground', title: 'Play with the band', x: UG.stage.x + 2.6, z: UG.stage.z, y: UG.floor, r: 3.4, at: [UG.crowd.x + 2.5, UG.crowd.z, Math.PI / 2], make: (all) => createBand(all, { ...UG, key: 'kittredge' }), note: 'The Underground, below Kittredge. The band plays while you are there; sit down at the drums to join in.', src: 'The place is known, and that bands play there. The band and the tune are invented.' },
+  { key: 'band', name: 'Live music in the Underground', title: 'Play with the band', x: UG.crowd.x + 0.4, z: UG.stage.z, y: UG.floor, r: 4.2, at: [UG.crowd.x + 2.5, UG.crowd.z, Math.PI / 2], make: (all) => createBand(all, { ...UG, key: 'kittredge' }), note: 'The Underground, below Kittredge. The band plays while you are there; sit down at the drums to join in.', src: 'The place is known, and that bands play there. The band and the tune are invented.' },
   { key: 'ugpool', name: 'Pool in the Underground', title: 'Play pool', x: UG.table.x, z: UG.table.z, y: UG.floor, r: 2.7, at: [UG.table.x, UG.table.z - 2.1, Math.PI], make: (all) => createPool(all, { x: UG.table.x, z: UG.table.z, y: UG.table.y, floor: UG.floor, turn: UG.table.turn, hx: 1.27, hz: 0.635 }), note: 'The Underground, below Kittredge. First to put four balls away wins.', src: GUESS },
   { key: 'pong', name: 'Ping pong in The Alley', title: 'Play ping pong', x: 47, z: 13.8, y: ALLEY, r: 3, at: [44.4, 13.9, -Math.PI / 2], make: (all) => createPong(all, { x: 47, z: 13.8, floor: ALLEY, turn: Math.PI / 2 }), note: 'On the lower level of Lowry. First to five points.', src: GUESS },
   { key: 'arcade', name: 'Arcade in The Alley', title: 'Play Squirrel run', x: 31, z: 14.6, y: ALLEY, r: 1.5, at: [31.6, 14.6, Math.PI / 2], make: (all) => createArcade(all, { x: 30.98, z: 14.6, y: ALLEY, face: -Math.PI / 2 }), note: 'Three machines on the lower level of Lowry. Help a black squirrel gather acorns.', src: 'The game is invented.' },
@@ -19,7 +19,7 @@ const LIST = [
 ];
 export function createRec(all) {
   const { me } = all,
-    list = LIST.filter((L) => !['band', 'ugpool'].includes(L.key)).map((L) => ({ ...L, game: L.make(all) }));
+    list = LIST.map((L) => ({ ...L, game: L.make(all) }));
   return {
     list,
     update: (dt) => list.forEach((c) => c.game.live?.(dt)),

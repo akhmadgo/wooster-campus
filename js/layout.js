@@ -4,6 +4,7 @@ import { B } from './plans.js';
 import { inPoly } from './geo.js';
 import { addPlan, planFloors } from './library-plans.js';
 import { cellar } from './cafe.js';
+import { bar } from './underground.js';
 
 const WIDTH = {
   s: 2.9,
@@ -495,7 +496,7 @@ export function layout(D) {
     }
   if (S.cellar) {
     b.low = 1;
-    b.cellar = cellar(b, addPlan);
+    b.cellar = (S.cellar === 'ug' ? bar : cellar)(b, addPlan);
   }
   for (const d of S.doors || []) {
     const r = d.room && b.rooms.find((q) => q.num === d.room);

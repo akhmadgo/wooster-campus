@@ -7,6 +7,7 @@ import { LAND_GLSL, leaves, birds, squirrel } from './life.js';
 import { furnish, flowerBeds, saplings, pads } from './props.js';
 import { punch, bounds } from './punch.js';
 import { APRON } from './cafe.js';
+import { WALK } from './underground.js';
 
 // A long part that stands at a slight angle, as a row of boxes along the axes of the map
 const strips = ([x0, z0, x1, z1, hw]) => {
@@ -63,7 +64,7 @@ export function terrain(t, blds) {
           else if (edgeDist(x, z, P.p) < 2.3) h[o] = Math.min(h[o], b.f0 - 0.1 + (b.spec.rim || 0));
         });
       }
-      if (b.cellar) each(b.cellar.pits.at(-1)[0] - 2, 16, b.cellar.pits.at(-1)[2] + 2, 24, (x, z, o) => (h[o] = b.f0 - 0.004));
+      if (b.cellar) each(...b.cellar.flat.box, (x, z, o) => (h[o] = b.cellar.flat.y)); // level ground round the way down
       for (const d of b.doors) {
         const S = d.seg,
           x = S.a[0] + S.d[0] * d.u + S.n[0] * 2.6,
@@ -294,6 +295,7 @@ export function paint(D, ground, k, view) {
   for (const w of D.ways) if (street(w)) line(w, w.w, '#00f');
   poly(APRON.map(([a, c]) => [a + Math.sign(a + 195.4) * 0.35, c + 0.35]), '#f00');
   poly(APRON, '#0f0');
+  poly(WALK, '#f00');
   // The broad walk to Kauke arch is wider than the mapped line. All kerbs go down before any brick, so junctions stay open.
   const bricks = D.ways.filter((w) => w.brick),
     broad = { w: 3.4, p: [[-195.4, 16], [-195.4, 122]] };
@@ -372,6 +374,7 @@ export function planting(blds, isGrass, kind) {
         const k = size * (0.85 + R() * 0.3),
           p = at(off + (b.low ? 0.4 : 0.1)); // no leaves through the walls of a basement
         if (blds.some((o) => o !== b && o.low && o.data.parts.some((q) => edgeDist(p[0], p[1], q.p) < r * k + 0.35))) continue; // nor of the one next door
+        if (blds.some((o) => o.cellar?.well.covers(p[0], p[1], r * k + 0.7))) continue; // nor over steps that lead down
         solids.push([p[0], p[1], r * k * 0.55]);
         shrubs.push([p[0], p[1], h * k, r * k, kind + type, (type ? (((Math.floor(b.data.parts[0].p[0][0] + u / 9) * 0.377) % 1) + 1) % 1 : 0.3) * 0.9 + R() * 0.1]);
       }

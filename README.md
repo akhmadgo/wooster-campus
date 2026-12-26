@@ -57,6 +57,7 @@ The clubs come from the college's own list, [Scots Connect](https://scotsconnect
 
 ## Indoors
 
+- **The Underground**, below Kittredge: a band plays while you are there. Sit down at the drums to join in, or play pool.
 - **The Alley**, on the lower level of Lowry: pool, ping pong and an arcade machine with a black squirrel.
 - **Holden**: a piano. Play Ode to Joy with the letters coming towards you, or whatever you like on the letter keys.
 
@@ -72,6 +73,7 @@ Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather th
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
 - `js/library-plans.js`: rooms of the libraries, Lowry and Ebert as rectangles; `js/carrels.js` is the list of I.S. carrels with their numbers; `js/library.js` builds them, `js/library-rooms.js` and `js/commons.js` furnish them, `js/signs.js` draws the signs, `js/punch.js` cuts the ground above basements
+- `js/underground.js`, `js/underground-room.js`: the Underground
 - `js/taylor-plan.js`, `js/taylor.js`: Taylor Hall, its rooms and what stands in them
 - `js/brush.js`: Brush Hall's curved stairs and lofts
 - `js/cafe.js`, `js/cafe-room.js`: Kauke's lower level, the café and its terrace
@@ -108,6 +110,8 @@ Finishes and furniture styles in Andrews, Armington, Babcock, Bornhuetter, Compt
 The three libraries follow the floor maps the library publishes, with finishes from published photos; furniture counts, storey heights and how call numbers spread over the shelves are guesses. The rooms of Ebert, Scot Center and Armington PEC are guesses from lists of what the buildings contain. The students are invented.
 
 Lowry has its lower level and two floors. What is on each floor comes from the college: [bookstore, post office, MacLeod's, The Alley, radio station and breakout rooms below; dining and the two-storey lobby on the main floor; the Upper Commons, the Dean of Students, Residence Life, the Center for Diversity and Inclusion and meeting rooms above](https://web.archive.org/web/20241203231947/https://wooster.edu/student-center/), [room numbers G42 to G45](https://inside.wooster.edu/scheduling/), [mail center](https://inside.wooster.edu/post/). The Alley is the old bowling alley, with [five glass rooms across the hall](https://web.archive.org/web/20241103133831/https://www.hastingschivetta.com/projects/lowry-student-center-renovation/). The lobby, servery, Upper Commons and The Alley follow photographs ([after the renovation](https://schooldesigns.com/Projects/lowry-center-at-the-college-of-wooster), [The Alley](https://openworks.wooster.edu/coronavirus_campus/64/)); MacLeod's and the round fireplace follow the college's renderings and may have been built differently. No floor plan is public: where the rooms and stairs stand, their sizes, the storey height, the lower level's windows and its door to the terrace, and the insides of the bookstore, mail center and radio station are guesses. The lower level is under ground in the south and west and level with the lawn in the north and east, as the laser survey shows.
+
+The Underground stands where it is, beneath Kittredge with its entrance in the east; the stage in two steps, the columns, the bar and the booths follow photos. Its size and where things stand to the metre are guesses.
 
 Taylor Hall has its four floors (basement to third). The numbered rooms, the two hallways and both stairs follow the maps the physics department drew for its Science Days ([2009](https://physics.wooster.edu/wp-content/uploads/2022/04/ScienceDay_2009_Map.pdf), [2022](https://physics.wooster.edu/wp-content/uploads/2022/04/ScienceDay_2022_Map.pdf), [2023](https://physics.wooster.edu/wp-content/uploads/2023/04/ScienceDay_2023_Map.pdf)); lift and restrooms are where the 2009 map shows them on the first floor. The maps are simple, and walls are moved by up to about 1.5 m, in places more, to miss the windows. More room numbers come from the college's [classroom pages](https://inside.wooster.edu/technology/knowledge-base/category/specific-classroom-instructions/taylor/) and staff pages. The labs, the lecture hall with Saturn on its wall and the reading room follow [photographs of the department](https://physics.wooster.edu/facilities/taylor-hall/), but the photographs do not say where these rooms are: which lab stands where, every room without a number, the position of 010, 102, 109, 112, 201, 208, 305, 307 and 309, the uses of 009, 103, 113, 114 and 308, storey heights, and what is written on the boards are guesses. The two side exits at the half landings of the stairs are not modelled, and the third floor has a window only in the gable because no others are known.
 

@@ -5,6 +5,7 @@ import { B } from './plans.js';
 import { FACADES, STYLES } from './facades.js';
 import { trimPlan } from './library-plans.js';
 import { terrace } from './cafe.js';
+import { steps } from './underground.js';
 
 for (const k in FACADES) Object.assign(B[k], FACADES[k]);
 
@@ -112,6 +113,12 @@ export function openings(b) {
       // the café door under the bridge
       if (q && b.cellar && z > 0) add(q.s, { u: q.u, w: 4.3, y0: b.cellar.f0, y1: b.f0 - 0.4, floor: -1, type: 'gap', closed: 1 });
     }
+  // the door of The Underground, below the ground floor
+  if (b.cellar?.way) {
+    const { at, w, h } = b.cellar.way,
+      m = near(at, [1, 0], 1);
+    if (m) add(m.s, { u: m.u, w, y0: b.cellar.f0, y1: b.cellar.f0 + h, floor: -1, type: 'gap', deep: 1 });
+  }
   for (const q of b.doorAt) {
     const m = near(q.p, q.n, 2.4),
       f = b.f0 + (q.floor || 0) * H;
@@ -813,9 +820,9 @@ export function exterior(b, groundAt) {
   for (const [pi, sd, ts, w, o] of S.roofDormers || []) for (const t of ts) dormer(C, D.parts[pi], sd === 'P' ? 1 : -1, t, w, o || {});
   for (const [x, z, r, h, slim] of S.turrets || []) turret(C, x, z, r, h, slim);
   for (const q of S.chimneys || []) chimney(C, q);
-  for (const [k, ...q] of S.extras || []) EXTRA[k](C, ...q);
   // lettering is drawn by main.js: [text, x, y, z, width, yaw, colour]
   b.signs = [];
+  for (const [k, ...q] of S.extras || []) EXTRA[k](C, ...q);
 
   for (const [text, key, t, y, w, k, off] of S.signs || [])
     if (Array.isArray(key)) b.signs.push([text, key[0], g + key[1], key[2], w, key[3], k]);
@@ -1623,6 +1630,8 @@ const EXTRA = {
       M.lit.tri([x, Y + h, z0], [x, Y + h, z1], [x, Y + h + rise, m], [q, 0, 0], null, GLASS);
     }
   },
+  // Kittredge: steps down to The Underground
+  ugSteps: steps,
   // Kauke: clock and crest on the south front of the tower, ironwork and planters by the arch
   kaukeFront({ b, M, TR, BR, D, g, groundAt }) {
     const P = D.parts[3],
