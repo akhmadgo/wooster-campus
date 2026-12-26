@@ -7,6 +7,7 @@ import { createTennis } from './tennis.js';
 import { createAvatar } from '../avatar.js';
 import { DEFAULT_LOOK } from '../person.js';
 import { createClubs } from '../clubs/index.js';
+import { createRec } from '../rec/index.js';
 import { sound } from './sounds.js';
 
 const LOOKS = [
@@ -65,9 +66,10 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     run = createRun(all),
     golf = createGolf(all),
     tennis = createTennis(all),
-    clubs = createClubs(all);
+    clubs = createClubs(all),
+    rec = createRec(all);
   run.touch = coarse;
-  for (const g of [run, golf, tennis, ...clubs.clubs.map((c) => c.game)]) {
+  for (const g of [run, golf, tennis, ...clubs.clubs.map((c) => c.game), ...rec.list.map((c) => c.game)]) {
     const key = g.key;
     g.key = (code, repeat) => {
       if (code === 'Escape') {
@@ -94,6 +96,8 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
   // What pressing F would start where you stand
   const offer = () => {
     if (now) return now.offer?.() || null;
+    const R = rec.offer();
+    if (R) return { text: R.title, go: () => start(R.game, R.name) };
     if (me.b) return null;
     const o = TRACK.out(me.x, me.z);
     if (o > -0.5 && o < TRACK.lanes * TRACK.wide + 0.6) {
@@ -133,10 +137,11 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     { key: 'tennis', name: 'Tennis courts', go: 'Go to the courts', note: 'Twelve courts at Wayne Avenue and Gasche Street, finished in 2023. Play a short match against an easy or a harder opponent.', src: 'Position and colours follow aerial pictures. The lights and benches are guessed.', at: look(434.6, -231, 438.5, -243.2), mark: [475, -262] },
     { key: 'golf', name: 'Golf course', go: 'Go to the first tee', note: 'L.C. Boles Golf Course. All nine holes, par 36. Holes 3 to 8 are across Palmer Street. A golf cart waits at the first and at the third tee.', src: 'Greens, bunkers, fairways and the pond are at their real places, and the ground is surveyed. The tees are where the map has them, to within a few metres.', at: look(tee[0] - s1 * 4 + c1 * 1.5, tee[1] - c1 * 4 - s1 * 1.5, ...GOLF.holes[0].aim[0]), mark: [560, -130] },
     ...clubs.venues,
+    ...rec.venues,
   ].map((v) => ({ ...v, spec: { note: v.note }, venue: true, enter: false, rooms: [], data: { parts: [] }, box: [...v.mark, ...v.mark] }));
   // Name of the place you are at, or null
   const where = () => {
-    const c = clubs.offer();
+    const c = rec.offer() || clubs.offer();
     if (c) return [c.name, coarse ? 'Tap the yellow button to join in' : 'Press F to join in'];
     const o = TRACK.out(me.x, me.z);
     if (o < TRACK.lanes * TRACK.wide + 3) return ['Papp Stadium', o < -0.5 ? 'Football field' : 'Running track. Start and finish are at the thick white line'];
@@ -192,6 +197,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     golf,
     tennis,
     clubs: clubs.clubs,
+    rec,
     update: (dt) => clubs.update(dt, now),
     get on() {
       return !!now;

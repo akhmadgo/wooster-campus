@@ -643,6 +643,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
     if (hail && (hail.left -= dt) <= 0) hail = null;
     pose.act = game?.act || hail;
+    pose.rest = game?.rest; // sitting at the piano
+    pose.seat = game?.seat;
     if (game?.look) pose.lookYaw = game.look(pose);
     avatar.update(dt, pose);
     steps();
@@ -669,7 +671,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     } else if (game?.camera?.(dt, cam)) {
       follow.cut();
       avatar.bones.neck.scale.setScalar(1);
-      avatar.show(true);
+      avatar.show(!game.hide);
     } else {
       let e = null;
       if (c) {

@@ -441,6 +441,13 @@ export function lounge(kit, r) {
     }
     first = 1;
   }
+  if (b.key === 'holden' && num === '145') {
+    // the piano (js/rec/ plays it): known to be in Holden, in which lounge is a guess
+    kit.at(r, 0, 2.7, OUT).add('piano').block(0.78, 0.65, 1).block(0.5, 0.45, 1, -0.3, -0.8);
+    for (const s of [-1, 1]) seat(kit, kit.at(r, s * (W / 2 - 0.75), D - 0.9, s > 0 ? OUT + 0.7 : OUT - 0.7), 'armchair', 1);
+    sideAt(kit, r, 1, D * 0.4, 0).add('frame', { y: 1.35, s: [0.8, 0.6, 1], cell: poster(3), k: kit.S.trim });
+    return;
+  }
   const cols = [];
   for (let i = 0; i < n; i++) {
     const j = g > 0 ? n - 1 - i : i;

@@ -536,7 +536,7 @@ export const commonsRoom = {
       f.box(-0.03, 1, 0.16, 0.03, 1.1, 0.22, '#c8372d').box(0.12, 1, 0.16, 0.17, 1.03, 0.21, '#e8b62c').block(0.36, 0.38, 1.9);
     }
     // games
-    for (const x of [42.6, 51.6]) Q.at(x, Z - 3.6).add('pool', { k: TONE.walnut }).block(1.27, 0.71, 0.86);
+    for (const x of [42.6, 51.6]) Q.at(x, Z - 3.6).add(x < 50 ? 'poolBare' : 'pool', { k: TONE.walnut }).block(1.27, 0.71, 0.86);
     Q.at(47, Z - 0.2 + 1).add('pingpong').block(1.37, 0.76, 0.76);
     Q.at(41.6, Z + 0.4, 'E').add('foosball', { k: TONE.walnut }).block(0.7, 0.5, 0.86);
     // tables and red and orange chairs

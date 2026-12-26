@@ -1414,7 +1414,8 @@ M.credenza = (m) => {
   for (let i = 0; i < 3; i++) m.box(-0.735 + i * 0.495, 0.1, 0.2, -0.255 + i * 0.495, 0.6, 0.218, 0.005);
   m.mat(DARK, 0, {}).box(-0.7, 0, -0.18, 0.7, 0.08, 0.16);
 };
-M.pool = (m) => {
+// without balls and cue, for a table you can play on
+M.poolBare = (m) => {
   m.mat(W1, CELL.wood, TW);
   for (const [a, b] of [[-1.27, 1.27]]) {
     m.box(a, 0.68, -0.71, b, 0.86, -0.57, 0.02).box(a, 0.68, 0.57, b, 0.86, 0.71, 0.02);
@@ -1435,6 +1436,9 @@ M.pool = (m) => {
         ],
         12,
       );
+};
+M.pool = (m) => {
+  M.poolBare(m);
   ['#e2b32b', '#c0392b', '#2c4f9e', '#f4f2ea', '#171717', '#d9722e', '#5b2c6f'].forEach((c, i) =>
     m.mat(col(c), 0, { r: 0.12 }).turn(
       0.35 + (i % 4) * 0.07 - (i > 3 ? 0.4 : 0),

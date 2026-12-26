@@ -246,3 +246,15 @@
 .side #gBox { top: auto; bottom: 20px; transform: translate(-50%, 0); max-height: 60%; }
 /* Phone: the walking stick sits above the Leave button */
 .sporting.walks #stick { bottom: 190px; }
+#gArcade {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 84vh, 760px);
+  aspect-ratio: 4 / 3;
+  image-rendering: pixelated;
+  border: 14px solid #1b1a20;
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px #a8322a, 0 18px 60px rgb(0 0 0 / 0.6);
+}
