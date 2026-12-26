@@ -91,4 +91,12 @@ D('win', (s) => [523, 659, 784, 1047].forEach((f, i) => {
   s.tone(f / 2, i === 3 ? 0.8 : 0.26, { gain: 0.06, delay: i * 0.13, attack: 0.01 });
 }));
 D('finish', (s) => [440, 554, 659].forEach((f, i) => s.tone(f, 0.4, { gain: 0.09, delay: i * 0.12, attack: 0.01, wave: 'triangle' })));
+// Two syllables, hel-lo: power near 1 is a higher voice
+D('hello', (s, p) => {
+  const f = 128 + 100 * p + rnd(-8, 14);
+  for (const [k, g] of [[1, 0.2], [2, 0.12], [3, 0.09], [5, 0.03]]) {
+    s.tone(f * k, 0.13, { end: f * k * 1.06, gain: g, attack: 0.03, wave: 'triangle' });
+    s.tone(f * k * 1.3, 0.3, { end: f * k * 0.96, gain: g * 1.1, attack: 0.04, delay: 0.13, wave: 'triangle' });
+  }
+});
 export { sound };

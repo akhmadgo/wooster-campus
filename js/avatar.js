@@ -117,7 +117,7 @@ export function createRig(look) {
   const foot = (s) => ({ s, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: true, t: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fp: 0, tx: 0, ty: 0, tz: 0, a: 0, b: 0, u0: 0, ph: s > 0 ? 0 : 0.5 });
   const L = foot(1),
     R = foot(-1);
-  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, fast: 0, up: false, air: 0, fall: 0, land: 9, hit: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0 };
+  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, fast: 0, up: false, air: 0, fall: 0, land: 9, hit: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0, grade: 0 };
   let blend = 1,
     pace = 0.38,
     was = null;
@@ -152,6 +152,8 @@ export function createRig(look) {
     st.moving = false;
     st.lastH = o.heading;
     st.up = false;
+    st.y0 = undefined;
+    st.grade = 0;
     st.air = 0;
     st.land = 9;
     st.run = st.fast = st.amp = st.lean = st.roll = st.om = 0;
@@ -184,8 +186,13 @@ export function createRig(look) {
       turn = clamp(wrap(o.heading - st.lastH) / Math.max(dt, 1e-3), -6, 6);
     st.lastH = o.heading;
     st.om += (turn - st.om) * (1 - Math.exp(-dt * 14));
-    const freq = table(GAIT, sp, 1),
-      duty = table(GAIT, sp, 2),
+    // stairs and steep ground: how much the way rises for every metre ahead
+    const rise = sp > 0.3 && !o.up && !st.up ? clamp((o.y - (st.y0 ?? o.y)) / Math.max(sp * dt, 1e-4), -0.8, 0.8) : 0;
+    st.y0 = o.y;
+    st.grade += (rise - st.grade) * (1 - Math.exp(-dt * 7));
+    const steep = smooth(0.18, 0.42, Math.abs(st.grade)),
+      freq = table(GAIT, sp, 1) * (1 + 0.38 * steep), // shorter, quicker steps
+      duty = table(GAIT, sp, 2) * (1 - 0.06 * steep),
       k6 = 1 - Math.exp(-dt * 7);
     st.run += (smooth(2.35, 2.95, sp) - st.run) * k6;
     st.fast += (smooth(3, 8.4, sp) - st.fast) * k6;
@@ -193,7 +200,7 @@ export function createRig(look) {
     const vf = o.vx * sn + o.vz * cs, // speed toward the front
       acc = clamp((vf - st.vf) / Math.max(dt, 1e-3), -14, 14);
     st.vf = vf;
-    st.lean += (0.02 + sp * 0.026 * (vf < 0 ? -0.4 : 1) + acc * 0.007 - st.lean) * k6;
+    st.lean += (0.02 + sp * 0.026 * (vf < 0 ? -0.4 : 1) + acc * 0.007 + clamp(st.grade, -0.15, 0.6) * 0.2 - st.lean) * k6;
     st.roll += (clamp(turn * sp * 0.014, -0.2, 0.2) - st.roll) * k6;
 
     // Jumping: both feet leave the ground, and come down where they are
@@ -264,8 +271,8 @@ export function createRig(look) {
           }
           f.t = 1;
           const u = p / duty,
-            strike = mix(-0.32, -0.02, st.run) * st.amp * smooth(0.22, 0, u),
-            off = mix(0.75, 1.0, st.run) * st.amp * smooth(0.5, 1, u);
+            strike = mix(mix(-0.32, -0.02, st.run), st.grade > 0 ? -0.05 : 0.3, steep) * st.amp * smooth(0.22, 0, u),
+            off = mix(mix(0.75, 1.0, st.run), 0.45, steep) * st.amp * smooth(0.5, 1, u);
           f.pitch = strike + off;
         } else {
           let u = clamp((p - duty) / air, 0, 1);
@@ -290,14 +297,14 @@ export function createRig(look) {
           f.ty = o.floor(f.tx, f.tz, o.y);
           // it trails a little after pushing off, and is already on its way back when it lands
           const v = u * u * (3 - 2 * u) - mix(0.25, 0.9, st.run) * u * (1 - u) * (1 - u) + mix(0.15, 0.55, st.run) * u * u * (1 - u),
-            up = mix(0.055, mix(0.2, 0.42, st.fast), st.run) * st.amp + Math.abs(f.ty - f.fy) * 0.45,
+            up = mix(mix(0.055, mix(0.2, 0.42, st.fast), st.run), 0.075, steep) * st.amp + Math.abs(f.ty - f.fy) * mix(0.45, 0.06, steep),
             ra = mix(f.a, ta, v),
             rb = mix(f.b, tb, v);
           f.x = o.x + ra * cs + rb * sn;
           f.z = o.z - ra * sn + rb * cs;
-          f.y = mix(f.fy, f.ty, f.ty > f.fy ? smooth(0, 0.65, u) : smooth(0.3, 1, u)) + up * (st.run < 0.02 ? Math.sin(Math.PI * Math.min(1, u * 1.12 + 0.02)) * (1 - 0.25 * u) : Math.sin(Math.PI * u ** mix(1, 0.78, st.run)));
+          f.y = mix(f.fy, f.ty, f.ty > f.fy ? smooth(0, mix(0.65, 0.6, steep), u) : smooth(mix(0.3, 0.36, steep), mix(1, 0.95, steep), u)) + up * (st.run < 0.02 ? Math.sin(Math.PI * Math.min(1, u * 1.12 + 0.02)) * (1 - 0.25 * u) : Math.sin(Math.PI * u ** mix(1, 0.78, st.run)));
           f.yaw = f.fyaw + wrap(o.heading + f.s * 0.07 - f.fyaw) * smooth(0, 0.8, u);
-          f.pitch = mix(f.fp + mix(0.1, mix(0.35, 0.6, st.fast), st.run) * Math.sin(Math.PI * Math.min(1, u * 1.6)), mix(-0.32, -0.02, st.run) * st.amp, smooth(0.15, 0.95, u));
+          f.pitch = mix(f.fp + (1 - 0.7 * steep) * mix(0.1, mix(0.35, 0.6, st.fast), st.run) * Math.sin(Math.PI * Math.min(1, u * 1.6)), mix(mix(-0.32, -0.02, st.run), st.grade > 0 ? -0.05 : 0.3, steep) * st.amp, smooth(0.15, 0.95, u));
         }
       } else {
         // settle, then take small steps when the body has turned away from the feet
@@ -507,6 +514,7 @@ export function createRig(look) {
       B['hand' + S].quaternion.setFromEuler(e);
       curl(S, o.rest === 'lawn' ? 0 : 0.2);
     }
+    if (o.act?.seated) o.act.body(rig, dt);
     gesture(dt, o);
   };
 

@@ -314,7 +314,9 @@ define('cricket', (s) => {
 });
 
 // --- The air around you ---
-let wind, leaves, hush, hum, tyres;
+let wind,
+  drops,
+  roof, leaves, hush, hum, tyres;
 let gust = 0,
   clink = 1,
   chirp = 2,
@@ -323,6 +325,8 @@ let gust = 0,
 // where: { x, y, z, season, time, inside (building key or null), quiet (a library), trees (0 to 1), speed (of a cart) }
 export const around = (dt, w) => {
   if (!ctx || muted) return;
+  drops ??= loop('rain', 'noise', { type: 'highpass', freq: 1500, ease: 0.6 });
+  roof ??= loop('roof', 'noise', { type: 'lowpass', freq: 700, ease: 0.6 });
   wind ??= loop('wind', 'noise', { type: 'lowpass', freq: 260, ease: 0.6 });
   leaves ??= loop('leaves', 'noise', { type: 'bandpass', freq: 3000, q: 0.5, ease: 0.6 });
   hush ??= loop('room', 'noise', { type: 'lowpass', freq: 210, ease: 0.5 });
@@ -335,6 +339,8 @@ export const around = (dt, w) => {
     winter = w.season === 'winter';
   wind.set(out ? (winter ? 0.13 : 0.06) + gust * (winter ? 0.12 : 0.05) : 0.012, { freq: (winter ? 330 : 220) + gust * 220 });
   leaves.set(out && !winter ? w.trees * (0.008 + gust * gust * 0.03) * (w.season === 'fall' ? 1.5 : 1) : 0, { freq: 2600 + gust * 900 });
+  drops.set(w.rain && out ? 0.085 + gust * 0.03 : 0);
+  roof.set(w.rain ? (out ? 0.03 : 0.035) : 0);
   hush.set(out ? 0 : w.quiet ? 0.045 : 0.085);
   hum.set(out ? 0 : 0.006);
   tyres.set(w.speed > 0.5 ? Math.min(1, w.speed / 9) ** 2 * 0.1 : 0);
@@ -348,7 +354,7 @@ export const around = (dt, w) => {
     play(Math.random() < 0.12 ? 'steam' : 'cup', { at: [w.cafe[0] + rnd(-1, 1), w.y + 1, w.cafe[1] + rnd(-2, 2)] });
   }
   if (!out) return;
-  if (!night && (chirp -= dt) < 0) {
+  if (!night && !w.rain && (chirp -= dt) < 0) {
     chirp = winter ? rnd(9, 22) : w.season === 'fall' ? rnd(4, 11) : rnd(1.6, 6);
     const who = winter ? ['crow', 'cardinal', 'sparrow'] : w.season === 'fall' ? ['crow', 'sparrow', 'robin'] : ['robin', 'robin', 'cardinal', 'sparrow', 'sparrow'];
     play('bird-' + who[(Math.random() * who.length) | 0], { at: spot(16, 8), gain: 1.5 });

@@ -26,10 +26,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   FIST = { L: V(...ARM.dir).multiplyScalar(0.078).add(V(-0.02, -0.008, 0)), R: V(-ARM.dir[0], ARM.dir[1], 0).multiplyScalar(0.078).add(V(0.02, -0.008, 0)) };
 
 // Lean of the back (forward) and turn (to the left), as one rotation
-const back = (out, lean, turn, side = 0) => out.setFromAxisAngle(X, lean).multiply(q1.setFromAxisAngle(FWD, side)).multiply(q1.setFromAxisAngle(Y, turn));
+export const back = (out, lean, turn, side = 0) => out.setFromAxisAngle(X, lean).multiply(q1.setFromAxisAngle(FWD, side)).multiply(q1.setFromAxisAngle(Y, turn));
 
 // Close a hand round a shaft: at is the grip point, along the direction from the little finger to the thumb
-const hold = (rig, S, at, along, out) => {
+export const hold = (rig, S, at, along, out) => {
   const s = S === 'L' ? 1 : -1,
     c = rig.B.chest.userData;
   root.copy(rig.B['arm' + S].position).applyQuaternion(c.q).add(c.p);
@@ -49,21 +49,21 @@ const hold = (rig, S, at, along, out) => {
   rig.curl(S, 0.75);
 };
 // How far a grip may be from the shoulder; pulls it in if it is too far
-const inReach = (rig, S, at, most) => {
+export const inReach = (rig, S, at, most) => {
   const c = rig.B.chest.userData;
   root.copy(rig.B['arm' + S].position).applyQuaternion(c.q).add(c.p);
   v1.subVectors(at, root);
   const l = v1.length();
   if (l > most) at.addScaledVector(v1, most / l - 1);
 };
-const headTo = (rig, turn, down) => {
+export const headTo = (rig, turn, down) => {
   const h = back(Q0, down * 0.45, turn * 0.5);
   rig.setFrom('neck', h);
   rig.setFrom('head', back(Q0, down, turn));
 };
 const Q0 = Q();
 // One tool per hand space: a group that follows the grip. Its own -y points down the shaft, +z is the face.
-const seat = (tool, at, dir, face) => {
+export const seat = (tool, at, dir, face) => {
   v1.copy(dir).negate();
   v2.copy(face).addScaledVector(v1, -face.dot(v1)).normalize();
   v3.crossVectors(v1, v2);
@@ -78,7 +78,7 @@ const GOLF = {
   stand: [0, 0, 0, 0.5, 0, 0.6, 0],
   top: [-0.62, -0.05, -1.5, 0.46, -2.35, 0.53, -1.65],
   hit: [0.5, 0.07, 0.12, 0.5, 0.04, 0.6, 0],
-  end: [1.35, 0.12, 1.55, 0.06, 2.55, 0.46, 1.75],
+  end: [1.4, 0.12, 1.75, 0.04, 2.5, 0.42, 1.95],
 };
 // t: -1 (top of the backswing) to 0 (address); 0 to 1 the downswing from wherever it stopped; 1 to 2 the follow-through
 export function golfer(tool) {
@@ -97,6 +97,7 @@ export function golfer(tool) {
     putt: false,
     length: 1, // of the club
     face: V(1, 0, 0),
+    low: V(), // where the lower hand holds
     head: V(), // where the club head is, in the person's space
     look: 0,
     // the ball lies here in front of the feet when the club rests behind it
@@ -150,11 +151,16 @@ export function golfer(tool) {
         .addScaledVector(X, Math.sin(arc) * r);
       const w = arc + k[6];
       dir.copy(s0).multiplyScalar(Math.cos(w)).addScaledVector(X, Math.sin(w)).normalize();
-      inReach(rig, 'L', g, 0.6);
+      // Both hands stay on the club: where one cannot reach, the whole club comes closer
+      const l = a.low;
+      for (let i = 0; i < 6; i++) {
+        inReach(rig, 'L', g, 0.585);
+        l.copy(g).addScaledVector(dir, 0.085);
+        inReach(rig, 'R', l, 0.585);
+        g.copy(l).addScaledVector(dir, -0.085);
+      }
       hold(rig, 'L', g, dir, [0.7, -1, -0.25]);
-      v3.copy(g).addScaledVector(dir, 0.085);
-      inReach(rig, 'R', v3, 0.6);
-      hold(rig, 'R', v3.clone(), dir, [0.45, -1, -0.1]);
+      hold(rig, 'R', l, dir, [0.45, -1, -0.1]);
       a.face.set(Math.cos(w), 0, 0).addScaledVector(s0, -Math.sin(w)).normalize();
       v2.copy(g).addScaledVector(dir, -0.09);
       a.head.copy(v2).addScaledVector(dir, a.length);

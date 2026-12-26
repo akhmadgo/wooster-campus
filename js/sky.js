@@ -164,30 +164,41 @@ void main(){ vec3 v=normalize(d); float el=asin(clamp(v.y,0.,1.));
     env = 0.72,
     now = TIMES.day,
     snowy = false,
+    soft = 1,
     inK = 0;
   const v = new THREE.Color();
   return {
-    set(time, season) {
+    set(time, season, weather = 'clear') {
       const t = (now = TIMES[time]),
         w = (snowy = season === 'winter'),
         day = time === 'day';
       U.uSun.value.set(...t.sun).normalize();
       if (w && day) U.uSun.value.set(0.55, 0.5, 0.6).normalize();
+      const grey = { clear: 0, cloudy: 0.8, wet: w ? 0.45 : 1, fog: 0.9 }[weather],
+        fog = weather === 'fog';
       U.uTop.value.set(t.top);
       U.uHor.value.set(t.hor);
       if (w) {
         U.uTop.value.lerp(v.set(day ? '#6d8fb4' : t.hor), day ? 0.55 : 0.15);
         if (day) U.uHor.value.set('#ccd6de');
       }
-      U.uGlow.value.set(t.glow);
+      if (grey) {
+        // under a closed cover the sky is one soft grey
+        U.uTop.value.lerp(v.set(time === 'night' ? '#12161f' : day ? '#8b97a3' : '#7d7f8a'), grey);
+        U.uHor.value.lerp(v.set(time === 'night' ? '#1f2530' : day ? '#b9c1c8' : '#b5a79c'), grey);
+      }
+      U.uGlow.value.set(t.glow).multiplyScalar(1 - grey * 0.9);
       U.uCloud.value = w ? 0.78 : season === 'fall' ? t.cloud + 0.06 : t.cloud;
-      U.uStar.value = t.star;
-      U.uWarm.value = time === 'gold' ? 1 : 0;
+      if (weather === 'clear' && w) U.uCloud.value = 0.5;
+      if (grey) U.uCloud.value = 0.95 + grey * 0.5;
+      U.uStar.value = t.star * (1 - Math.min(1, grey * 1.2));
+      U.uWarm.value = time === 'gold' ? 1 - grey : 0;
       sun.color.set(t.c);
-      sun.intensity = t.i * (w ? 0.78 : 1);
+      sun.intensity = t.i * (w ? 0.78 : 1) * (1 - grey * 0.84);
       hemi.color.set(t.hs);
       hemi.groundColor.set(w ? '#b9c0ca' : t.hg);
-      env = t.env;
+      env = t.env * (1 + grey * 0.25);
+      soft = 1 + grey * 0.35;
       renderer.toneMappingExposure = t.exp * (w && day ? 0.92 : 1);
       U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
       // what the environment map adds, for materials and foliage that do not read it
@@ -201,7 +212,7 @@ void main(){ vec3 v=normalize(d); float el=asin(clamp(v.y,0.,1.));
       const f = scene.fog;
       f.color.copy(U.uHor.value).multiplyScalar(time === 'night' ? 0.55 : 0.95);
       U.uFogC.value.copy(f.color);
-      f.density = w ? 0.0021 : time === 'gold' ? 0.0016 : 0.00135;
+      f.density = fog ? 0.016 : (w ? 0.0021 : time === 'gold' ? 0.0016 : 0.00135) * (1 + grey * (weather === 'wet' ? 1.6 : 0.3));
       const p = v.set('#ffbf78').multiplyScalar(t.pool);
       G.wLamp.value.set(p.r, p.g, p.b, G.wLamp.value.w);
       const old = renderer.getRenderTarget();
@@ -220,7 +231,7 @@ void main(){ vec3 v=normalize(d); float el=asin(clamp(v.y,0.,1.));
     frame(dt, inside, x, y, z) {
       inK += (inside - inK) * Math.min(1, dt * 4);
       const night = now === TIMES.night;
-      hemi.intensity = now.hemi * (1 + inK * (night ? 3.6 : 1.3));
+      hemi.intensity = now.hemi * soft * (1 + inK * (night ? 3.6 : 1.3));
       hemi.color.set(now.hs).lerp(WARM, inK);
       hemi.groundColor.set(snowy ? '#b9c0ca' : now.hg).lerp(WARM2, inK);
       scene.environmentIntensity = env * (1 - inK * 0.72);

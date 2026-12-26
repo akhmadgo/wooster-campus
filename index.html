@@ -41,12 +41,21 @@
         <button id="moreBtn" aria-expanded="false" aria-controls="more">More options</button>
         <div id="more">
           <button id="soundBtn">Sound off</button>
+          <button id="waveBtn" hidden>Wave</button>
           <button id="lookBtn">My look</button>
           <button id="helpBtn">How to move</button>
           <select id="season" aria-label="Season">
-            <option value="summer">Summer</option>
+            <option value="spring">Spring</option>
+            <option value="summer" selected>Summer</option>
             <option value="fall">Fall</option>
             <option value="winter">Winter</option>
+          </select>
+          <select id="weather" aria-label="Weather">
+            <option value="clear">Clear</option>
+            <option value="cloudy">Cloudy</option>
+            <option value="wet">Rain</option>
+            <option value="fog">Fog</option>
+            <option value="auto">Changing weather</option>
           </select>
           <select id="time" aria-label="Time of day">
             <option value="day">Midday</option>
@@ -89,8 +98,12 @@
         <dd>Press V to switch between seeing yourself and seeing through your own eyes. The mouse wheel moves the camera closer or further.</dd>
         <dt>Doors and stairs</dt>
         <dd>Doors open when you come near. Walk into a stairwell to go up.</dd>
-        <dt>Sports</dt>
-        <dd>Run on the track, play tennis or golf. The map takes you there. Press F to start and Esc to leave.</dd>
+        <dt>Wave</dt>
+        <dd>Press G. People near you wave back.</dd>
+        <dt>Sports and clubs</dt>
+        <dd>Run on the track, play tennis or golf, run with a group, sing, dance, fence, play frisbee, do improv, look at the stars. The map takes you there. Press F to join and Esc to leave.</dd>
+        <dt>Weather and seasons</dt>
+        <dd>Under More options.</dd>
         <dt>Sound</dt>
         <dd>Press N to turn it off or on. In a cart, B sounds the horn. On a scooter it rings the bell.</dd>
         <dt>Map</dt>
@@ -109,8 +122,10 @@
         <dd>Walk up to one and tap Ride the scooter. The left thumb goes, brakes and steers. Tap Get off to stop.</dd>
         <dt>Doors and stairs</dt>
         <dd>Doors open when you come near. Walk into a stairwell to go up.</dd>
-        <dt>Sports</dt>
-        <dd>Run on the track, play tennis or golf. The map takes you there. Tap the gold button to start.</dd>
+        <dt>Wave</dt>
+        <dd>Tap Wave under More options. People near you wave back.</dd>
+        <dt>Sports and clubs</dt>
+        <dd>Run on the track, play tennis or golf, run with a group, sing, dance, fence, play frisbee, do improv, look at the stars. The map takes you there. Tap the gold button to join.</dd>
         <dt>Map</dt>
         <dd>Tap Map and rooms. Golf carts are the gold squares, scooters the blue ones.</dd>
       </dl>
@@ -133,7 +148,7 @@
       <div id="mapBody">
         <div id="mapBox"><canvas id="mapC"></canvas></div>
         <aside>
-          <label for="find">Building or sport</label
+          <label for="find">Building, sport or club</label
           ><select id="find"></select>
           <h3 id="bName"></h3>
           <p id="bNote"></p>

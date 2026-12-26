@@ -25,18 +25,22 @@ const FAR = 250, // beyond this from you people are sent somewhere closer
 
 // How many are out, by season and time of day
 const CROWD = {
+  spring: { day: 60, gold: 56, night: 20 },
   summer: { day: 60, gold: 56, night: 20 },
   fall: { day: 60, gold: 56, night: 20 },
   winter: { day: 34, gold: 28, night: 10 },
 };
 // What they wear
 const WEAR = {
+  spring: { wear: { tee: 5, crew: 3, hoodie: 4, jacket: 1 }, low: { shorts: 2, jeans: 5, slacks: 2, leggings: 2, skirt: 1.5 } },
+  rain: { wear: { jacket: 5, hoodie: 5, coat: 2 }, low: { jeans: 6, slacks: 2, leggings: 3 } },
   summer: { wear: { tee: 9, crew: 1, hoodie: 1 }, low: { shorts: 5, jeans: 3, slacks: 1, leggings: 1, skirt: 2 } },
   fall: { wear: { hoodie: 5, crew: 4, jacket: 3, tee: 1 }, low: { jeans: 6, slacks: 2, leggings: 3 } },
   winter: { wear: { coat: 9, jacket: 1 }, low: { jeans: 6, slacks: 2, leggings: 2 } },
 };
+let wet = false; // rain: hoods and jackets
 const dressed = (season, inside) => {
-  const W = WEAR[inside && season === 'winter' ? 'fall' : season],
+  const W = WEAR[inside && season === 'winter' ? 'fall' : wet && !inside && season !== 'winter' ? 'rain' : season],
     body = Math.random() < 0.5 ? 'fem' : 'masc',
     fem = body === 'fem',
     low = odds(W.low),
@@ -742,6 +746,7 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
   };
 
   const step = (s, dt) => {
+    if (s.led) return s.led(dt, s); // in a game: it moves them itself
     let gx = 0,
       gz = 0,
       face = null,
@@ -979,11 +984,12 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
     aside = posing();
     pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     seen.setFromProjectionMatrix(pm);
-    const [S, T] = when();
-    if (S !== season || T !== time || !ready || Math.hypot(me.x - mx, me.z - mz) > 40) {
+    const [S, T, rainy] = when();
+    if (S !== season || T !== time || !!rainy !== wet || !ready || Math.hypot(me.x - mx, me.z - mz) > 40) {
       // another season, or you are suddenly somewhere else
       season = S;
       time = T;
+      wet = !!rainy;
       ready = true;
       for (const b of list) b.fresh = null;
       reseed();
@@ -1015,6 +1021,7 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
       const t = Math.min(s.lag, 0.12);
       s.lag = 0;
       step(s, t);
+      if (s.hi) answer(s, t);
       clear(s);
       const show = vis || s.d < 24;
       if (!show) s.away = true;
@@ -1087,12 +1094,52 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
     }
     return s;
   };
+  // You wave: whoever is near and sees you waves back. Returns how many
+  const greet = (hello) => {
+    let n = 0;
+    for (const s of all) {
+      if (s.d > 13 || s.led || s.flee > 0 || Math.abs(s.y - me.y) > 1.5 || s.hi) continue;
+      if (n > 5) break;
+      s.hi = { wait: 0.35 + s.d * 0.05 + Math.random() * 0.5, left: 1.7, act: hello() };
+      s.hi.act.left = 1.7;
+      n++;
+    }
+    return n;
+  };
+  const answer = (s, dt) => {
+    const h = s.hi;
+    s.look2 = Math.atan2(me.x - s.x, me.z - s.z);
+    s.nod = 0;
+    if ((h.wait -= dt) > 0) return;
+    if (!h.said) {
+      h.said = true;
+      h.old = s.act;
+      sound.play('hello', { at: [s.x, s.y + 1.5, s.z], power: s.look.body === 'fem' ? 1 : 0.3, gain: 0.9 });
+    }
+    s.act = h.act;
+    if (!s.path && !s.rest && !s.vx) s.heading += wrap(s.look2 - s.heading) * (1 - Math.exp(-dt * 5));
+    if ((h.act.left = h.left -= dt) <= 0) (s.act = h.old), (s.hi = null);
+  };
   return {
     list: all,
+    greet,
     update,
     block,
     add,
     remove: (s) => s && !s.gone && drop(s),
+    // Footpaths from place to place, as one smooth line
+    way(points) {
+      const P = [];
+      let n = nodeNear(...points[0], 60);
+      for (const q of points.slice(1)) {
+        const m = nodeNear(...q, 60),
+          r = m >= 0 && n >= 0 && route(n, m);
+        if (!r) continue;
+        P.push(...(P.length ? r.slice(1) : r));
+        n = m;
+      }
+      return smoothPath(P, 0);
+    },
     near(x, z, r) {
       let b = null;
       for (const s of all) {

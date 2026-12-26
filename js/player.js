@@ -1,4 +1,5 @@
 // You: moving around, looking around, getting in and out of carts, and choosing how you look.
+import { IDLE } from './clubs/kit.js';
 import { sound, around } from './sound.js';
 import { createAvatar } from './avatar.js';
 import { createCamera } from './camera.js';
@@ -60,6 +61,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     view = store('campus-view') === 'first' ? 'first' : 'third',
     dressing = false, // the look panel is open
     tour = null, // set by the tour: { on(), end() }
+    hail = null, // waving
     game = null, // a sport in progress: { key(code), step(dt, input), act, camera(dt, cam), label }
     people = null, // the students, who are in the way like walls are
     offer = null; // set by the sports: what E would start here, { text, go() } or null
@@ -216,6 +218,17 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     hint('Good as new.', 2500);
     refresh();
   };
+  // Hello! People near you wave back
+  const wave = () => {
+    if (!playing || busy() || game?.busy || me.cart || hail) return;
+    hail = IDLE.wave();
+    hail.left = 1.9;
+    sound.play('hello', { power: look.body === 'fem' ? 1 : 0.3, gain: 0.8 });
+    const n = people?.greet?.(IDLE.wave) || 0;
+    waved = n;
+    if (!n) hint('Nobody is close enough to see you wave.', 1800);
+  };
+  let waved = 0;
   const act = () => {
     if (game?.busy) return;
     const o = !me.cart && offer?.();
@@ -262,6 +275,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (e.repeat) return;
     if (e.code === 'Space') hop();
     if (e.code === 'KeyE' || e.code === 'KeyF') act();
+    if (e.code === 'KeyG') wave();
     if (e.code === 'KeyR') repair();
     if (e.code === 'KeyV' || e.code === 'KeyC') setView(view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyN') setMute(!sound.muted);
@@ -374,7 +388,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         if (c) t = c.scooter ? 'Ride the scooter' : 'Get in the cart';
       }
     }
-    $('jumpBtn').hidden = !playing || !!me.cart || !!game?.busy || !!tour?.on() || busy();
+    $('waveBtn').hidden = $('jumpBtn').hidden = !playing || !!me.cart || !!game?.busy || !!tour?.on() || busy();
     const hurt = !!me.cart && me.cart.health < 0.995 && !tour?.on() && !busy();
     $('wear').hidden = !hurt;
     if (hurt) {
@@ -395,6 +409,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     e.preventDefault();
     hop();
   });
+  $('waveBtn').onclick = () => {
+    wave();
+    V.focus({ preventScroll: true });
+  };
   $('act').onclick = () => {
     act();
     V.focus({ preventScroll: true });
@@ -623,7 +641,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       pose.vx = pose.vz = 0;
     }
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
-    pose.act = game?.act || null;
+    if (hail && (hail.left -= dt) <= 0) hail = null;
+    pose.act = game?.act || hail;
     if (game?.look) pose.lookYaw = game.look(pose);
     avatar.update(dt, pose);
     steps();
@@ -728,6 +747,12 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     setTour: (t) => (tour = t),
     setGame: (g) => ((game = g), release(), refresh()),
     setOffer: (f) => (offer = f),
+    wave,
+    get waved() {
+      return waved;
+    },
+    // clothes for a sport, on top of your own look; nothing: back to your own
+    wear: (o) => avatar.setLook({ ...look, ...o }),
     setPeople: (p) => (people = p),
     get cartNear() {
       return me.cart ? null : carts.nearest(me.x, me.z, 1.5);

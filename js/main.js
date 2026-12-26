@@ -18,6 +18,7 @@ import { G, scenery, sunlight, settle } from './render.js';
 import { skyLight, skyUniforms } from './sky.js';
 import { streamer } from './stream.js';
 import { loadEast, joinLand, eastMesh } from './sports/land.js';
+import { rain, another } from './weather.js';
 import { fields, neutralEdge } from './sports/fields.js';
 import { TRACK_EDGE } from './sports/places.js';
 import { createSports } from './sports/index.js';
@@ -84,6 +85,7 @@ async function boot(saved) {
     uSun: { value: new THREE.Vector3(0, 1, 0) },
     uSnow: { value: 0 },
     uFall: { value: 0 },
+    uWet: { value: 0 },
   };
   skyUniforms(U);
   const tb = T.brick(),
@@ -367,9 +369,12 @@ async function boot(saved) {
   const sunny = sunlight(renderer, scene, [ground.x0, ground.z0, ground.w, ground.d], coarse, trees.casters),
     sky = skyLight(renderer, scene, U, sunny.sun, coarse);
   let time = 'day',
-    season = 'summer';
+    season = 'summer',
+    weather = 'clear',
+    change = 0; // seconds until the weather changes by itself, if it does
+  const drops = rain(scene, U, coarse);
   const light = () => {
-    const t = sky.set(time, season);
+    const t = sky.set(time, season, weather);
     sunny.reset(U.uSun.value);
     props.glow.emissiveIntensity = t.lamp;
     grounds.light(time);
@@ -381,8 +386,17 @@ async function boot(saved) {
     trees.season(season);
     blades.visible = season !== 'winter';
     tx = 1e9;
-    snow.visible = season === 'winter';
+    snow.visible = season === 'winter' && weather === 'wet';
+    $('weather').options[2].textContent = season === 'winter' ? 'Snow' : 'Rain';
+    drops.visible = season !== 'winter' && weather === 'wet';
+    U.uWet.value = drops.visible ? 1 : 0;
     light();
+  };
+  // null: it changes by itself
+  const setWeather = (w) => {
+    change = w ? 0 : 100;
+    weather = w || another(season, weather);
+    setSeason();
   };
   const snow = (() => {
     const g = new THREE.BufferGeometry(),
@@ -479,14 +493,14 @@ async function boot(saved) {
       calm,
       isNight: () => time === 'night',
       surface,
-      air: (p) => ({ season, time, quiet: /lib/.test(p.b?.key), cafe: p.b?.cellar && p.y < p.b.f0 - 1.1 && Math.hypot(p.x + 195.4, p.z - 9) < 11 ? [-192, 8.5] : null, trees: p.b ? 0 : Math.min(1, near(p.x, p.z) / 7) }),
+      air: (p) => ({ season, time, rain: U.uWet.value > 0, quiet: /lib/.test(p.b?.key), cafe: p.b?.cellar && p.y < p.b.f0 - 1.1 && Math.hypot(p.x + 195.4, p.z - 9) < 11 ? [-192, 8.5] : null, trees: p.b ? 0 : Math.min(1, near(p.x, p.z) / 7) }),
       onTeleport: (x, z) => {
         halls.now(x, z);
         tx = 1e9;
       },
     }),
     { me, place, jump, begin } = player,
-    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors: doors.filter((d) => !d.low), benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
+    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors: doors.filter((d) => !d.low), benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time, U.uWet.value > 0], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
     V = $('view'),
     byKey = (k) => list.find((b) => b.key === k);
   player.setPeople(students);
@@ -503,7 +517,7 @@ async function boot(saved) {
   };
 
   const tour = createTour({ player, ground, byKey }),
-    sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night' });
+    sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night', students, list, season: () => season, dark: () => window.campus?.set(season, 'night', 'clear') });
   $('go').onclick = () =>
     jump(() => {
       place(-195.4, 96, 0, null, 0.06);
@@ -589,7 +603,7 @@ async function boot(saved) {
   }
   {
     const g = document.createElement('optgroup');
-    g.label = 'Sports';
+    g.label = 'Sports and clubs';
     for (const v of sports.venues) g.append(new Option(v.name, v.key));
     $('find').prepend(g);
   }
@@ -728,6 +742,10 @@ async function boot(saved) {
     tour.close();
     sports.stop();
     jump(() => {
+      if (sel.cold && season !== 'winter') {
+        $('season').value = 'winter';
+        $('season').onchange({ target: $('season') });
+      }
       const [x, z, y] = sel.venue ? sel.at : door(sel);
       const q = pushOut(x, z, sel.y ?? ground.sample(x, z));
       place(q[0], q[1], y, sel.y ?? null, sel.y ? 0 : 0.08);
@@ -746,8 +764,16 @@ async function boot(saved) {
     });
   };
   $('season').onchange = (e) => {
+    const was = season;
     season = e.target.value;
+    // it snows in winter unless you choose otherwise
+    if (!change && season === 'winter' && weather === 'clear') weather = $('weather').value = 'wet';
+    else if (!change && was === 'winter' && weather === 'wet') weather = $('weather').value = 'clear';
     setSeason();
+    V.focus();
+  };
+  $('weather').onchange = (e) => {
+    setWeather(e.target.value === 'auto' ? null : e.target.value);
     V.focus();
   };
   $('time').onchange = (e) => {
@@ -888,6 +914,7 @@ async function boot(saved) {
     last = now;
     U.uT.value += dt;
     player.update(dt);
+    sports.update(dt);
     students.update(dt);
     const playing = player.playing;
     const px = cam.position.x,
@@ -954,6 +981,8 @@ async function boot(saved) {
       p.needsUpdate = true;
     }
     snow.material.opacity = me.b && playing ? 0 : 0.85;
+    if (weather === 'wet' && season !== 'winter') drops.visible = !(me.b && playing);
+    if (change > 0 && playing && (change -= dt) <= 0) setWeather(null);
     if ((acc += dt) > 0.2) {
       acc = 0;
       if (playing) {
@@ -989,11 +1018,12 @@ async function boot(saved) {
   if (saved?.x != null) {
     season = $('season').value = saved.season;
     time = $('time').value = saved.time;
+    weather = $('weather').value = saved.weather || (season === 'winter' ? 'wet' : 'clear');
     setSeason();
     place(saved.x, saved.z, saved.yaw, saved.y + 0.3, saved.pitch);
     begin();
   } else player.welcome();
-  window.claude?.hot?.snapshot?.(() => (player.playing ? { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, season, time } : {}));
+  window.claude?.hot?.snapshot?.(() => (player.playing ? { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, season, time, weather } : {}));
   await player.avatar.ready;
   requestAnimationFrame(frameFn);
   say('Start walking');
@@ -1027,9 +1057,11 @@ async function boot(saved) {
     goStop: tour.go,
     door,
     ground,
-    set: (s, t) => {
-      season = s;
-      time = t;
+    set: (s, t, w = s === 'winter' ? 'wet' : 'clear') => {
+      season = $('season').value = s;
+      time = $('time').value = t;
+      weather = $('weather').value = w;
+      change = 0;
       setSeason();
     },
     sports,

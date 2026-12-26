@@ -576,6 +576,8 @@ export function groundMaterial(mask, ground, U) {
     Object.assign(s.uniforms, {
       uSnow: U.uSnow,
       uFall: U.uFall,
+      uWet: U.uWet,
+      uSkyC: U.uSkyC,
       tNoise: U.tNoise,
       tMask: { value: tx },
       tFine: { value: fine },
@@ -590,7 +592,7 @@ export function groundMaterial(mask, ground, U) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D tMask,tFine,tGrass,tBrick,tCon,tAsp,tLitter; uniform vec4 uFine;${LAWN}
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D tMask,tFine,tGrass,tBrick,tCon,tAsp,tLitter; uniform vec4 uFine; uniform float uWet; uniform vec3 uSkyC;${LAWN}
 // Smooth (B-spline) lookup up close, so path edges are curves instead of stair steps
 vec3 maskAt(vec2 uv,vec2 px,vec2 py){
   if(max(dot(px,px),dot(py,py))>.01) return texture2D(tMask,uv).rgb;
@@ -642,6 +644,11 @@ if(uFall>0.){
   vec2 pick=vec2(texture2D(tNoise,floor(p*5.)/53.).a,texture2D(tNoise,floor(p*5.+.5)/47.).a)*.55+.12; // whole leaves come and go
   float soft=.04+far*.3;
   c=mix(c,lf.rgb*.72,lf.a*smoothstep(pick.x,pick.x+soft,drop)); c=mix(c,lg.rgb*.68,lg.a*smoothstep(pick.y+.2,pick.y+.2+soft,drop));
+}
+if(uWet>0.){ // darker when wet, and puddles on the walks that mirror the sky
+  float low=1.-normalize(cameraPosition-vW).y, pud=smoothstep(.54,.62,nb.g*.55+nc.r*.25+na.r*.2)*hard;
+  c*=mix(1.,mix(.84,.6,hard)*(1.-.35*pud),uWet);
+  c+=uWet*hard*(.025+.34*pud)*(.15+.85*low*low*low)*vec3(.62,.7,.78);
 }
 float sn=0.; if(uSnow>0.){
   float thin=smoothstep(.55,.95,site.b*.8+nb.r*.45), lawnS=1.-.75*thin*smoothstep(.45,.75,nc.b*.6+blade*.25)-.5*smoothstep(.6,.85,nc.a*.5+nb.b*.5)*smoothstep(1.05,1.5,blade);

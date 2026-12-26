@@ -210,3 +210,36 @@
     top: 24%;
   }
 }
+
+/* Notes that come towards a line, for singing and dancing */
+#gStrip {
+  position: relative;
+  width: min(560px, 92vw);
+  height: 54px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(16 18 20 / 0.72);
+  color: #fff;
+  font-weight: 600;
+}
+#gStrip[hidden] { display: none; }
+#gStrip i { position: absolute; left: 90px; top: 5px; bottom: 5px; width: 4px; margin-left: -2px; border-radius: 2px; background: #f0b93a; }
+#gStrip span { position: absolute; left: 90px; top: 12px; padding: 4px 8px; border-radius: 8px; background: #3a4148; white-space: nowrap; }
+#gStrip span[hidden] { display: none; }
+#gStrip .hit { background: #2f7d4f; }
+#gStrip .miss { background: #7a3a34; opacity: 0.7; }
+#gScope {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: min(62vh, 88vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px #17181c, 0 0 0 200vmax rgb(4 5 8 / 0.93);
+  filter: brightness(1.6);
+  z-index: -1;
+}
+#gScope[hidden] { display: none; }
+/* A question while people act: low, so that they stay in view */
+.side #gBox { top: auto; bottom: 20px; transform: translate(-50%, 0); max-height: 60%; }

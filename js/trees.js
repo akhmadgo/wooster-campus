@@ -728,6 +728,14 @@ void main(){ vec4 t=texture2D(tA,vUv); vec2 g=fwidth(vUv)*vec2(textureSize(tA,0)
         const f = FALL[(t.hue * 7.5) | 0];
         K.set(f[0]).multiplyScalar(t.v * 0.78);
         K2.set(f[1]).multiplyScalar(t.v * 0.88);
+      } else if (season === 'spring' && (t.hue > 0.72 || (k.bush && t.hue > 0.5))) {
+        // in blossom: white, pink, or the magenta of a redbud
+        const f = [['#d8b9c2', '#f3e4e8'], ['#e3dcd4', '#f7f3ec'], ['#b56a92', '#dda3c0']][(t.hue * 37) % 3 | 0];
+        K.set(f[0]).multiplyScalar(t.v * 0.8);
+        K2.set(f[1]).multiplyScalar(t.v * 0.85);
+      } else if (season === 'spring') {
+        hsl(K, 0.21 + t.hue * 0.04, 0.4, 0.29 * t.v + 0.03);
+        hsl(K2, 0.19 + t.hue * 0.04, 0.45, 0.4 * t.v + 0.03);
       } else {
         // yellow-green through deep green, as in the campus photos
         hsl(K, 0.2 + t.hue * 0.05, 0.37, 0.235 * t.v + 0.03);
