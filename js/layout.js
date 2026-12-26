@@ -211,6 +211,11 @@ export function layout(D) {
   b.h = S.h || (E0 - b.f0) / S.n;
   b.enter = !!(S.wings || S.zones || S.plan);
   if (S.plan) addPlan(b);
+  if (S.wings?.some((w) => w.base)) {
+    // a basement: floor -1, under some of the wings
+    b.low = 1;
+    S.names ||= { ...FL, '-1': 'Basement' };
+  }
   if (S.court != null) {
     // open to the sky: the map counts it as part of the building
     D.parts[S.court].open = 1;
@@ -270,14 +275,27 @@ export function layout(D) {
       st[k] = side(ref[k].map(parse), t0, t1)
         .filter((r) => r.type === 'S')
         .map((r) => ({ t0: r.t0, t1: r.t1 }));
-    w.floors.forEach((f, fi) => {
+    const storeys = w.floors.map((f, fi) => [f, fi]);
+    if (w.base) storeys.push([w.base, -1]);
+    // Stairs stand under the ones they lead to, also where a floor has one more or less.
+    const under = (list, k, fi) => {
+      const S0 = side(list, t0, t1).filter((r) => r.type === 'S');
+      return S0.map((r) => {
+        const m = (r.t0 + r.t1) / 2,
+          up = fi < 0 ? G.floors[0].rooms.filter((q) => q.type === 'S' && q.side === (k === 'P' ? 1 : -1)) : st[k],
+          q = up.find((q) => Math.abs((q.t0 + q.t1) / 2 - m) < 5);
+        return q || { t0: r.t0, t1: r.t1 };
+      });
+    };
+    storeys.forEach(([f, fi]) => {
       const F = { rooms: [] };
       for (const k of 'PM') {
         const sg = k === 'P' ? 1 : -1,
           inner = w.inner === k,
           out = hw - off * sg, // corridor centre to the outside wall
           full = inner ? off * -sg - cw : out - 0.3 - cw;
-        const list = side(f[k].map(parse), t0, t1, st[k]).map((r) => ({
+        const row = f[k].map(parse);
+        const list = side(row, t0, t1, fi < 0 || row.filter((r) => r.type === 'S').length !== st[k].length ? under(row, k, fi) : st[k]).map((r) => ({
           ...r,
           wing: G,
           side: sg,
@@ -318,8 +336,8 @@ export function layout(D) {
           if (!inner) windows(b, G, R);
         });
       }
-      G.floors.push(F);
-      for (const [end, t, sg] of [
+      G.floors[fi] = F;
+      if (fi >= 0) for (const [end, t, sg] of [
         [w.endA, 0, -1],
         [w.endB, L, 1],
       ]) {
@@ -333,7 +351,8 @@ export function layout(D) {
     // A stair across the end of the hallway
     if (w.endStair) {
       const { nums, len } = w.endStair;
-      nums.forEach((num, fi) => {
+      [...nums, ...(w.endStair.base ? [w.endStair.base] : [])].forEach((num, i) => {
+        const fi = i < nums.length ? i : -1;
         const R = {
           num,
           type: 'S',
@@ -401,7 +420,9 @@ export function layout(D) {
       L = Math.hypot(bx - ax, bz - az),
       v = [m[0] - s.from[0], m[1] - s.from[1]],
       sg = Math.sign(v[1]) || 1;
-    s.nums.forEach((num, fi) => {
+    const nums = s.nums.map((num, fi) => [num, fi]);
+    if (s.base) nums.unshift([s.base, -1]);
+    nums.forEach(([num, fi]) => {
       const R = {
           num: num.split(':')[0],
           type: num.split(':')[1] || 't',
@@ -462,8 +483,8 @@ export function layout(D) {
   });
   for (const r of b.stairs)
     if (!r.plan) {
-      r.base = r.floor === 0; // nothing below it
-      r.last = r.floor === b.n - 1; // no flight going up
+      r.base = !b.stairs.some((q) => q.floor === r.floor - 1 && Math.hypot(q.c[0] - r.c[0], q.c[1] - r.c[1]) < 0.3); // nothing below it
+      r.last = r.floor === b.n - 1 || (b.low && !b.stairs.some((q) => q.floor === r.floor + 1 && Math.hypot(q.c[0] - r.c[0], q.c[1] - r.c[1]) < 0.3)); // no flight going up
     }
   if (S.cellar) {
     b.low = 1;
@@ -538,6 +559,7 @@ export function floorsAt(b, x, z, out) {
       const f = (v - near) / run;
       if (!r.last) out.push(b.f0 + (u < 0 ? k + f * 0.5 : k + 1 - f * 0.5) * H);
     }
+    if (r.last) for (let i = k + 1; i < b.n; i++) out.push(b.f0 + i * H); // the stair ends here, rooms go on above
     hit = true;
   }
   if (hit || b.plan) return;
@@ -550,7 +572,7 @@ export function floorsAt(b, x, z, out) {
     return;
   }
   if (b.rake) return void out.push(b.rake.y(x, z));
-  for (let k = 0; k < b.n; k++) out.push(b.f0 + k * b.h);
+  for (let k = -(b.low || 0); k < b.n; k++) out.push(b.f0 + k * b.h);
 }
 // y: how high you are; under a box that hangs on the wall you are still outside
 export const inside = (b, x, z, y = 1e9) => b.data.parts.some((p) => !p.open && !(p.hang > y + 1) && inPoly(x, z, p.p));

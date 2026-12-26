@@ -148,11 +148,12 @@ async function boot(saved) {
         return o.type !== 'win' || !next.some((q) => q.data.parts.some((p) => p.e > o.y1 && inPoly(x, z, p.p)));
       });
       // where the hillside covers the wall there is no window
-      if (b.spec.dig)
+      if (b.spec.dig || b.low)
         s.open = s.open.filter((o) => {
+          if (!b.spec.dig && o.floor >= 0) return true;
           const x = s.a[0] + s.d[0] * o.u + s.n[0] * 0.5,
             z = s.a[1] + s.d[1] * o.u + s.n[1] * 0.5;
-          return o.type !== 'win' || (ground.sample(x, z) < o.y0 + 0.5 && !b.data.parts.some((p) => !p.open && !p.annex && inPoly(x, z, p.p)));
+          return o.type !== 'win' || ((o.floor < 0 ? (o.well = ground.sample(x, z) > o.y0 + 0.05) || 1 : ground.sample(x, z) < o.y0 + 0.5) && !b.data.parts.some((p) => !p.open && !p.annex && inPoly(x, z, p.p)));
         });
       // outside walls, with gaps where you can walk through
       if (s.y0 != null) {
@@ -179,6 +180,7 @@ async function boot(saved) {
           solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, 1e3, n);
           gate(...P(o.u - o.w / 2), ...P(o.u + o.w / 2)); // carts stay outside
           solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), o.y1 - 0.3, 1e3);
+          if (b.low) solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), -1e3, b.f0 - b.h + 1); // no way out through the basement wall
           u = o.u + o.w / 2 - 0.05;
         }
       solid(...P(u), ...P(s.L), -1e3, 1e3, n);

@@ -12,7 +12,9 @@
 //        neighbours, ~ entered from the neighbours instead of the hallway (~< or ~> from one of them only),
 //        ^ no hallway door, because a neighbour with ~ leads in, < or > door at the near or far edge.
 
-const W = (part, floors, o = {}) => ({ part, floors: floors.map((f) => ({ P: f[0].split(' '), M: f[1].split(' ') })), ...o });
+// base: the floor below the first, where there is one
+const sides = (f) => ({ P: f[0].split(' '), M: f[1].split(' ') });
+const W = (part, floors, o = {}) => ({ part, floors: floors.map(sides), ...o, base: o.base && sides(o.base) });
 const renum = (f, n) => f.map((s) => s.replace(/(^| )(\d)(\d\d)/g, (m, a, b, c) => a + n + c));
 // The same, spelling out the rooms that differ: "2F room text" -> "3F room text".
 const but = (f, map) =>
@@ -73,13 +75,14 @@ export const B = {
       W(
         0,
         [
-          ['116:S:88 114:d:102 113:s:82 110:b:65 109:K:225! 105:X:63 104:d:97 102:S:85', '130:b:182 126:E:77 125:L:291 123:E:75 122:d:89 121:d:93'],
+          ['116:S:88 114:d:102 113:s:82 110:b:65 109:K:225! 105:S:63 104:d:97 102:S:85', '130:b:182 126:E:77 125:L:291 123:E:75 122:d:89 121:d:93'],
           AND2,
           renum(AND2, 3),
         ],
         {
           endA: 'solo',
           endB: 'solo',
+          base: ['#:46 009:d:72 008:X:96 007:o:111 006:d:88 005:S:47 004:s:66 002:S:90', '017:b:127 016:X:279 015:X:59 013:X:37 012:X:65'],
         },
       ),
     ],
@@ -101,8 +104,8 @@ export const B = {
       },
     ],
     solos: [
-      { part: 1, from: [-286.2, -276.2], nums: ['117', '213', '313:d'], n: 2 },
-      { part: 2, from: [-287, -242], nums: ['101', '201', '301:d'], n: 2 },
+      { part: 1, from: [-286.2, -276.2], nums: ['117', '213', '313:d'], base: '010', n: 2 },
+      { part: 2, from: [-287, -242], nums: ['101', '201', '301:d'], base: '001', n: 2 },
     ],
     // The lift stands in the west entrance. Upstairs its doors are missing: the map gives that part a single storey.
     cells: [[0, '108', 'V', 0, 17.1, 7.25, 0, 1, 2.4, 2.1]],
@@ -125,7 +128,7 @@ export const B = {
           renum(ARM2, 3),
           renum(ARM2, 4),
         ],
-        { endA: 'win', endB: 'win' },
+        { endA: 'win', endB: 'win', base: ['#:64 021:L:200! 022:K:98! 023:b:79 025:U:107 026:b:54 028:C:91 029:X:318 031:X:71 033:X:116 034:b:72', '001:S:60 002:s:70 003:s:67 004:s:68 005:s:67 006:s:68 007:S:59 008:s:70 009:s:70 010:s:69 011:s:70 012:S:60 013:V:56 015:X:106 016:s:71 017:s:69 018:s:69 019:S:60'] },
       ),
     ],
     doors: [
@@ -149,7 +152,7 @@ export const B = {
           renum(STE2, 3),
           renum(STE2, 4),
         ],
-        { endA: 'win', endB: 'win' },
+        { endA: 'win', endB: 'win', base: ['016:X:143 017:X:84 018:X:84 019:X:84 022:b:189 023:X:259 024:X:75 025:X:168 026:X:79', '001:S:88 002:s:101 003:s:103 004:s:102 005:s:103 006:S:85 007:V:136 010:s:102 011:s:102 012:s:101 013:s:104 014:S:83'] },
       ),
     ],
     doors: [
@@ -191,7 +194,7 @@ export const B = {
           renum(BIS2, 3),
           renum(BIS2, 4),
         ],
-        { endA: 'win', endB: 'win' },
+        { endA: 'win', endB: 'win', base: ['030:S:54 028:s:71 026:d:71 024:s:51 022:X:100 020V:V:51 020:S:54 014:A:262 010:S:52 008:t:129 006:d:71 004:d:71 002:s:49 001A:S:54', '029:b:54 027:X:54 025:X:62 023:X:64 021:X:224 017:X:65 015:X:64 013:X:65 011:b:98 005:U:135 003:L:139 001:X:62 #:54'] },
       ),
     ],
     note: 'Three sections, home to Greek life and general housing for 84 students. The first floor is lounges, kitchens and recreation rooms; the floors above are mostly singles.',
@@ -210,7 +213,7 @@ export const B = {
           BAB2,
           BAB3,
         ],
-        { endA: 'win', endB: 'win', endStair: { nums: ['123', '224', '324'], len: 4.55 } },
+        { endA: 'win', endB: 'win', endStair: { nums: ['123', '224', '324'], base: '032', len: 4.55 }, base: ['003:X:76 005:X:81 007:X:85 009:X:81 011:X:83 013:X:61 019:b:124 021:t:85 023:s:56 025:d:84 027:t:96 029:d:98<', '002:X:184 008:X:65 010:X:35 012:U:68 014:S:54 018:L:187 020:s:58 022:s:58 024:s:56 026:s:55 028:d:81 030:t:102<'] },
       ),
     ],
     // The formal lounge runs on into a one-storey wing with a bay window. The map outline lacks it; the laser survey shows it.
@@ -419,13 +422,14 @@ export const B = {
           WAG2,
           WAG3,
         ],
-        { endA: 'win', endB: 'win' },
+        { endA: 'win', endB: 'win', base: ['022:o:182 020:K:72 018:t:138 016:d:70 014:d:71 012:s:72 010:d:70 008:d:72 006:s:71 004:d:70 002:X:80 000V:V:48', '031:S:62 029:E:52 025:b:61 023:b:72 019:b:74 017:d:65 015:X:70 013:X:160 011:U:112 009:X:75 007:X:149 003:S:49'] },
       ),
     ],
-    zones: [{ part: 1, kind: 'lounge', floors: 1 }],
+    zones: [{ part: 1, kind: 'lounge', from: -1, floors: 1 }],
     note: 'First-year hall for 131 students. The gabled roof and dormers were added in 1991 over the original flat roof. South rooms look over the playing fields.',
   },
   gaultmanor: {
+    names: { '-1': 'Ground floor', 0: 'First floor', 1: 'Second floor', 2: 'Third floor' },
     n: 2,
     fz: 1.9,
     h: 3.05,
@@ -443,7 +447,7 @@ export const B = {
             '216:L:53! 216A:S:60 215:d:81 214:b:64@.4/.5~ 213:d:78 212:d:85 211:b:64@.4/.5~ 210:d:85 209:d:81 208:b:64@.4/.5~ 207:d:80 206A:S:60 206:L:58!',
           ],
         ],
-        { endA: 'win', endB: 'win', cw: 1.4 },
+        { endA: 'win', endB: 'win', cw: 1.4, base: ['G03:d:113 G04:A:200 G05:X:40 G06V:V:83 G08:b:75 G09:U:73 G11:X:344', 'G20:S:113 G19:d:82 G18:b:64@.4/.5~ G17:d:78 G16:L:234! G15:d:80 G14:b:64@.4/.5~ G13:d:80 G10:S:116'] },
       ),
     ],
     doors: [{ room: '102', w: 1.7, main: 1, du: -1.62 }],
@@ -498,9 +502,9 @@ export const B = {
             '324:t:84 326:t:87 328:t:126 330:b:119 332:X:42 334:S:78 336:X:26 338:O:57 342:H:32 343:d:87',
           ],
         ],
-        { t0: 3.3, endA: 'link', endB: 'win' },
+        { t0: 3.3, endA: 'link', endB: 'win', base: ['025A:X:49 025:X:215 027:X:61 029:X:49 031:X:45 033:b:45 035:b:46 037:K:56 039:X:54 039A:X:49 041:L:81!', '024:X:109 026:X:110 030:U:158 032:X:45 034:X:45 036:S:75 040:X:32 041:L:182!'] },
       ),
-      W(1, [HOL_NORTH(1), HOL_NORTH(2), HOL_NORTH(3)], { t0: 3.3, endA: 'link', endB: 'door' }),
+      W(1, [HOL_NORTH(1), HOL_NORTH(2), HOL_NORTH(3)], { t0: 3.3, endA: 'link', endB: 'door', base: HOL_NORTH(0).map((s) => s.replace('122V', '022V').replace('019:d', '019:s').replace('009:d', '009:s').replace('014:s', '014:d')) }),
       W(
         2,
         [
@@ -508,7 +512,7 @@ export const B = {
           ['251:d:78 253:d:78 255:d:80 257:b:112 259:S:54 263:d:85', '252:d:78 254:d:78 256:d:80 258:s:56 260:s:56 262:d:70 264:d:69'],
           ['345:d:75 347:d:72 349:d:80 355:b:113 359:S:53 357:d:87', '346:d:75 348:d:72 350:d:80 352:X:35 354:d:78 356:s:63 358:d:77'],
         ],
-        { t0: 2.5, endA: 'link', endB: 'win' },
+        { t0: 2.5, endA: 'link', endB: 'win', base: ['051:d:65 053:d:83 055:d:78 057:s:57 059:s:56 061:S:57 063:b:86', '052:d:65 054:d:83 056:d:78 058:s:55 060:s:56 062:d:83 063:b:59'] },
       ),
     ],
     zones: [
@@ -521,6 +525,7 @@ export const B = {
           [6.9, 53.3],
           [12.3, 53.3],
         ],
+        from: -1,
         kind: 'landing',
       },
     ],
@@ -546,7 +551,7 @@ export const B = {
             '328:t:76 330:b:68 332:s:67 333:d:85 341:d:86 342:d:91 344:b:64 346:s:57 347:d:78 349:b:70 350:t:65',
           ],
         ],
-        { endA: 'win', endB: 'win' },
+        { endA: 'win', endB: 'win', base: ['#:227 024:K:65 028:S:63 034:s:87 033:d:110 030:L:140! 048:S:70 047:d:70', '020:L:136! 025:A:191 035:d:68 036:d:72 038:b:66 041:d:64 042:d:68 043:b:68 045:d:70'] },
       ),
       W(
         1,

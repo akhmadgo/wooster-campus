@@ -76,7 +76,7 @@ function* steps(kit) {
   }
   for (const s of b.segs) s.claim = [];
   for (const w of b.wings)
-    for (let fi = 0; fi < w.floors.length; fi++) {
+    for (let fi = w.floors[-1] ? -1 : 0; fi < w.floors.length; fi++) {
       open(fi);
       const rs = w.floors[fi].rooms;
       let was = null;
@@ -105,7 +105,7 @@ function* steps(kit) {
       room(kit, r, null, null, r.wing);
       yield;
     }
-  for (let fi = 0; fi < b.n; fi++) {
+  for (let fi = -(b.low || 0); fi < b.n; fi++) {
     const own = [...b.solos, ...b.cells].filter((r) => r.floor === fi);
     if (own.length) open(fi);
     for (const r of own) {
@@ -124,9 +124,9 @@ function* steps(kit) {
     archway(kit);
   }
   if (kit.build)
-    for (let fi = 0; fi < b.n; fi++) {
+    for (let fi = -(b.low || 0); fi < b.n; fi++) {
       open(fi);
-      for (const s of b.segs) outside(kit, s, fi);
+      for (const s of b.segs) if (fi >= 0 || b.wings.some((w) => w.part === s.own && w.floors[fi]) || b.zones.some((z) => z.part === s.own && z.from <= fi)) outside(kit, s, fi);
       yield;
     }
   if (b.cellar) {
@@ -163,7 +163,7 @@ function outer(b, p, q, n, y, claim) {
     for (const o of s.open) {
       const u = a < c ? a + o.u : a - o.u;
       if (o.y1 > y + 0.2 && o.y0 < y + b.h - 0.2 && u + o.w / 2 > 0 && u - o.w / 2 < L)
-        holes.push({ u0: u - o.w / 2, u1: u + o.w / 2, y0: o.y0, y1: o.y1, type: o.type, floor: o.floor });
+        holes.push({ u0: u - o.w / 2, u1: u + o.w / 2, y0: o.y0, y1: o.y1, type: o.type, floor: o.floor, well: o.well });
     }
   }
   cover.sort((x, z) => x[0] - z[0]);
@@ -236,7 +236,7 @@ function room(kit, r, prev, next, w) {
   const { b, S, CT } = kit,
     t = r.type,
     y = r.y,
-    H = t === 'S' && r.floor < b.n - 1 ? b.h : CT,
+    H = t === 'S' && r.floor < b.n - 1 && !r.last ? b.h : CT,
     { W, D } = r,
     P = (u, v) => [r.c[0] + r.du[0] * u + r.dv[0] * v, r.c[1] + r.du[1] * u + r.dv[1] * v],
     N = (u, v) => [r.du[0] * u + r.dv[0] * v, r.du[1] * u + r.dv[1] * v];

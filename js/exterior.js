@@ -180,6 +180,7 @@ export function openings(b) {
   // Residence halls: windows follow the rooms.
   const kinds = { ...{ d: [1.8, [2]], s: [1.1, [1]], b: [0.7, [1]], S: [1, [1]], end: [1.1, [1]] }, ...S.win };
   const wh = (k, y, q) => {
+    if (q.floor < 0) return [y + H - 1.12, y + H - 0.42]; // small and high, under the ceiling
     if (S.tall?.[k]) return S.tall[k].map((v) => y + v);
     if (k === 'b') return [y + H - 1.35, y + H - 0.62];
     const [a, c] = (q.floor === 0 && S.win?.y1) || S.win?.y || [0.85, 2.35];
@@ -194,7 +195,8 @@ export function openings(b) {
       const [ww, l] = kinds[w.k] || kinds[w.w > 1.6 ? 'd' : w.w > 1.2 ? 'L' : 's'] || kinds.d,
         fit = S.tall?.[w.k] && !S.win?.[w.k] ? w.w : w.w < 0.95 && w.k !== 'b' ? Math.min(ww, 1) : ww;
       const o = { w: fit, y0, y1, floor: w.floor, type: 'win', l: fit < ww || S.tall?.[w.k] ? [1] : l };
-      if (S.win?.split && l.length === 2) {
+      if (w.floor < 0) add(m.s, { ...o, u: m.u, w: Math.min(1.1, fit), l: [1], st: STYLES.basement }, false);
+      else if (S.win?.split && l.length === 2) {
         // two separate windows, closer together in narrow rooms
         const p = Math.min(1, w.w * 0.5);
         for (const q of [-p, p]) add(m.s, { ...o, u: m.u + q, w: Math.min(1.15, p * 2 - 0.5), l: [1] });
@@ -234,6 +236,7 @@ export function openings(b) {
   if (S.basement)
     for (const s of segs) {
       if (s.y0 != null || s.L < 3) continue;
+      if (b.wings.some((w) => w.floors[-1] && w.part === s.own)) continue; // real rooms, with their own windows
       const src = s.open.filter((o) => o.floor === 0 && o.type === 'win'),
         y1 = b.f0 - 0.42;
       for (const o of src)

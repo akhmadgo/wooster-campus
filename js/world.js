@@ -8,6 +8,17 @@ import { furnish, flowerBeds, saplings, pads } from './props.js';
 import { punch, bounds } from './punch.js';
 import { APRON } from './cafe.js';
 
+// A long part that stands at a slight angle, as a row of boxes along the axes of the map
+const strips = ([x0, z0, x1, z1, hw]) => {
+  const along = Math.abs(x1 - x0) > Math.abs(z1 - z0),
+    n = Math.max(1, Math.ceil(Math.min(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 0.15)),
+    h = hw - 0.1;
+  return Array.from({ length: n }, (_, i) => {
+    const [a, b, c, d] = [i / n, (i + 1) / n].flatMap((f) => [x0 + (x1 - x0) * f, z0 + (z1 - z0) * f]);
+    return along ? [Math.min(a, c), (b + d) / 2 - h, Math.max(a, c), (b + d) / 2 + h] : [(a + c) / 2 - h, Math.min(b, d), (a + c) / 2 + h, Math.max(b, d)];
+  });
+};
+
 export function terrain(t, blds) {
   const raw = Uint8Array.from(atob(t.b), (c) => c.charCodeAt(0)),
     u = new Uint16Array(raw.buffer),
@@ -89,7 +100,14 @@ export function terrain(t, blds) {
       pits = blds
         .filter((b) => (b.plan && !b.plan.boxes) || b.spec.dig)
         .flatMap((b) => b.data.parts.filter((P) => !P.open && !P.annex).map((P) => bounds(P.p)))
-        .concat(blds.flatMap((b) => b.cellar?.pits || []));
+        .concat(
+          blds.flatMap((b) => b.cellar?.pits || []),
+          blds.filter((b) => b.low).flatMap((b) => [
+            ...b.wings.filter((w) => w.floors[-1]).flatMap((w) => strips(b.data.parts[w.part].ax)),
+            ...(b.spec.solos || []).filter((s) => s.base).flatMap((s) => strips(b.data.parts[s.part].ax)),
+            ...b.zones.filter((z) => z.from < 0 && z.part != null).flatMap((z) => strips(b.data.parts[z.part].ax)),
+          ]),
+        );
     for (let tj = 0; tj < nz - 1; tj += N)
       for (let ti = 0; ti < nx - 1; ti += N) {
         const m = W * W + ring.length,
@@ -347,7 +365,7 @@ export function planting(blds, isGrass, kind) {
         ][type];
         next = u + gap * (0.85 + R() * 0.45);
         const k = size * (0.85 + R() * 0.3),
-          p = at(off + 0.1);
+          p = at(off + (b.low ? 0.4 : 0.1)); // no leaves through the walls of a basement
         solids.push([p[0], p[1], r * k * 0.55]);
         shrubs.push([p[0], p[1], h * k, r * k, kind + type, (type ? (((Math.floor(b.data.parts[0].p[0][0] + u / 9) * 0.377) % 1) + 1) % 1 : 0.3) * 0.9 + R() * 0.1]);
       }

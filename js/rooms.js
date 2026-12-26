@@ -860,6 +860,10 @@ export function windows(kit, r, holes) {
       w = h.u1 - h.u0,
       ht = h.y1 - h.y0,
       f = kit.at(r, u, r.back - 0.022, OUT).at(0, h.y0 - r.y, 0);
+    if (h.well) {
+      // below the lawn: a pale window well, light from above
+      f.box(-w / 2 - 0.3, -0.3, -0.98, w / 2 + 0.3, ht + 0.5, -0.94, '#b9b4a6').box(-w / 2 - 0.3, ht * 0.55, -0.935, w / 2 + 0.3, ht + 0.5, -0.93, '#e9ecec', 'glowcube');
+    }
     if (t !== 'S' && t !== 'b' && w < 3.4) f.add('blind', { y: ht + 0.1, s: [w + 0.12, ht * drop + 0.1, 1], k: NEUTRAL });
     if (cur && w < 3.4) {
       const floor = Math.min(h.y0 - r.y - 0.04, home ? 0.25 : 9);
