@@ -19,7 +19,7 @@ const LIST = [
 ];
 export function createRec(all) {
   const { me } = all,
-    list = LIST.map((L) => ({ ...L, game: L.make(all) }));
+    list = LIST.filter((L) => !['band', 'ugpool'].includes(L.key)).map((L) => ({ ...L, game: L.make(all) }));
   return {
     list,
     update: (dt) => list.forEach((c) => c.game.live?.(dt)),
