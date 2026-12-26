@@ -10,7 +10,7 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Get a coffee under Kauke, read in the libraries, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Join a student club, wave to people, and in winter help fill the arch with snow. Get a coffee under Kauke, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
 
 | | |
 |---|---|
@@ -28,7 +28,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 ## Controls
 
-Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. Next to a scooter press F to ride it: arrow keys go, brake and steer, Space brakes, B rings the bell, F gets off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
+Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. G waves: people near you wave back. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. Next to a scooter press F to ride it: arrow keys go, brake and steer, Space brakes, B rings the bell, F gets off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
 ## Sports
 
@@ -37,6 +37,27 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 - **Track** at Papp Stadium: 100, 400 or 800 m against three runners. You keep your lane; hold Space (or the button) to sprint.
 - **Golf** on all nine holes of L.C. Boles, par 36; holes 3 to 8 lie across Palmer Street, and hole 4 has a pond: left and right aim, hold Space and let go at the gold mark, C changes the club. Go to the ball on foot, by cart, or straight away with G.
 - **Tennis** on the new courts: you run by yourself, Space (or a tap) swings, the moment you press decides where the ball goes. First to two games.
+
+You put on sports clothes for each sport, long and warm ones in winter, and get your own back afterwards.
+
+## Clubs and groups
+
+Also on the map under Sports and clubs. Walk up to the group and press F.
+
+- **Fill the arch**, in winter only: carry snow with the others and fill Kauke Arch before the first class. It is a [custom of more than 60 years](https://thewoostervoice.spaces.wooster.edu/2021/02/12/filling-the-arch-a-tradition-of-past-and-present/); the legend says a full arch cancels classes.
+- **Group run**: run a loop of 590 or 1,100 metres with five others and race down the brick walk at the end. This one is not a club on the college's list.
+- **A Round of Monkeys** (a cappella): sing Auld Lang Syne under the arch, one key, in time.
+- **Ballroom Dance Club**: a waltz, with the arrow keys in time.
+- **Ultimate Frisbee**: as many passes as you can in 75 seconds.
+- **Historical Fencing Club**: parry, lunge, first to five touches.
+- **Don't Throw Shoes** (improv): pick the line that says yes and adds something.
+- **Astronomy Club**: at night, find the Moon, the Pleiades and others through a telescope.
+
+The clubs come from the college's own list, [Scots Connect](https://scotsconnect.wooster.edu/club_signup?view=all), in December 2026: among the more active ones, those with something to take part in. Where they meet here is guessed, the members are invented, and none of the clubs had a hand in this.
+
+## Seasons and weather
+
+Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather that changes by itself. In spring some trees blossom, rain wets the ground and leaves puddles, and people dress for it.
 
 ## Files
 
@@ -63,6 +84,8 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 - `js/stream.js`: builds interiors a little per frame as you approach
 - `js/sports/`: `places.js` (where track, courts and holes are), `land.js` and `fields.js` (ground, lines, nets, flags), `run.js`, `golf.js`, `tennis.js` (the games), `flight.js` (how balls fly), `gear.js`, `sounds.js`, `ui.js`
 - `js/moves.js`: golf swing, tennis strokes
+- `js/clubs/`: `index.js` (which clubs, where they stand, what they wear), one file for each activity, `kit.js` (poses, camera), `tunes.js`
+- `js/weather.js`: rain and changing weather
 - `campus-east.json`: ground, trees and houses east of Gasche Street, made by `tools/build-east.py`; `campus-far.json`: ground, trees and streets of golf holes 3 to 8, made by `tools/build-far.py`
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
 - `tools/reachability.js`: test snippet that walks every room from the front doors. Run it inside an async function with `c = window.campus` and `KEYS` set to a list of building keys.
