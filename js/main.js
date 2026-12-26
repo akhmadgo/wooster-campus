@@ -654,7 +654,7 @@ async function boot(saved) {
         b = (c.z - oz) * S;
       x.fillStyle = '#1d1b18';
       x.fillRect(a - s, b - s, s * 2, s * 2);
-      x.fillStyle = '#f2b51d';
+      x.fillStyle = c.scooter ? '#3fb6c6' : '#f2b51d';
       x.fillRect(a - s * 0.7, b - s * 0.7, s * 1.4, s * 1.4);
     }
   };

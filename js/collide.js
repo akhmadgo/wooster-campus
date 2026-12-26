@@ -10,7 +10,7 @@ export function createCollision(ground, list, boxD) {
     pins = new Map(), // round things: [x, z, radius]
     gates = new Map(), // walls only a vehicle feels: doorways and front steps
     screens = new Map(), // open door leaves
-    movers = []; // vehicles: { x, z, heading, off }
+    movers = []; // vehicles: { x, z, heading, off, kind: { discs, r } }
   const add = (map, x0, z0, x1, z1, item) => {
     for (let i = Math.floor((Math.min(x0, x1) - 0.4) / CELL); i <= Math.floor((Math.max(x0, x1) + 0.4) / CELL); i++)
       for (let j = Math.floor((Math.min(z0, z1) - 0.4) / CELL); j <= Math.floor((Math.max(z0, z1) + 0.4) / CELL); j++) {
@@ -46,8 +46,6 @@ export function createCollision(ground, list, boxD) {
     off[1] = (pz / d) * (r - d);
     return off;
   };
-  const CART = [-0.78, 0, 0.78],
-    CART_R = 0.6;
   const pushOut = (x, z, y) => {
     for (let k = 0; k < 3; k++) {
       let hit = false;
@@ -76,11 +74,11 @@ export function createCollision(ground, list, boxD) {
           }
       for (const m of movers) {
         if (m.off || Math.abs(m.x - x) > 3 || Math.abs(m.z - z) > 3) continue;
-        for (const c of CART) {
+        for (const c of m.kind.discs) {
           const px = x - m.x - Math.sin(m.heading) * c,
             pz = z - m.z - Math.cos(m.heading) * c,
             d = Math.hypot(px, pz),
-            R = CART_R + 0.24;
+            R = m.kind.r + 0.24;
           if (d < R && d > 1e-5) {
             x += (px / d) * (R - d);
             z += (pz / d) * (R - d);
@@ -129,7 +127,7 @@ export function createCollision(ground, list, boxD) {
         }
       for (const m of movers)
         if (m !== self && Math.abs(m.x - X) < 4 && Math.abs(m.z - Z) < 4)
-          for (const c of CART) if (circle(m.x + Math.sin(m.heading) * c, m.z + Math.cos(m.heading) * c, CART_R + r)) other = m;
+          for (const c of m.kind.discs) if (circle(m.x + Math.sin(m.heading) * c, m.z + Math.cos(m.heading) * c, m.kind.r + r)) other = m;
       if (!hit) break;
     }
     return [X - x, Z - z, other];

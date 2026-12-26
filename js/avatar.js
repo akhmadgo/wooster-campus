@@ -605,17 +605,66 @@ export function createRig(look) {
     }
   };
 
+  // Standing on a scooter. o.sit: { ride, deck, feet, yaw, hands, lean, tilt, down } in the person's space, see scooter.js
+  const thumb = V();
+  const stand = (dt, o) => {
+    const s = o.sit,
+      H = B.hips,
+      hum = Math.sin(st.t * 1.6) * 0.003;
+    st.ready = false;
+    e.set(0.1 + s.tilt * 0.8, -0.2 * (1 - s.down), -s.lean * 0.25, 'YXZ');
+    H.quaternion.setFromEuler(e);
+    H.position.set(-0.03 * s.down, s.deck / size + 0.905 - 0.05 * s.down + hum, -0.075 - s.tilt * 0.3);
+    fk('hips');
+    for (const [i, S] of ['L', 'R'].entries()) {
+      const y = s.yaw[i];
+      root.copy(B['leg' + S].position).applyQuaternion(H.userData.q).add(H.userData.p);
+      // the ankle is a hand's breadth above the sole
+      p2.copy(s.feet[i]).divideScalar(size);
+      p2.y += 0.09;
+      pole.set(Math.sin(y * 0.7) + (i ? -0.04 : 0.06), 0.1, Math.cos(y * 0.7));
+      reach(root, p2, LEG.up, LEG.fore, pole, d1, d2);
+      setFrom('leg' + S, aim(tq, DOWN, FORWARD, d1, pole));
+      setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, pole));
+      e.set(0, y, 0, 'YXZ');
+      setFrom('foot' + S, tq.setFromEuler(e));
+      B['toe' + S].quaternion.identity();
+    }
+    e.set(0.03 + s.tilt, 0.1 * (1 - s.down), -s.lean * 0.15, 'YXZ');
+    B.spine.quaternion.setFromEuler(e);
+    fk('spine');
+    e.set(0.03 + hum, 0.1 * (1 - s.down), -s.lean * 0.1, 'YXZ');
+    B.chest.quaternion.setFromEuler(e);
+    fk('chest');
+    head(dt, o, -0.12 - s.tilt, 0);
+    for (const [i, S] of ['L', 'R'].entries()) {
+      const sd = i ? -1 : 1;
+      root.copy(B['arm' + S].position).applyQuaternion(B.chest.userData.q).add(B.chest.userData.p);
+      pole.set(sd * 0.75, -1, -0.35);
+      p2.copy(s.hands[i]).divideScalar(size);
+      p2.x += sd * 0.004;
+      p2.y += 0.04;
+      p2.z -= 0.075;
+      reach(root, p2, ARM.up, ARM.fore, pole, d1, d2);
+      p2.copy(pole).negate();
+      arm(S, sd, d1, d2, p2, null);
+      // palms down on the grips, fingers over the front
+      setFrom('hand' + S, aim(tq, restDir[S], FORWARD, d1.set(0, -0.18, 1), thumb.set(-sd, 0, 0)));
+      curl(S, 0.85);
+    }
+  };
+
   const update = (dt, o) => {
     st.t += dt;
-    const mode = o.sit ? 'sit' : o.rest || 'walk';
+    const mode = o.sit ? (o.sit.ride ? 'ride' : 'sit') : o.rest || 'walk';
     if (was && was !== mode) {
       bones.forEach((b, i) => snap[i].copy(b.quaternion));
       snapHip.copy(B.hips.position);
       blend = 0;
-      pace = o.rest || (was && was !== 'sit' && mode === 'walk') ? 0.75 : 0.38;
+      pace = o.rest || (was && was !== 'sit' && was !== 'ride' && mode === 'walk') ? 0.75 : 0.38;
     }
     was = mode;
-    o.sit ? drive(dt, o) : o.rest ? repose(dt, o) : walk(dt, o);
+    o.sit ? (o.sit.ride ? stand : drive)(dt, o) : o.rest ? repose(dt, o) : walk(dt, o);
     if (blend < 1) {
       blend = Math.min(1, blend + dt / pace);
       const k = smooth(0, 1, blend);
