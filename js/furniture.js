@@ -1226,19 +1226,34 @@ M.valance = (m) => {
   ]);
   m.box(-0.5, 0.36, 0, 0.5, 0.42, 0.13);
 };
+// Raised letters on a 5 by 7 grid, one row per number, readable from both sides of a hanging sign
+const GLYPH = { A: [14, 17, 17, 31, 17, 17, 17], E: [31, 16, 16, 30, 16, 16, 31], I: [14, 4, 4, 4, 4, 4, 14], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], X: [17, 17, 10, 4, 10, 17, 17] };
+const letters = (m, text, y, q, z) => {
+  for (const s of [-1, 1])
+    [...text].forEach((ch, k) =>
+      GLYPH[ch].forEach((bits, r) => {
+        for (let a = 0; a < 5; a++) {
+          if (!(bits & (16 >> a)) || (a && bits & (32 >> a))) continue;
+          let n = 1;
+          while (a + n < 5 && bits & (16 >> (a + n))) n++;
+          const x0 = (k * 6 + a - (text.length * 6 - 1) / 2) * q,
+            x1 = x0 + n * q;
+          m.box(Math.min(s * x0, s * x1), y + (6 - r) * q, s * z - 0.001, Math.max(s * x0, s * x1), y + (7 - r) * q, s * z + 0.001);
+        }
+      }),
+    );
+};
 M.exit = (m) => {
   m.ao = 0;
   m.mat(DARK, 0, {}).box(-0.17, 0, -0.025, 0.17, 0.2, 0.025, 0.005);
   m.mat(col('#ff5a46'), 0, { g: 1.6 });
-  for (const s of [-1, 1])
-    for (let k = 0; k < 4; k++) {
-      const x = -0.115 + k * 0.065,
-        z = s * 0.0262;
-      m.box(x, 0.05, z - 0.001, x + 0.012, 0.15, z + 0.001);
-      if (k !== 2)
-        for (const y of k === 0 ? [0.05, 0.094, 0.138] : k === 3 ? [0.138] : [0.094]) m.box(x, y, z - 0.001, x + 0.042, y + 0.012, z + 0.001);
-      if (k === 1) m.box(x + 0.03, 0.05, z - 0.001, x + 0.042, 0.15, z + 0.001);
-    }
+  letters(m, 'EXIT', 0.052, 0.0135, 0.0262);
+};
+M.stairs = (m) => {
+  m.ao = 0;
+  m.mat(col('#1f4f8a'), 0, { r: 0.5 }).box(-0.32, 0, -0.012, 0.32, 0.17, 0.012, 0.004);
+  m.mat(W1, 0, { g: 0.5 });
+  letters(m, 'STAIRS', 0.035, 0.0145, 0.0132);
 };
 M.extinguisher = (m) => {
   m.mat(col('#c22a22'), 0, { r: 0.3 }).turn(

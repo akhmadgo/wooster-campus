@@ -645,6 +645,9 @@ function corridor(kit, w, fi, rs) {
     if (q.type === 'S') {
       const g = kit.at(r, Math.min(u0 + q.W / 2 + 0.3, r.W / 2 - 0.4), 0, Math.PI / 2);
       g.add('exit', { y: CT - 0.3 }).box(-0.01, CT - 0.12, -0.01, 0.01, CT, 0.01, '#888');
+      // so that you find them from far down the hallway, and from in front
+      kit.at(r, u0, 0, Math.PI / 2).add('stairs', { y: CT - 0.27 }).box(-0.01, CT - 0.12, -0.01, 0.01, CT, 0.01, '#888');
+      kit.at(r, u0, q.side * (cw - 0.1), q.side > 0 ? OUT : IN).add('stairs', { y: CT - 0.21 });
       f(q.W / 2 - 0.02 < 1.3 ? q.W / 2 - 0.02 : 1.35).add('extinguisher', { y: 0.75 });
     } else if (q.type === 'b' && q.W > 3 && cw > 0.9) f(-q.W / 2 + 0.45).add('fountain');
     else if (q.W > 3.5 && cw > 0.9 && Math.abs(u0 - last) > 7) {
