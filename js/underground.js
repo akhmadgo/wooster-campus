@@ -52,6 +52,7 @@ export function bar(b, addPlan) {
     rooms: [], stairs: [], wings: [], zones: [], solos: [], cells: [], segs: [], doorAt: [], doors: [], seats: (b.seats ||= []),
   };
   addPlan(L);
+  L.dim = (y, time) => (y < Y + 1.5 && time === 'night' ? 0.45 : 1); // rooms are lit brighter at night, but not this one
   const [x0, z0, x1, z1] = PIT;
   L.way = { at: [EAST, DOOR], w: 1.1, h: 2.25 };
   L.pits = [[56.5, -294.1, 83.25, -261.1], [83.2, z0 - 0.1, x1 + 0.1, z1]];
@@ -59,6 +60,10 @@ export function bar(b, addPlan) {
   L.walls = [
     [x1, z0, x1, z1, -1e3, 1e3],
     [x0, z0, x1, z0, -1e3, 1e3],
+    // earth behind the walls of the room
+    [ROOM[0] - 0.2, ROOM[1] - 0.2, EAST, ROOM[1] - 0.2, -1e3, Y + 3],
+    [ROOM[0] - 0.2, ROOM[3] + 0.2, EAST, ROOM[3] + 0.2, -1e3, Y + 3],
+    [ROOM[0] - 0.2, ROOM[1] - 0.2, ROOM[0] - 0.2, ROOM[3] + 0.2, -1e3, Y + 3],
   ];
   L.gate = [x0, z1, x1, z1];
   L.doors = [{ u: 0, w: 1.02, y0: Y, y1: Y + 2.16, floor: 0, type: 'door', low: 1, seg: { a: [EAST + 0.22, DOOR], d: [0, 1], n: [1, 0], L: 1 } }];
