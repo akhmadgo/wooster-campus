@@ -2315,6 +2315,8 @@ M.easel = (m) => {
   m.at();
 };
 
+// Models that only one place needs are kept with that place
+export const addModels = (list) => void Object.assign(M, list);
 const built = {};
 export function model(name) {
   if (!built[name]) {

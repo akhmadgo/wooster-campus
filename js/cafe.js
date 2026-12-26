@@ -88,6 +88,7 @@ export function cellar(b, addPlan) {
     P(F2[0], F2[2], F1[0], F2[2]),
     P(7.35, F2[1], W, F2[1]),
   ];
+  L.flat = { box: [X0 - W - 2, 16, X0 + W + 2, 24], y: f - 0.004 };
   L.gate = [X0 + F1[0], Z3, X0 + F1[1], Z3];
   L.doors = [{ u: 0, w: 1.04, y0: L.f0, y1: L.f0 + 2.2, floor: 0, type: 'door', glass: 1, low: 1, seg: { a: [X0, Z1 + 0.26], d: [1, 0], n: [0, 1], L: 1 } }];
   L.well = {

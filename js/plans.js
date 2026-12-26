@@ -821,12 +821,13 @@ export const B = {
     h: 4.4,
     year: '',
     approx: 1,
+    cellar: 'ug', // The Underground, see underground.js
     zones: [{ part: 0, kind: 'dining' }],
     doors: [
       { at: [70, -294.2], w: 2.2 },
       { at: [70, -261], w: 2.2 },
     ],
-    note: 'The dining hall attached to Compton, with a view of the playing fields.',
+    note: 'The dining hall attached to Compton, with a view of the playing fields. Below it is The Underground, the student bar, with its own steps in the east.',
   },
   gaultlib: {
     plan: 1, // see library-plans.js

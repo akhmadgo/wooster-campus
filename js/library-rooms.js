@@ -6,6 +6,7 @@ import { boxes, within, DIR } from './library-plans.js';
 import { rail, roomOf } from './library.js';
 import { COMMONS, COMMONS_LOOK, commonsRoom } from './commons.js';
 import { CAFE_LOOK } from './cafe-room.js';
+import { UG_LOOK } from './underground-room.js';
 import { carrelsOf } from './carrels.js';
 
 const TH = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }, // the way a model faces
@@ -67,6 +68,7 @@ export const LOOK = {
   },
   ...COMMONS_LOOK,
   kaukecafe: CAFE_LOOK,
+  underground: UG_LOOK,
 };
 
 // Library of Congress classes as [class, last number, share of the shelves]; the numbers on the shelf ends are spread evenly between them.

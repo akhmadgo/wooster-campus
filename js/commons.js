@@ -4,6 +4,7 @@
 import { TONE } from './interior-kit.js';
 import { CELL, poster } from './interior-textures.js';
 import { CAFE_ROOMS } from './cafe-room.js';
+import { UG_ROOMS } from './underground-room.js';
 import { pane } from './library.js';
 
 const WHITE = '#f3f1ea',
@@ -425,6 +426,7 @@ const office = (kit, Q, { a, c, e, g, X, Z, W }, i) => {
 };
 export const commonsRoom = {
   ...CAFE_ROOMS,
+  ...UG_ROOMS,
   "MacLeod's coffee bar"(kit, Q, { a, c, e, g, X, F }) {
     // the yellow wall at the corner with the name, a long counter, menus over it
     const y = Q.at(a + 1.5, c + 0.3, 'N');

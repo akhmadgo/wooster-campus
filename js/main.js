@@ -182,7 +182,7 @@ async function boot(saved) {
           solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, 1e3, n);
           gate(...P(o.u - o.w / 2), ...P(o.u + o.w / 2)); // carts stay outside
           solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), o.y1 - 0.3, 1e3);
-          if (b.low) solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), -1e3, b.f0 - b.h + 1); // no way out through the basement wall
+          if (b.low && !o.deep) solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), -1e3, b.f0 - b.h + 1); // no way out through the basement wall
           u = o.u + o.w / 2 - 0.05;
         }
       solid(...P(u), ...P(s.L), -1e3, 1e3, n);
@@ -607,11 +607,11 @@ async function boot(saved) {
     for (const v of sports.venues) g.append(new Option(v.name, v.key));
     $('find').prepend(g);
   }
-  const cafe = byKey('kauke').cellar.go;
+  const food = list.flatMap((b) => b.cellar?.go || []);
   {
     const g = document.createElement('optgroup');
-    g.label = 'Food and coffee';
-    g.append(new Option(cafe.name, cafe.key));
+    g.label = 'Café and bar';
+    for (const v of food) g.append(new Option(v.name, v.key));
     $('find').prepend(g);
   }
   const pick = (b) => {
@@ -719,7 +719,7 @@ async function boot(saved) {
     };
   $('mapBtn').onclick = $('mini').onclick = openMap;
   $('mapX').onclick = closeMap;
-  $('find').onchange = (e) => pick(byKey(e.target.value) || [cafe, ...sports.venues].find((v) => v.key === e.target.value));
+  $('find').onchange = (e) => pick(byKey(e.target.value) || [...food, ...sports.venues].find((v) => v.key === e.target.value));
   $('mapC').onclick = (e) => {
     const r = $('mapC').getBoundingClientRect(),
       x = view.ox + (e.clientX - r.left) / view.S,
