@@ -256,6 +256,9 @@ define('fix', (s) => {
 define('horn', (s) => {
   for (const f of [415, 523]) s.tone(f, 0.38, { wave: 'square', gain: 0.1, type: 'lowpass', freq: 1700, attack: 0.012 });
 });
+define('bell', (s) => {
+  for (const t of [0, 0.13]) for (const [f, g] of [[2350, 0.09], [3720, 0.05], [5900, 0.025]]) s.tone(f, 0.5, { gain: g, attack: 0.002, delay: t });
+});
 // Thud, crunch and a rattle of metal
 define('crash', (s, p) => {
   const k = 0.35 + p;

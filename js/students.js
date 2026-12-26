@@ -640,8 +640,8 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
         dz = s.z - c.z,
         ahead = dx * sn + dz * cs,
         side = dx * cs - dz * sn,
-        W = 1.0,
-        L = 1.62;
+        W = c.scooter ? 0.6 : 1.0,
+        L = c.scooter ? 0.95 : 1.62;
       if (Math.abs(ahead) > L || Math.abs(side) > W) continue;
       const k = (W - Math.abs(side)) * (Math.sign(side) || 1);
       let x = s.x + cs * k,

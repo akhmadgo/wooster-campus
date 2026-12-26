@@ -33,6 +33,18 @@ const CARTS = [
   [394.5, -201, 0], // first tee of the golf course
 ];
 
+// Where scooters wait
+const SCOOTERS = [
+  [-197.4, 91, Math.PI], // the brick walk where you start
+  [-201.2, 24.6, Math.PI / 2], // Kauke arch
+  [-80, -330.2, Math.PI / 2], // Bornhuetter
+  [3.3, 13.3, 2.5], // Lowry
+  [-60, 104.6, Math.PI / 2], // libraries
+  [104.4, -56, Math.PI], // gym
+  [-68, -184, Math.PI / 2], // residential quad
+  [-277.7, -154, 0], // Kenarden
+];
+
 export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport, surface, air }) {
   const V = $('view'),
     // heading: the way the body faces (0 = +z); yaw: the way you look (0 = -z)
@@ -40,7 +52,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     look = readLook(),
     avatar = createAvatar(look, !coarse),
     follow = createCamera(cam, collide, ground, calm),
-    carts = createCarts({ scene, ground, collide, spots: CARTS, calm }),
+    carts = createCarts({ scene, ground, collide, spots: CARTS, scooters: SCOOTERS, calm }),
     motor = createMotor();
   scene.add(avatar.group);
   let playing = false,
@@ -159,7 +171,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     avatar.group.position.set(0, 0, 0);
     avatar.group.rotation.set(0, 0, 0);
     sound.play('seat');
-    if (coarse) hint('Push the left thumb up to go, pull it down to brake and back up. Left and right steer.', 7000);
+    if (c.scooter) {
+      c.down = 1;
+      hint(coarse ? 'Push the left thumb up to go, pull it down to brake. Left and right steer.' : 'Up arrow goes, down arrow or Space brakes, left and right steer. B rings the bell. Press F to get off.', 7000);
+    } else if (coarse) hint('Push the left thumb up to go, pull it down to brake and back up. Left and right steer.', 7000);
     else hint('Up arrow goes, down arrow brakes and backs up, left and right steer. Press F to get out.', 7000);
     refresh();
     return true;
@@ -243,7 +258,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (e.code === 'KeyR') repair();
     if (e.code === 'KeyV' || e.code === 'KeyC') setView(view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyN') setMute(!sound.muted);
-    if (e.code === 'KeyB' && me.cart) sound.play('horn');
+    if (e.code === 'KeyB' && me.cart) sound.play(me.cart.scooter ? 'bell' : 'horn');
     if (e.code === 'KeyH') showHelp(true);
   });
   addEventListener('keyup', (e) => {
@@ -346,8 +361,11 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (playing && !tour?.on() && !busy() && !game?.busy) {
       const o = !me.cart && offer?.();
       if (o) t = o.text;
-      else if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
-      else if (!me.b && carts.nearest(me.x, me.z, 1.5)) t = 'Get in the cart';
+      else if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? (me.cart.scooter ? 'Get off' : 'Get out') : '';
+      else if (!me.b) {
+        const c = carts.nearest(me.x, me.z, 1.5);
+        if (c) t = c.scooter ? 'Ride the scooter' : 'Get in the cart';
+      }
     }
     $('jumpBtn').hidden = !playing || !!me.cart || !!game?.busy || !!tour?.on() || busy();
     const hurt = !!me.cart && me.cart.health < 0.995 && !tour?.on() && !busy();
@@ -488,7 +506,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         jam = -6;
         hint(coarse ? 'Something is in the way. Pull the left thumb down to back up.' : 'Something is in the way. Hold the down arrow to back up.', 4000);
       }
-      motor.set(c.v, c.health > 0 ? Math.abs(ahead) : 0);
+      motor.set(c.v, c.health > 0 ? Math.abs(ahead) : 0, c.scooter);
       if (c.health <= 0 && !c.told) {
         c.told = true;
         hint(coarse ? 'The cart broke down. Tap Fix the cart, or get out and find another.' : 'The cart broke down. Press R to fix it, or F to get out and find another.', 8000);
@@ -630,9 +648,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       if (c) {
         c.group.updateMatrixWorld();
         const h = c.body.matrixWorld.elements,
-          y = view === 'first' ? 1.56 : 1.75,
-          x = view === 'first' ? 0.27 : 0,
-          z = view === 'first' ? -0.27 : 0;
+          own = view === 'first',
+          y = own ? (c.scooter ? 1.79 * avatar.size : 1.56) : 1.75,
+          x = own && !c.scooter ? 0.27 : 0,
+          z = own ? (c.scooter ? 0.06 : -0.27) : 0;
         for (let i = 0; i < 3; i++) eye[i] = h[i] * x + h[i + 4] * y + h[i + 8] * z + h[i + 12];
         if (view !== 'first') eye[0] = c.x, eye[2] = c.z, eye[1] = c.y + y;
         e = eye;
@@ -649,6 +668,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         mode: view === 'first' ? 'first' : c ? 'cart' : 'third',
         indoor: !!me.b && !archway(),
         eye: e,
+        slim: c?.scooter,
         low: tour?.on(), // the text covers the lower part of the picture
       });
       if (c?.shake > 0.01) {
