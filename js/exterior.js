@@ -1826,7 +1826,7 @@ const EXTRA = {
       K,
       1.6,
     );
-    M.trim.box(x + dx / 2, (z0 + z1) / 2, [1, 0], Math.abs(dx) / 2 + 0.3, Math.abs(z1 - z0) / 2 + 0.6, g - 2, g + 0.18, STEP, 1.6, 'b');
+    M.trim.box(x + dx / 2 + Math.sign(dx) * 0.15, (z0 + z1) / 2, [1, 0], Math.abs(dx) / 2 + 0.15, Math.abs(z1 - z0) / 2 + 0.6, g - 2, g + 0.18, STEP, 1.6, 'b');
   },
   // Bornhuetter: the open yard between the wings, behind a frame of brick and concrete with upright glass fins,
   // after the plans and photographs of the architects (LTL)

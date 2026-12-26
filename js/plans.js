@@ -836,7 +836,7 @@ export const B = {
       { at: [-71.3, 1.5], w: 2.4, glass: 1, main: 1, fill: 1 },
       { at: [-85, 14.6], w: 2.4, glass: 1, floor: -1 },
     ],
-    note: 'Built in 1995 for Independent Study, the senior project of every Wooster student. Rows of I.S. carrels line the windows on every floor, up to the crow’s nest under the roof.',
+    note: 'Built in 1995 for Independent Study, the senior project of every Wooster student. Numbered I.S. carrels fill the four upper floors, up to the crow’s nest under the roof. Below them, on the lower level, is APEX: advising, career planning and experiential learning.',
   },
   andrewslib: {
     plan: 1,

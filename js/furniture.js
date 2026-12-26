@@ -1851,17 +1851,28 @@ M.studyTable = (m) => {
     m.mat(col('#fff0c8'), 0, { g: 1.8 }).box(x - 0.17, 1.062, -0.05, x + 0.17, 1.07, 0.05);
   }
 };
-M.carrel = (m) => {
-  // I.S. carrel: desk with side wings, shelf and light, 1.2 m wide
+// I.S. carrels: desk with side wings, shelf and light, 1.2 m wide. A strip on the shelf's edge carries the number.
+const carrel = (cabinet) => (m) => {
   m.mat(W1, CELL.wood, TW)
     .box(-0.58, 0.71, -0.35, 0.58, 0.74, 0.32, 0.008)
     .box(-0.6, 0, -0.38, -0.57, 1.38, 0.34)
     .box(0.57, 0, -0.38, 0.6, 1.38, 0.34)
     .box(-0.57, 0.3, -0.38, 0.57, 1.38, -0.355)
     .box(-0.57, 1.1, -0.355, 0.57, 1.125, -0.1);
+  if (cabinet) locker(m);
   m.mat(col('#fff0cf'), 0, { g: 1.3 }).box(-0.3, 1.08, -0.28, 0.3, 1.1, -0.2);
+  m.mat(DARK, 0, { r: 0.5 }).box(-0.2, 1.08, -0.1, 0.2, 1.16, -0.092);
   bookRow(m, -0.52, 0.2, 1.125, -0.34, -0.14, 0.2, 1);
 };
+// the cabinet a senior can lock, under the right side of the desk
+const locker = (m) => {
+  m.box(0.16, 0.36, -0.34, 0.55, 0.7, 0.28);
+  m.mat(DARK, 0, { r: 0.8 }).box(0.18, 0.375, 0.28, 0.53, 0.685, 0.281);
+  m.mat(W1, CELL.wood, TW).box(0.185, 0.38, 0.28, 0.525, 0.68, 0.292);
+  m.mat(STEEL, 0, { r: 0.3, m: 1 }).box(0.2, 0.52, 0.292, 0.225, 0.545, 0.3);
+};
+M.carrel = carrel(1);
+M.carrelOpen = carrel(0);
 M.carrelG = (m) => {
   // Gault Library's carrels: oak, a pale green board at the back, a shelf with a light under it
   m.mat(W1, CELL.wood, TW)
@@ -1869,12 +1880,81 @@ M.carrelG = (m) => {
     .box(-0.6, 0, -0.38, -0.565, 1.3, 0.2)
     .box(0.565, 0, -0.38, 0.6, 1.3, 0.2)
     .box(-0.565, 0.2, -0.38, 0.565, 1.3, -0.355)
-    .box(-0.565, 1.14, -0.355, 0.565, 1.165, -0.1)
-    .box(0.16, 0.42, -0.34, 0.54, 0.7, 0.28);
+    .box(-0.565, 1.14, -0.355, 0.565, 1.165, -0.1);
+  locker(m);
   m.mat(col('#b9cdae'), CELL.weave, { r: 0.9 }).box(-0.56, 0.76, -0.355, 0.56, 1.13, -0.345);
   m.mat(col('#fff0cf'), 0, { g: 1.2 }).box(-0.3, 1.12, -0.28, 0.3, 1.14, -0.2);
+  m.mat(DARK, 0, { r: 0.5 }).box(-0.2, 1.12, -0.1, 0.2, 1.2, -0.092);
   bookRow(m, -0.2, 0.5, 1.165, -0.34, -0.14, 0.2, 6);
 };
+// What lies in a carrel in use. A chapter in two piles, marked in red, with a highlighter and sticky notes
+M.draft = (m) => {
+  const page = (x, z, a, h, red) => {
+    m.at(x, 0, z, a);
+    m.mat(WHITE, 0, { r: 0.95 }).box(-0.105, 0, -0.148, 0.105, h, 0.148, 0.002);
+    m.mat(col('#8d8f94'), 0, { r: 1 });
+    for (let i = 0; i < 11; i++) m.box(-0.082, h, -0.12 + i * 0.022, i % 4 === 3 ? 0.02 : 0.082, h + 0.0008, -0.114 + i * 0.022);
+    if (red) m.mat(col('#c0392b'), 0, { r: 1 }).box(-0.08, h + 0.0008, -0.034, 0.06, h + 0.0016, -0.03).box(0.086, h, -0.05, 0.092, h + 0.0012, 0.03).box(-0.02, h + 0.0008, 0.076, 0.08, h + 0.0016, 0.08);
+  };
+  page(-0.13, 0, 0.12, 0.022, 1);
+  page(0.13, 0.015, -0.08, 0.008, 0);
+  m.at(0.02, 0.012, 0.1, 0.9).mat(col('#e8d83a'), 0, { r: 0.4 }).box(-0.06, 0.012, -0.009, 0.06, 0.03, 0.009, 0.005);
+  m.at();
+};
+// bound theses from the shelf: black cloth, gold on the spine
+M.theses = (m) => {
+  ['#16181d', '#1d2a4a', '#5b1a22'].forEach((c, i) => {
+    m.at(0.01 * i, i * 0.026, 0, 0.16 * (i - 1));
+    m.mat(col(c), 0, { r: 0.7 }).box(-0.11, 0, -0.145, 0.11, 0.025, 0.145, 0.002);
+    m.mat(WHITE, 0, { r: 0.95 }).box(-0.104, 0.003, -0.141, 0.1115, 0.022, 0.141);
+    m.mat(col('#d6ad45'), 0, { r: 0.4 }).box(-0.112, 0.007, -0.09, -0.109, 0.018, 0.05);
+  });
+  m.at();
+};
+M.mug = (m) => {
+  m.mat(W1, 0, { t: 1, r: 0.3 })
+    .turn(
+      0,
+      0,
+      [
+        [0.036, 0],
+        [0.041, 0.095],
+        [0.035, 0.093],
+        [0.032, 0.012],
+      ],
+      14,
+    )
+    .bar([0.038, 0.075, 0], [0.066, 0.066, 0], 0.01)
+    .bar([0.066, 0.068, 0], [0.066, 0.034, 0], 0.01)
+    .bar([0.066, 0.036, 0], [0.036, 0.026, 0], 0.01);
+  m.mat(col('#3a2114'), 0, { r: 0.2 }).tube(0, 0, 0.034, 0.07, 0.072, 14);
+};
+// The card with the senior's name (a line of handwriting, no real name) and sticky notes; hangs on the back board, facing +z
+M.nameCard = (m) => {
+  m.mat(WHITE, 0, { r: 0.9 }).box(-0.075, 0, 0, 0.075, 0.1, 0.002);
+  m.mat(col('#7c2d2f'), 0, { r: 0.8 }).box(-0.075, 0.078, 0.002, 0.075, 0.1, 0.003);
+  m.mat(col('#1f3b73'), 0, { r: 0.9 });
+  let q;
+  for (let i = 0; i <= 14; i++) {
+    const p = [-0.055 + i * 0.0078, 0.045 + Math.sin(i * 2.1) * 0.01 + (i === 0 || i === 7 ? 0.012 : 0), 0.003];
+    if (q) m.bar(q, p, 0.0022);
+    q = p;
+  }
+  m.mat(col('#8d8f94'), 0, {}).box(-0.055, 0.02, 0.002, 0.03, 0.023, 0.003);
+};
+M.stickies = (m) =>
+  [
+    [0, 0, '#f3e04d', 0.06],
+    [0.095, 0.02, '#f49ac1', -0.08],
+    [0.03, 0.095, '#9ed8f0', 0.1],
+    [0.13, 0.11, '#f3e04d', -0.03],
+  ].forEach(([x, y, c, a]) => {
+    const s = 0.037,
+      P = (u, v) => [x + (u * Math.cos(a) - v * Math.sin(a)) * s, y + s + (u * Math.sin(a) + v * Math.cos(a)) * s, 0.003 + (v < 0 ? 0.008 : 0)];
+    m.mat(col(c), 0, { r: 0.95 }).quad([P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  });
+// a tartan scarf over the back of a wooden chair (the chair's own frame)
+M.scarf = (m) => m.mat(W1, CELL.plaid, { t: 1, r: 1 }).box(-0.11, 0.42, -0.275, 0.11, 0.87, -0.255, 0.008).box(-0.11, 0.5, -0.2, 0.11, 0.87, -0.18, 0.008).box(-0.11, 0.85, -0.275, 0.11, 0.875, -0.18, 0.01);
 M.readTable = (m) => {
   // the old reading room's tables: 2.7 x 1.1, turned legs, two brass lamps with cream shades
   m.mat(W1, CELL.wood, { t: 1, r: 0.28 }).box(-1.35, 0.72, -0.55, 1.35, 0.76, 0.55, 0.012).box(-1.24, 0.61, -0.46, 1.24, 0.72, 0.46);

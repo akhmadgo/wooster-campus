@@ -6,6 +6,7 @@ import { boxes, within, DIR } from './library-plans.js';
 import { rail, roomOf } from './library.js';
 import { COMMONS, COMMONS_LOOK, commonsRoom } from './commons.js';
 import { CAFE_LOOK } from './cafe-room.js';
+import { carrelsOf } from './carrels.js';
 
 const TH = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }, // the way a model faces
   WHITE = '#f3f1ea',
@@ -120,28 +121,71 @@ function tools(kit, F) {
         f.block(h + 0.01, 0.28, low ? 1.2 : 2.2);
       }
     },
-    // A row of carrels from one point to the other; d is the way from the desk to the chair
-    carrels(x0, z0, x1, z1, d, { pitch = 1.24, model = S.carrel || 'carrel', k = TONE.oak, skip } = {}) {
-      const L = Math.hypot(x1 - x0, z1 - z0),
-        n = Math.max(1, Math.floor(L / pitch + 0.02));
-      for (let i = 0; i < n; i++) {
-        const t = (i + 0.5) / n,
-          x = x0 + (x1 - x0) * t,
-          z = z0 + (z1 - z0) * t;
-        if (skip?.(x, z)) continue;
-        const f = at(x, z, d);
-        f.add(model, { k });
-        f.shadow(0.6, 0.36);
-        // open on the side of the chair
-        kit.solid(f.p(-0.6, -0.36), f.p(0.6, -0.36), f.y, f.y + 1.3);
-        kit.solid(f.p(-0.6, 0.3), f.p(0.6, 0.3), f.y, f.y + 0.8);
-        for (const s of [-0.6, 0.6]) kit.solid(f.p(s, -0.36), f.p(s, 0.34), f.y, f.y + 1.3);
-        const used = kit.rnd();
-        f.at(wob(0.1), 0, used < 0.5 ? 0.62 : 0.48, Math.PI + wob(used < 0.5 ? 0.7 : 0.1)).add('chairWood', { k: TONE.honey });
-        if (used < 0.62) f.add(kit.pick(['laptop', 'bookstack', 'clutter', 'bookstack']), { y: 0.742, x: wob(0.5), z: 0.05, a: wob() });
-        if (used < 0.3) f.add('bookstack', { y: 1.127, x: 0.36, z: -0.24, a: wob() });
-        if (used > 0.9) f.at(0.75, 0, 0.75, wob(3)).add('backpack', { k: kit.pick(['#2b3a5c', '#1f1f23', '#6b2a2f']) });
+    // The I.S. carrels of this floor (js/carrels.js) that lie in a rectangle
+    seniors([x0, z0, x1, z1] = [-1e3, -1e3, 1e3, 1e3]) {
+      for (const q of carrelsOf(F.b.key, F.k)) if (within([x0, z0, x1, z1], q.x, q.z)) Q.carrel(q);
+    },
+    carrel({ num, d, x, z, bare }) {
+      const letter = { gaultlib: 'G', andrewslib: 'A', timken: 'T' }[F.b.key],
+        green = letter === 'G',
+        k = green ? TONE.honey : letter === 'T' ? (F.k === 2 ? TONE.birch : TONE.espresso) : TONE.oak,
+        f = at(x, z, d),
+        in_ = (p) => kit.rnd() < p,
+        text = `${letter} ${letter === 'A' && num < 100 ? String(num).padStart(2, '0') : num}`;
+      f.add(green ? 'carrelG' : bare ? 'carrelOpen' : 'carrel', { k });
+      f.shadow(0.6, 0.36);
+      // open on the side of the chair
+      kit.solid(f.p(-0.6, -0.36), f.p(0.6, -0.36), f.y, f.y + 1.3);
+      kit.solid(f.p(-0.6, 0.3), f.p(0.6, 0.3), f.y, f.y + 0.8);
+      for (const s of [-0.6, 0.6]) kit.solid(f.p(s, -0.36), f.p(s, 0.34), f.y, f.y + 1.3);
+      // number on the shelf, and on the wing that looks at the aisle
+      const o = { bg: '#f7f3e6', fg: '#5b1a22', res: 420, font: '700 1px sans-serif' },
+        up = f.y - y;
+      let p = f.p(0, -0.089);
+      sign(p[0], (green ? 1.16 : 1.12) + up, p[1], d, `${text}  Senior I.S.`, 0.38, 0.066, o);
+      for (const s of [-1, 1]) {
+        const [nx, nz] = [Math.round(s * f.c), Math.round(-s * f.s)];
+        if (carrelsOf(F.b.key, F.k).some((q) => Math.hypot(q.x - x - nx * 1.2, q.z - z - nz * 1.2) < 0.5) || !F.inside(x + nx * 1.1, z + nz * 1.1)) continue;
+        p = f.p(s * 0.603, green ? -0.09 : -0.02);
+        sign(p[0], 1.16 + up, p[1], nx ? (nx > 0 ? 'E' : 'W') : nz > 0 ? 'S' : 'N', text, 0.26, 0.1, o);
       }
+      // every carrel has an owner; two in three look like it today
+      const back = -0.343,
+        lived = in_(0.68),
+        chair = f.at(wob(0.1), 0, lived ? 0.62 : 0.5, Math.PI + wob(lived ? 0.6 : 0.1)),
+        h = green ? 0.746 : 0.741;
+      chair.add('chairWood', { k: TONE.honey });
+      f.add('nameCard', { x: -0.42, y: 0.93, z: back });
+      if (!lived) {
+        if (in_(0.5)) f.add('theses', { x: 0.36, y: h, z: -0.12, a: wob() });
+        return;
+      }
+      const side = in_(0.5) ? 1 : -1;
+      f.add(in_(0.6) ? 'laptop' : 'draft', { y: h, x: wob(0.1), z: 0.06, a: wob(0.2) });
+      f.add(kit.pick(['draft', 'bookstack', 'theses', 'bookstack']), { y: h, x: side * 0.37, z: -0.04, a: wob(0.3), s: 0.78 });
+      if (in_(0.45)) f.add('mug', { y: h, x: -side * 0.36, z: 0.12 + wob(0.1), a: kit.rnd() * 6, k: kit.pick(['#7c2d2f', '#e7b11e', '#f1eee4', '#2f5d8a', '#26272b']) });
+      if (in_(0.55)) f.add('stickies', { x: 0.2 + wob(0.2), y: 0.84, z: back });
+      if (in_(0.45)) f.add('poster', { x: -0.14, y: 0.8, z: back, s: [0.19, 0.27, 1], cell: poster((kit.rnd() * 16) | 0) });
+      if (in_(0.2)) f.add('bookstack', { y: green ? 1.165 : 1.127, x: green ? -0.4 : 0.36, z: -0.24, a: wob() });
+      if (in_(0.1)) f.add('plant', { y: h, x: -side * 0.44, z: -0.2, s: 0.7, k: '#d9d3c6' });
+      if (in_(0.16)) chair.add('scarf', { k: kit.pick(['#ffffff', '#d9a5a0', '#a9bfa5']) });
+      if (in_(0.16)) f.at(side * 0.4, 0, 0.12, wob(2)).add('backpack', { k: kit.pick(['#2b3a5c', '#1f1f23', '#6b2a2f']) });
+    },
+    // A sign on two rods, read from both sides: d and the opposite way
+    hung(x, z, d, text, w, { tall = 0.24, back = text, bg = '#2a2622' } = {}) {
+      const f = at(x, z, d),
+        h = F.ct - 0.3;
+      f.y = y;
+      f.box(-w / 2, h - tall / 2, -0.02, w / 2, h + tall / 2, 0.02, bg);
+      for (const s of [-1, 1]) f.box(s * (w / 2 - 0.12) - 0.005, h + tall / 2, -0.005, s * (w / 2 - 0.12) + 0.005, F.ct, 0.005, '#888');
+      const n = DIR[d],
+        o = { N: 'S', S: 'N', E: 'W', W: 'E' }[d];
+      sign(x + n[0] * 0.024, h, z + n[1] * 0.024, d, text, w * 0.96, tall * 0.9, { fg: '#fff' });
+      sign(x - n[0] * 0.024, h, z - n[1] * 0.024, o, back, w * 0.96, tall * 0.9, { fg: '#fff' });
+    },
+    // What is on which floor, beside a lift or stair
+    directory(x, z, d) {
+      sign(x, 1.55, z, d, F.b.key === 'gaultlib' ? 'GAULT LIBRARY\n4   Crow’s nest: I.S. carrels\n3   I.S. carrels, ERC, books J – L\n2   I.S. carrels, books PR – Z\n1   Research Help, I.S. carrels\nLower level   APEX, Registrar' : 'ANDREWS LIBRARY\n3   I.S. carrels, books A – HX\n2   I.S. carrels, media, books M – PR\n1   Circulation, CoRE, Writing Center\nLower 1   Special Collections, to APEX\nLower 2   I.S. carrels, periodicals', 1, 0.72, { bg: '#5b1a22', fg: '#fff', font: '600 1px sans-serif', res: 340 });
     },
     // Table with chairs along its sides (n a side) and, if ends, at the ends. The long side runs along x for d = 'S'.
     table(x, z, d = 'S', { w = 1.7, depth = 0.95, n = 2, ends = 0, k = TONE.oak, ck = TONE.honey, chair = 'chairWood', name = 'table', top = 0.746, load = 0.45, turn = 0 } = {}) {
@@ -318,10 +362,8 @@ export function furnishRoom(kit, F, r) {
       Q.hang(X, g, 'N', 'whiteboard', { y: 0.95, s: [2.4, 1.15, 1] });
       break;
     case 'Carrel room':
-      Q.carrels(a, c + 0.42, e, c + 0.42, 'S');
-      Q.carrels(e - 0.42, c + 1.7, e - 0.42, g - 0.3, 'W');
-      Q.carrels(a + 0.4, c + 2.1, a + 0.4, g - 0.2, 'E');
-      Q.table(X - 0.2, Z + 0.75, 'S', { w: 1.6, load: 0.8 });
+      Q.seniors(r.at);
+      Q.hang(e, c + 2, 'W', 'corkboard', { y: 1.05, s: [1.2, 0.95, 1], k: S.trim });
       break;
     case 'Halbedel Room':
       Q.table(X, Z + 0.3, 'S', { w: 4.4, depth: 1.3, n: 5, ends: 1, k: TONE.walnut, ck: TONE.walnut, load: 0.4 });
@@ -381,24 +423,81 @@ export function furnishRoom(kit, F, r) {
       Q.computers(X - 0.6, g - 0.5, 'N', 4, { w: 1.2 });
       Q.table(X - 0.4, Z - 0.1, 'S', { w: 2, load: 0.6 });
       break;
-    case 'Learning Center':
+    case 'Academic Resource Center':
+      // on the map "Learning Center": tutoring, coaching
       for (const [x, z] of [
-        [X - 1.6, c + 2.2],
-        [X + 2.2, c + 2.2],
-        [X + 2.2, c + 5.4],
-        [X - 1.4, c + 8],
-        [X + 2.2, c + 8.4],
+        [X - 2.3, c + 1.7],
+        [X + 0.6, c + 1.7],
+        [X - 2.3, c + 4.3],
+        [X + 0.3, c + 4.3],
+        [X - 1.6, c + 6.9],
       ])
         Q.table(x, z, 'S', { w: 1.5, depth: 0.75, ...chairs, k: TONE.birch });
-      Q.shelf(X - 2, g - 0.2, 'N', { w: 1.2, h: 1.9 });
-      Q.shelf(X - 0.6, g - 0.2, 'N', { w: 1.2, h: 1.9 });
-      Q.hang(X + 2, g, 'N', 'whiteboard', { y: 0.95, s: [2.4, 1.15, 1] });
+      Q.shelf(X + 1.4, g - 0.2, 'N', { w: 1.2, h: 1.9 });
+      Q.shelf(X + 2.7, g - 0.2, 'N', { w: 1.2, h: 1.9 });
+      Q.hang(X - 1, g, 'N', 'whiteboard', { y: 0.95, s: [2.4, 1.15, 1] });
+      Q.hang(X - 1.2, c, 'S', 'tv', { y: 1.2 });
+      Q.sign(X + 1.8, 1.75, c + 0.015, 'S', 'Tutoring\nAcademic coaching\nSupport for students\nwith disabilities', 1.5, 0.75, { bg: '#5b1a22', fg: '#fff' });
       break;
-    case 'Career planning':
-      Q.group(X - 1.2, Z - 1.9, 'S', 0);
-      Q.table(X - 1, g - 1.8, 'S', { w: 2.2, ...chairs, k: TONE.birch });
-      Q.display(X, c + 0.22, 'S', 4);
-      Q.hang(X + 0.5, g, 'N', 'tv', { y: 1.2 });
+    case 'Registrar': {
+      Q.counter(a + 0.2, c + 4.6, e - 1.4, c + 5.2, { front: TONE.honey, top: '#4d4a45' });
+      for (const x of [a + 1.2, a + 3]) {
+        Q.at(x, c + 4.9, 'N').add('monitor', { y: 1.06 });
+        Q.at(x, c + 3.9, 'S').add('chairSwivel', { k: '#2b3340' });
+      }
+      for (let i = 0; i < 5; i++) Q.at(a + 0.6 + i * 1.05, c + 0.32, 'S').add('mapcase').block(0.5, 0.3, 1.1);
+      Q.table(X, c + 2.2, 'S', { w: 1.6, n: 1, ...chairs, load: 0.9 });
+      Q.sign(X, 2.25, c + 0.015, 'S', 'Registrar', 1.6, 0.3);
+      break;
+    }
+    case 'Experiential Learning':
+      Q.group(a + 2, Z - 0.1, 'S', 0);
+      for (const x of [X + 0.6, X + 3.6]) {
+        Q.table(x, Z - 0.6, 'S', { w: 1.6, depth: 0.8, n: 2, ...chairs, k: TONE.birch, load: 0.8 });
+        Q.shelf(x, c + 0.2, 'S', { w: 1.2, h: 1.9 });
+      }
+      Q.hang(e, Z, 'W', 'corkboard', { y: 1.05, s: [2, 1, 1], k: S.trim });
+      Q.sign(X - 1.2, 1.8, c + 0.02, 'S', 'Internships\nAPEX Fellowships\nCommunity engagement', 1.7, 0.62, { bg: '#e7b11e', fg: '#22201d' });
+      break;
+    case 'Entrepreneurship and Career Planning': {
+      // the north half next to the dean's office for the Center for Entrepreneurship, the rest for careers
+      const m = 13.6;
+      Q.at(X + 0.7, m).box(-2.4, 0, -0.05, 2.4, F.ct, 0.05, S.wall).block(2.4, 0.06, 2.4);
+      Q.table(X + 0.4, 9.8, 'E', { w: 2.6, depth: 1.2, n: 3, ...chairs, load: 0.6 });
+      Q.hang(X + 0.7, m - 0.06, 'N', 'whiteboard', { y: 0.95, s: [3, 1.25, 1] });
+      Q.at(X + 1.2, 9.6).add('rug', { k: '#e2b84c', cell: CELL.circles, s: [2.6, 0.01, 3.6] });
+      Q.sign(X + 0.7, 2.4, m - 0.07, 'N', 'Center for Entrepreneurship', 3, 0.24);
+      Q.sign(X + 0.7, 2.4, m + 0.07, 'S', 'Career Planning', 2, 0.26);
+      Q.display(X + 0.7, m + 0.28, 'S', 4);
+      Q.group(X + 0.7, 17, 'E', 0);
+      for (const z of [20.6, 23.2]) Q.table(X + 1.2, z, 'S', { w: 1.6, depth: 0.8, n: 1, ...chairs, k: TONE.birch, load: 0.9 });
+      Q.at(X + 0.4, g - 0.5, 'N').add('softbox').block(0.3, 0.3, 1.2);
+      Q.hang(X - 1.3, g, 'N', 'tv', { y: 1.2 });
+      Q.sign(X + 1.7, 1.75, g - 0.015, 'N', 'Walk-in résumé reviews\nInterview practice\nLinkedIn headshots', 1.7, 0.62, { bg: '#5b1a22', fg: '#fff' });
+      break;
+    }
+    case 'Testing rooms':
+      for (const z of [c + 0.9, c + 2.9, c + 4.9]) for (const x of [e - 0.5, e - 2.3]) {
+        Q.at(x, z, 'W').add('carrelOpen', { k: TONE.birch }).block(0.6, 0.36, 1.3).at(0, 0, 0.6, Math.PI).add('chairWood', { k: TONE.honey });
+      }
+      Q.hang(a, c + 1.6, 'E', 'clock', { y: 2.1 });
+      Q.sign(a + 0.015, 1.7, c + 2.4, 'E', 'Quiet please\nTesting', 0.7, 0.3, { bg: '#5b1a22', fg: '#fff' });
+      break;
+    case 'Academic Advising':
+      for (const z of [c + 1.5, c + 5.4]) {
+        Q.at(a + 0.4, z, 'E').add('tableWhite', { k: TONE.birch, s: [1, 1, 0.8] }).block(0.75, 0.33, 0.8).add('laptop', { y: 0.746, x: 0.1 });
+        Q.at(a + 1.15, z, 'W').add('chairSwivel', { k: '#2b3340' });
+        Q.shelf(a + 0.18, z + 1.45, 'E', { w: 1, h: 1.8 });
+      }
+      Q.sofa(X, g - 0.5, 'N', 'loveseat', 2);
+      break;
+    case 'Global Engagement':
+      Q.table(X - 1.2, Z, 'S', { w: 1.7, depth: 0.8, ...chairs, k: TONE.birch, load: 0.8 });
+      Q.hang(X - 1.4, c, 'S', 'frame', { y: 1.1, s: [2, 1.1, 1], cell: CELL.globe, k: TONE.walnut });
+      Q.at(X + 1.5, c + 0.6).add('globe').block(0.4, 0.4, 1.3);
+      Q.sofa(X + 1.6, g - 0.55, 'N', 'loveseat', 1);
+      Q.shelf(a + 0.2, Z, 'E', { w: 1.2, h: 1.8 });
+      Q.sign(X + 1.4, 2.2, c + 0.015, 'S', 'Off-Campus Studies', 1.7, 0.24);
       break;
     case 'Educational Resources Center':
       Q.stacks([-75.9, 29.8, -71.9, 35.7], 'x', '', { low: 1, pitch: 1.45, k: TONE.birch, end: TONE.birch });
@@ -408,11 +507,10 @@ export function furnishRoom(kit, F, r) {
       Q.sign(-71, 2.52, 27.73, 'N', 'Educational Resources Center', 3, 0.22);
       break;
     case "The crow's nest":
-      Q.carrels(a + 0.4, c + 0.4, a + 0.4, g - 0.2, 'E');
-      Q.carrels(e - 0.4, c + 0.4, e - 0.4, g - 0.2, 'W');
-      Q.carrels(a + 1.6, c + 0.4, e - 1.6, c + 0.4, 'S');
-      Q.carrels(X - 1.2, 11.7, X - 1.2, 15.4, 'W');
-      Q.carrels(X + 0.2, 11.7, X + 0.2, 15.4, 'E');
+      Q.seniors();
+      Q.sofa(-66, 9.3, 'S', 'loveseat', 0);
+      Q.sofa(-76, 9.3, 'S', 'loveseat', 1);
+      Q.sign(-71, 2.2, 17.93, 'N', 'Silent study', 1.1, 0.18);
       Q.lights([a, c, e, g], 'lightTroffer', 3, 3);
       if (kit.build) kit.buf('plaster').quad([-71.8, y + 1.5, 22.5], [-70.2, y + 1.5, 22.5], [-70.2, y + 2.36, 18], [-71.8, y + 2.36, 18], [0, -1, 0], null, [1, 1, 1]);
       break;
@@ -527,6 +625,8 @@ function* lobby(kit, F, Q) {
   Q.stacks([-73.9, 38, -69.6, 40.4], 'x', 'PS:3626 PT:2700', { low: 1, pitch: 1.7, k: TONE.oak, end: TONE.oak });
   Q.sign(-71.6, 2.42, 40.62, 'N', 'New Books', 1.3, 0.24);
   Q.copier(-68.9, 38, 'W');
+  Q.hung(-71.6, 37.1, 'S', 'Gault Library   I.S. carrels   Stairs to APEX', 3.2, { back: 'Andrews Library   Circulation   CoRE   Writing Center' });
+  Q.directory(-65.535, 73.6, 'E');
   // Computers, then CoRE
   for (const z of [38, 41.2]) for (const x of [-60.2, -64.6]) for (const s of [0, 1]) Q.computers(x, z + (s ? 0.38 : -0.38), s ? 'S' : 'N', 3);
   for (let i = 0; i < 4; i++) {
@@ -580,12 +680,8 @@ function* lobby(kit, F, Q) {
   Q.hang(-65.54, 79, 'E', 'corkboard', { y: 1.05, s: [1.4, 0.95, 1], k: TONE.oak });
   Q.hang(-72, 74.53, 'N', 'clock', { y: 2.3 });
 }
-const EAST = (Q, z0, z1) => Q.carrels(-57.7, z0, -57.7, z1, 'W'),
-  WEST = (Q, z0, z1) => Q.carrels(-84.3, z0, -84.3, z1, 'E');
 function* andrews2(kit, F, Q) {
-  EAST(Q, 43.2, 57.4);
-  EAST(Q, 60.6, 82);
-  WEST(Q, 37, 63);
+  Q.seniors();
   yield;
   Q.stacks([-66.4, 45.2, -59.9, 56.6], 'x', 'PQ:9999:3 PR:3597:3');
   Q.stacks([-82, 40, -76.6, 63.6], 'x', 'M:2199 ML:3930 MT:960:.5 N:9165:2 NA:9428 NB:1952:.6 NC:1940:.5 ND:3416:1.5 NK:9990:.6 NX:820:.4 P:1091');
@@ -615,18 +711,15 @@ function* andrews2(kit, F, Q) {
   }
   yield;
   Q.copier(-69.2, 75.3 - 1.9, 'S');
-  Q.carrels(-60.2, 83.2, -60.2, 90.2, 'E');
-  Q.carrels(-61, 83.2, -61, 90.2, 'W');
-  Q.carrels(-82, 83, -82, 90.4, 'E');
-  WEST(Q, 82.6, 90.4);
-  Q.carrels(-75, 90.2, -66, 90.2, 'N');
-  Q.group(-76.6, 85.6, 'E', 1);
+  Q.group(-77.4, 84.2, 'S', 1);
+  Q.hung(-75.6, 72.6, 'S', 'Senior I.S. carrels   A 200 – 270', 2.8);
+  Q.hung(-76.4, 38.6, 'S', 'Gault Library   I.S. carrels G 200 – 280', 2.8, { back: 'Andrews Library   I.S. carrels A 200 – 270' });
+  Q.directory(-65.535, 73.6, 'E');
   Q.hang(-70.76, 81, 'W', 'fountain');
 }
 function* andrews3(kit, F, Q) {
-  EAST(Q, 43, 82);
-  WEST(Q, 37, 64.6);
-  WEST(Q, 74.2, 82.8);
+  Q.seniors([-85, 42.6, -57, 91]);
+  Q.seniors([-85, 36.4, -66, 42.6]);
   yield;
   Q.stacks([-66.4, 45.2, -59.9, 58.4], 'x', 'HF:6182:2 HG:9999:1.5 HJ:9940:.6 HM:1281:1 HN:995:1 HQ:2044:2');
   Q.stacks([-66.4, 60.4, -59.9, 67.8], 'x', 'HA:4737:.4 HB:3840:1.5 HC:1085:1.5 HD:9999:2 HE:9900:.5');
@@ -637,9 +730,11 @@ function* andrews3(kit, F, Q) {
   yield;
   Q.stacks([-74.4, 60.4, -70.2, 71.8], 'x', 'C:0051:.2 CB:0482:.4 CC:0960:.4 CT:9999:.3 D:2027:2 DA:0995:2 DC:0947:1');
   Q.stacks([-76.6, 73.8, -66.6, 79.8], 'x', 'DD:0905:1 DF:0951:.6 DK:0973:1 DS:0937:2 DT:3415:1 E:0909:3 F:3799:1.5');
-  Q.carrels(-60.2, 83.2, -60.2, 90.2, 'E');
-  Q.carrels(-61, 83.2, -61, 90.2, 'W');
-  Q.carrels(-75.6, 90.2, -66, 90.2, 'N');
+  Q.table(-61, 88, 'S', { w: 2.2, n: 2 });
+  Q.sofa(-68, 90.2, 'N', 'sofa', 0);
+  Q.hung(-75.4, 72.8, 'S', 'Senior I.S. carrels   A 300 – 357   Silent study', 3.4);
+  Q.hung(-76.4, 38.6, 'S', 'Gault Library   I.S. carrels G 300 – 369', 2.8, { back: 'Andrews Library   I.S. carrels A 300 – 357' });
+  Q.directory(-65.535, 73.6, 'E');
   Q.group(-73.4, 85.2, 'S', 1);
   Q.sofa(-83.6, 68.3, 'E', 'loveseat', 1);
   Q.low(-82.3, 68.3, 'E');
@@ -647,6 +742,7 @@ function* andrews3(kit, F, Q) {
   Q.hang(-70.76, 81, 'W', 'fountain');
 }
 function* andrewsLow1(kit, F, Q) {
+  Q.hung(-75, 39.2, 'S', '← Global Engagement      APEX ↑      Registrar ↑', 3.2, { back: 'Special Collections   Longbrake Commons', bg: '#5b1a22' });
   Q.group(-70.4, 63.4, 'S', 0);
   Q.group(-66.6, 64.4, 'E', 1);
   Q.table(-74.9, 62, 'S', { w: 1.8, chair: 'chairSwivel', ck: '#8b8f93', k: WHITE });
@@ -679,12 +775,10 @@ function* andrewsLow2(kit, F, Q) {
     for (const d of ['W', 'E']) Q.sign(x + (d === 'E' ? 0.03 : -0.03), 2.325, z + 0.4, d, t, 1.45, 0.2, { fg: '#fff' });
   }
   yield;
-  for (const x of [-60.4, -63.6]) {
-    Q.carrels(x + 0.4, 66.4, x + 0.4, 77, 'E');
-    Q.carrels(x - 0.4, 66.4, x - 0.4, 77, 'W');
-  }
+  Q.seniors();
+  Q.hung(-64.6, 74.6, 'W', 'Senior I.S. carrels   A 01 – 30   Silent study', 3);
   // maps: flat cases with a table top
-  for (const z of [80.2, 82.8, 85.4]) for (const x of [-61.6, -60.55, -59.5]) for (const s of [-1, 1]) Q.at(x, z + s * 0.3, s > 0 ? 'S' : 'N').add('mapcase').block(0.5, 0.3, 1.1);
+  for (const z of [83.2, 85.6]) for (const x of [-61.6, -60.55, -59.5]) for (const s of [-1, 1]) Q.at(x, z + s * 0.3, s > 0 ? 'S' : 'N').add('mapcase').block(0.5, 0.3, 1.1);
   Q.stacks([-64, 87.4, -58.2, 90.4], 'x', '', { k: '#a9a494' });
   Q.table(-71.5, 75.6, 'S', { w: 1.8 });
   Q.table(-68, 75.6, 'S', { w: 1.8 });
@@ -694,10 +788,7 @@ function* andrewsLow2(kit, F, Q) {
 
 // --- Gault --------------------------------------------------------------------------------------
 function* gault1(kit, F, Q) {
-  Q.carrels(-57.7, 11.6, -57.7, 26.4, 'W', { model: 'carrelG' });
-  Q.carrels(-84.3, 5, -84.3, 26.4, 'E', { model: 'carrelG' });
-  Q.carrels(-60.4, 12.4, -60.4, 26, 'W', { model: 'carrelG' });
-  Q.carrels(-81.4, 12.4, -81.4, 26, 'E', { model: 'carrelG' });
+  Q.seniors();
   yield;
   Q.counter(-69.8, 5.8, -69, 9.6, { front: TONE.honey, top: '#4d4a45' });
   Q.counter(-69.8, 9.6, -67.7, 10.4, { front: TONE.honey, top: '#4d4a45' });
@@ -707,8 +798,18 @@ function* gault1(kit, F, Q) {
   f.box(-1.4, 2.2, -0.03, 1.4, 2.5, 0.03, '#2a2622').box(-1.2, 2.5, -0.005, -1.19, F.ct, 0.005, '#888').box(1.19, 2.5, -0.005, 1.2, F.ct, 0.005, '#888');
   for (const d of ['W', 'E']) Q.sign(-69.4 + (d === 'E' ? 0.04 : -0.04), 2.35, 7.7, d, 'Research Help', 2.1, 0.26, { fg: '#fff' });
   // reference on low shelves, slanted shelves for the current periodicals, long oak tables
-  Q.stacks([-79.4, 13.4, -74.6, 25.6], 'x', 'A:0100:.3 AE:0200:.4 AG:0600:.3 B:5802:1 D:2027:1 E:0909:1 H:0099:1 N:9165:1 P:1091:1 PN:6790:1 Z:8999:1', { low: 1, pitch: 1.7, k: TONE.honey, end: TONE.honey });
-  for (const z of [13.6, 16.4, 19.2, 22, 24.8]) Q.display(-63.2, z, z < 20 ? 'W' : 'W', 2, TONE.honey);
+  Q.stacks([-66.6, 13.4, -61.8, 25.6], 'x', 'A:0100:.3 AE:0200:.4 AG:0600:.3 B:5802:1 D:2027:1 E:0909:1 H:0099:1 K:7720:1 M:2199:.5 ML:3930:.5', { low: 1, pitch: 1.7, k: TONE.honey, end: TONE.honey });
+  Q.stacks([-79.4, 18.6, -74.6, 25.6], 'x', 'N:9165:1 P:1091:1 PN:6790:1 Q:0390:1 T:0999:1 Z:8999:1', { low: 1, pitch: 1.7, k: TONE.honey, end: TONE.honey });
+  for (const z of [13.2, 15.6]) Q.display(-77, z, 'N', 4, TONE.honey);
+  Q.sofa(-81.2, 14.2, 'E', 'armchair', 0);
+  Q.sofa(-81.2, 16.2, 'E', 'armchair', 1);
+  Q.hung(-77, 12.4, 'N', 'Current Periodicals and Newspapers', 2.6);
+  // to APEX: the stair at the back and the lift
+  Q.hung(-71.3, 11.6, 'N', 'APEX   Stairs ahead ↑   Elevator →', 2.8, { bg: '#5b1a22', back: 'Beall Avenue   Way out' });
+  Q.hung(-72, 26.7, 'N', '↓  Stairs to APEX', 2, { bg: '#5b1a22', back: 'Research Help   Way out' });
+  Q.sign(-75.62, 1.62, 8.62, 'E', 'APEX\n↓ Lower level', 0.5, 0.26, { bg: '#5b1a22', fg: '#fff', font: '600 1px sans-serif' });
+  Q.directory(-77.1, 11.175, 'S');
+  Q.hung(-80.4, 7.4, 'S', 'Senior I.S. carrels   G 100 – 125', 2.6);
   yield;
   for (const z of [13.4, 16.2, 19, 21.8, 24.6]) Q.table(-70.4, z, 'S', { w: 2.9, depth: 1.15, n: 3, k: TONE.cherry });
   Q.sofa(-76, 3, 'S', 'loveseat', 0);
@@ -717,7 +818,7 @@ function* gault1(kit, F, Q) {
   Q.plant(-73.4, 2.4, 1.4);
   Q.plant(-69.4, 2.4, 1.4);
   Q.at(-71.3, 3.1).box(-1.2, 0, -1.2, 1.2, 0.015, 1.2, '#2f3033');
-  Q.display(-68, 2.1, 'S', 3, TONE.honey);
+  Q.display(-67.6, 2.1, 'S', 2, TONE.honey);
   Q.hang(-78.4, 5.4, 'E', 'frame', { y: 1.35, s: [0.9, 1.1, 1], cell: poster(11), k: TONE.walnut });
   Q.hang(-79.95, 8.23, 'N', 'clock', { y: 2.2 });
   Q.notice(-67.66, 34.6, 'W', 1.2);
@@ -725,77 +826,72 @@ function* gault1(kit, F, Q) {
   Q.hang(-70.54, 31, 'E', 'corkboard', { y: 1.05, s: [1.8, 0.95, 1], k: F.S.trim });
 }
 function* gault2(kit, F, Q) {
-  // the raised rows along the windows, then a second row looking the other way
-  Q.carrels(-57.7, 5.7, -57.7, 24.4, 'W', { model: 'carrelG' });
-  Q.carrels(-84.3, 5.7, -84.3, 24.4, 'E', { model: 'carrelG' });
-  Q.carrels(-60.15, 9.4, -60.15, 22.9, 'W', { model: 'carrelG' });
-  Q.carrels(-81.85, 11.8, -81.85, 22.9, 'E', { model: 'carrelG' });
+  // the raised rows along the windows, then a second row that looks out over them
+  Q.seniors();
   yield;
   Q.stacks([-66.9, 6.2, -62.4, 24.6], 'z', 'PS:3626:4 PT:9999:2 PZ:0090:.6 Q:0390:.1 Z:8999:1', { k: '#b7a98c' });
   Q.stacks([-79.4, 12.6, -74.6, 25.2], 'z', 'PR:9680:4 PS:0800:1', { k: '#b7a98c' });
   yield;
   Q.table(-70.8, 4, 'S', { w: 2.9, depth: 1.15, n: 3, k: TONE.cherry });
   Q.table(-70.8, 8, 'S', { w: 2.9, depth: 1.15, n: 3, k: TONE.cherry });
-  Q.group(-75.4, 4.6, 'S', 0);
-  Q.carrels(-63.7, 27.4, -63.7, 36, 'W', { model: 'carrelG' });
-  Q.carrels(-66.4, 28.4, -66.4, 35.8, 'E', { model: 'carrelG' });
-  Q.carrels(-67.2, 28.4, -67.2, 35.8, 'W', { model: 'carrelG' });
+  Q.group(-67.6, 31, 'E', 0);
+  Q.hung(-74.9, 26.6, 'N', 'Senior I.S. carrels   G 200 – 280   Andrews Library ↑', 3.2, { back: 'Senior I.S. carrels   G 200 – 280' });
+  Q.directory(-77.1, 11.175, 'S');
   Q.hang(-73.46, 31, 'W', 'frame', { y: 1.35, s: [1.1, 0.8, 1], cell: poster(12), k: TONE.walnut });
 }
 function* gault3(kit, F, Q) {
-  Q.carrels(-57.7, 2.2, -57.7, 26.4, 'W', { model: 'carrelG' });
-  Q.carrels(-84.3, 5, -84.3, 26.4, 'E', { model: 'carrelG' });
-  Q.carrels(-78, 2.2, -59.4, 2.2, 'S', { model: 'carrelG' });
-  Q.carrels(-60.3, 6, -60.3, 24, 'W', { model: 'carrelG' });
-  Q.carrels(-81.6, 12.4, -81.6, 24, 'E', { model: 'carrelG' });
+  Q.seniors();
   yield;
-  Q.stacks([-67.2, 6.4, -62.6, 25], 'z', 'JK:9993:2 JN:9689:1 JQ:6651:.7 JV:9480:.8 JZ:6530:1 K:7720:1 KF:9827:2 L:0991:.4 LA:2396:.8 LB:3640:2 LC:6691:1.5', { k: '#b7a98c' });
-  Q.stacks([-79.4, 12.8, -74.8, 25.2], 'z', 'J:0981:.6 JA:0092:.6 JC:0628:2 JF:2112:1 JK:3000:1', { k: '#b7a98c' });
+  Q.stacks([-67.2, 6.4, -62.9, 19.4], 'z', 'JK:9993:2 JN:9689:1 JQ:6651:.7 JV:9480:.8 JZ:6530:1 K:7720:1 KF:9827:2 L:0991:.4 LA:2396:.8 LB:3640:2 LC:6691:1.5', { k: '#b7a98c' });
+  Q.stacks([-79.4, 12.8, -74.8, 19.4], 'z', 'J:0981:.6 JA:0092:.6 JC:0628:2 JF:2112:1 JK:3000:1', { k: '#b7a98c' });
   yield;
   for (const z of [6.4, 9.6, 12.8]) Q.table(-71, z, 'S', { w: 2.9, depth: 1.15, n: 3, k: TONE.cherry });
   Q.sofa(-73.6, 17, 'E', 'armchair', 1);
   Q.sofa(-68.4, 17, 'W', 'armchair', 1);
+  Q.hung(-71, 26.6, 'S', '↑  Crow’s nest   I.S. carrels G 400 – 423', 2.8, { back: 'Educational Resources Center   Andrews Library' });
+  Q.hung(-71, 4.6, 'S', 'Senior I.S. carrels   G 300 – 369   Silent study', 3.2);
+  Q.directory(-77.1, 11.175, 'S');
 }
 function* apex(kit, F, Q) {
-  // APEX: advising, planning, experiential learning
-  Q.counter(-79.4, 13, -78.6, 16.2, { front: '#8b8f93', top: TONE.oak });
-  for (const z of [13.8, 15.4]) {
-    Q.at(-78.9, z, 'E').add('monitor', { y: 1.06 });
-    Q.at(-77.9, z, 'W').add('chairSwivel', { k: '#2b3340' });
-    Q.at(-79, z).add('pendant', { y: F.ct });
+  // APEX: advising, planning, experiential learning. In from the west door: the registrar on the left, the front desk on the right.
+  const RED = '#5b1a22';
+  Q.at(-81, 18.34, 'N').box(-3.7, 0, -0.03, 3.7, F.ct, 0.02, RED);
+  Q.sign(-81, 1.95, 18.31, 'N', 'APEX', 2.6, 0.72, { fg: '#fff', font: '700 1px sans-serif' });
+  Q.sign(-81, 1.42, 18.31, 'N', 'Advising  Planning  Experiential Learning', 4.2, 0.2, { fg: '#f3d9a0', font: '600 1px sans-serif' });
+  Q.counter(-83, 16.1, -78.2, 16.8, { front: '#8b8f93', top: TONE.oak });
+  for (const x of [-81.8, -79.6]) {
+    Q.at(x, 16.45, 'S').add('monitor', { y: 1.06 });
+    Q.at(x, 17.4, 'N').add('chairSwivel', { k: '#2b3340' });
+    Q.at(x, 16.4).add('pendant', { y: F.ct });
   }
-  Q.at(-77.2, 14.6, 'W').box(-1.8, 0, -0.06, 1.8, F.ct, 0, '#8e1f24').block(1.8, 0.05, 2.4);
-  Q.sign(-77.17, 1.9, 14.6, 'W', 'APEX', 1.7, 0.5, { fg: '#fff', font: '700 1px sans-serif' });
-  Q.sofa(-83.9, 17.4, 'N', 'armchair', 0);
-  Q.sofa(-81.5, 17.5, 'N', 'loveseat', 0);
   Q.at(-83.4, 14.6).box(-1, 0, -1.1, 1, 0.015, 1.1, '#2f3033');
   yield;
-  for (const [x, z] of [
-    [-74.2, 14],
-    [-70.4, 14],
-    [-74.2, 18.4],
-    [-70.4, 18.4],
-    [-72.4, 22.6],
-  ])
-    Q.table(x, z, 'S', { w: 1.7, depth: 0.8, chair: 'chairSlat', ck: '#2b2b2f', k: '#efe6d2' });
-  Q.group(-72.4, 5, 'S', 0);
-  Q.sofa(-69.2, 3, 'S', 'armchair', 0);
-  Q.plant(-77, 2.4, 1.3);
-  // the registrar's window
-  const f = Q.at(-67.56, 20.4, 'W');
-  f.box(-1.1, 1.05, 0, 1.1, 2.1, 0.03, '#3a3f44').box(-1.2, 0.98, -0.02, 1.2, 1.05, 0.3, TONE.oak, 'woodcube');
-  Q.sign(-67.61, 2.3, 20.4, 'W', 'Registrar', 1.3, 0.24);
-  Q.at(-67.56, 14 + 1.6, 'W').add('tv', { y: 1.3 });
-  Q.display(-68, 26, 'W', 1);
-  Q.hang(-76.2, 34, 'E', 'corkboard', { y: 1.05, s: [1.8, 0.95, 1], k: TONE.oak });
+  // the hall in the middle
+  Q.group(-70, 14, 'S', 0);
+  Q.round(-65, 13.4);
+  Q.round(-75.2, 6.7);
+  Q.plant(-73.9, 12.2, 1.3);
+  Q.plant(-64, 7.5, 1.2);
+  Q.display(-69.4, 11.84, 'S', 2);
+  Q.directory(-77.1, 11.175, 'S');
+  // the name on the wall you face at the foot of the stairs, and what is where
+  Q.sign(-72.475, 2.02, 20.6, 'W', 'APEX', 1.4, 0.42, { fg: RED, font: '700 1px sans-serif' });
+  Q.sign(-72.475, 1.5, 20.6, 'W', '↑ Academic Resource Center\n← Front desk, Registrar, elevator\n← Experiential Learning\n← Career Planning, Entrepreneurship\n→ Academic Advising', 1.9, 0.62, { bg: RED, fg: '#fff', font: '600 1px sans-serif', res: 340 });
+  Q.hung(-74.8, 26.9, 'S', 'APEX', 1.4, { bg: RED, back: 'Academic Advising   Stairs   Andrews Library' });
+  Q.hung(-75, 13.6, 'S', '← West entrance     Elevator ↑', 2.4, { back: 'Academic Resource Center   Stairs' });
+  Q.hung(-65, 9.4, 'W', 'Career Planning   Entrepreneurship', 2.6);
+  Q.sofa(-65.8, 20.6, 'E', 'loveseat', 1);
+  Q.sofa(-65.8, 23.6, 'E', 'loveseat', 2);
+  Q.hang(-66.54, 25.4, 'E', 'corkboard', { y: 1.05, s: [1.4, 0.95, 1], k: TONE.oak });
   Q.hang(-73.46, 31, 'W', 'frame', { y: 1.35, s: [1.1, 0.8, 1], cell: poster(10), k: TONE.walnut });
 }
 
 // --- Timken -------------------------------------------------------------------------------------
 function* timken1(kit, F, Q) {
   // compact shelving for the bound periodicals
-  Q.stacks([-146.4, 72.9, -136.8, 78], 'x', '', { k: '#d3cfc2', pitch: 1.25 });
-  Q.stacks([-120, 72.9, -111.8, 78], 'x', '', { k: '#d3cfc2', pitch: 1.25 });
+  Q.seniors();
+  Q.stacks([-145, 72.9, -136.8, 78], 'x', '', { k: '#d3cfc2', pitch: 1.25 });
+  Q.stacks([-120, 72.9, -113, 78], 'x', '', { k: '#d3cfc2', pitch: 1.25 });
   yield;
   Q.counter(-134.8, 80.4, -134, 85.2, { front: '#7b5a3c', top: '#4d4a45' });
   for (const z of [81.6, 83.4]) {
@@ -887,13 +983,9 @@ function* timken2(kit, F, Q) {
       const f = Q.table(x, z, 'E', { w: 2.7, depth: 1.1, n: 3, name: 'readTable', k: col('#7a4028'), ck: TONE.espresso, chair: 'chairSlat', load: 0.5 });
       f.shadow(1.3, 0.55);
     }
-  // the middle bay: a lit globe and a block of dark carrels
+  // the middle bay: a lit globe and a block of eight dark carrels; six more beside the stairs to the lofts
   Q.at(-133.2, 82.2).add('globe').block(0.4, 0.4, 1.3);
-  for (const x of [-131.2, -128.8]) {
-    Q.carrels(x, 86.3, x + 0.001, 90, x < -130 ? 'W' : 'E', { k: TONE.espresso, pitch: 1.24 });
-  }
-  Q.carrels(-131.2, 86.4, -131.2, 90.1, 'W', { k: TONE.espresso });
-  Q.carrels(-128.8, 86.4, -128.8, 90.1, 'E', { k: TONE.espresso });
+  Q.seniors();
   Q.plant(-125, 81, 1.7);
   Q.plant(-134.9, 90.9, 1.6);
   yield;
@@ -946,18 +1038,13 @@ function* timken3(kit, F, Q) {
   Q.stacks([-125, 73, -116.8, 77.9], 'x', 'R:0920:1 RA:1270:1.5 RC:1245:1.5 S:0954:.6 T:0995:1 TK:9971:.8 TP:1185:.8 Z:8999:.5');
   Q.table(-130.4, 76, 'S', { w: 1.8 });
   yield;
-  // study lofts over both ends of the reading room
+  // study lofts over both ends of the reading room, thirteen carrels each
+  Q.seniors();
   for (const s of [-1, 1]) {
-    const X = (d) => -130 + s * d,
-      d = s < 0 ? 'E' : 'W',
-      o = s < 0 ? 'W' : 'E';
+    const X = (d) => -130 + s * d;
     rail(kit, F, [X(12.6), 79.6, X(12.6), 88.6], 1);
     rail(kit, F, [X(12.6), 88.6, X(18), 88.6], 1);
     rail(kit, F, [X(18), 88.6, X(18), 89], 1);
     rail(kit, F, [X(18), 90.3, X(18), 91.7], 1);
-    Q.carrels(X(13.15), 80, X(13.15), 88.2, o, { k: TONE.birch });
-    Q.carrels(X(16.6), 80, X(16.6), 86.4, d, { k: TONE.birch });
-    Q.carrels(X(17.4), 80, X(17.4), 86.4, o, { k: TONE.birch });
-    Q.carrels(X(19.72), 80, X(19.72), 88.2, d, { k: TONE.birch });
   }
 }

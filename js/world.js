@@ -371,6 +371,7 @@ export function planting(blds, isGrass, kind) {
         next = u + gap * (0.85 + R() * 0.45);
         const k = size * (0.85 + R() * 0.3),
           p = at(off + (b.low ? 0.4 : 0.1)); // no leaves through the walls of a basement
+        if (blds.some((o) => o !== b && o.low && o.data.parts.some((q) => edgeDist(p[0], p[1], q.p) < r * k + 0.35))) continue; // nor of the one next door
         solids.push([p[0], p[1], r * k * 0.55]);
         shrubs.push([p[0], p[1], h * k, r * k, kind + type, (type ? (((Math.floor(b.data.parts[0].p[0][0] + u / 9) * 0.377) % 1) + 1) % 1 : 0.3) * 0.9 + R() * 0.1]);
       }
