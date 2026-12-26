@@ -171,18 +171,39 @@
     align-items: flex-end;
   }
   .sporting.busy ~ #game #gBtns {
-    flex-flow: row-reverse;
+    flex-flow: row;
     align-items: flex-end;
     justify-content: space-between;
   }
+  /* Leave on the left, the rest in the order of the list, a single big button under the right thumb */
   .sporting.busy ~ #game #gBtns button:last-child {
+    order: -1;
     margin-right: auto;
+    flex-shrink: 0;
   }
   #gBtns button.main {
     min-height: 74px;
     min-width: 150px;
     justify-content: center;
     font-size: 19px;
+  }
+  /* the telescope has many: names in one row, arrows in the next */
+  .sporting.busy ~ #game #gBtns:has(button:nth-child(7)) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #gBtns:has(button:nth-child(7)) button.main {
+    min-width: 0;
+    min-height: 48px;
+    flex: none;
+    font-size: inherit;
+  }
+  #gBtns:has(.main ~ .main) button.main {
+    min-width: 0;
+    flex: 0 1 130px;
+  }
+  .sporting.busy ~ #game #gBtns:not(:has(.main ~ .main, button:nth-child(7))) button.main:not(:last-child) {
+    order: 1;
   }
 }
 @media (max-width: 720px) {

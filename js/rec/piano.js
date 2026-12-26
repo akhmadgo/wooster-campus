@@ -157,7 +157,7 @@ export function createPiano({ me, player, ui, ground, coarse, quit }, P) {
     camera(dt, k) {
       if (state === 'ask') return false;
       // from the right of the bench, over the keys
-      return eye.set(dt, k, P.x + s * 0.55, P.y + 0.98, P.z + c * 0.55, P.face + Math.PI * (0.62 + 0.05 * Math.sin(performance.now() / 9000)), 2.5, 0.75, 46);
+      return eye.set(dt, k, P.x + s * 0.55, P.y + 0.98, P.z + c * 0.55, P.face + Math.PI * (0.62 + 0.05 * Math.sin(performance.now() / 9000)), k.aspect < 1 ? 1.75 : 2.5, 0.75, k.aspect < 1 ? 56 : 46);
     },
     end() {
       bar?.hide();
