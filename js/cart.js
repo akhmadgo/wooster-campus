@@ -131,7 +131,7 @@ function model() {
   trim.tube([-0.5, 0.92, -1.2], [0.5, 0.92, -1.2], 0.013, INK);
   paint.block([0, 1.9, -0.13], [1.24, 0.085, 1.62], 0.042, CREAM); // roof
   paint.block([0, 0.52, -1.245], [0.34, 0.12, 0.02], 0.009, CREAM); // plate
-  paint.block([0, 0.555, 0.02], [1.168, 0.045, 1.2], 0.004, INK); // side stripe
+  for (const x of [-0.579, 0.579]) paint.block([x, 0.575, -0.3], [0.012, 0.03, 0.46], 0.004, INK); // side stripe, under the seat only
   trim.tube([0.27, 0.8, 0.62], [0.27, 1.03, 0.235], 0.022, INK); // steering column
   trim.block([0.1, 0.36, 0.45], [0.09, 0.02, 0.13], 0.008, STEEL, -0.7); // pedals
   trim.block([0.33, 0.36, 0.45], [0.09, 0.02, 0.13], 0.008, STEEL, -0.7);

@@ -178,6 +178,14 @@ export function createRig(look) {
   // o: { x, y, z, heading, vx, vz, floor(x, z, y), lookYaw, lookPitch, sit }
   const walk = (dt, o) => {
     const sp = Math.hypot(o.vx, o.vz);
+    // a single step up or down: the body rises over the stride, not all at once
+    const by = o.y - (st.yb ?? o.y);
+    st.yb = o.y;
+    if (o.up || st.up || Math.abs(by) > 0.4) st.off = 0;
+    else if (Math.abs(by) > 0.05) st.off = clamp((st.off || 0) - by, -0.24, 0.24);
+    st.off = (st.off || 0) * Math.exp(-dt * 7.5);
+    const level = o.y;
+    o.y += st.off;
     group.position.set(o.x, o.y, o.z);
     group.rotation.set(0, o.heading, 0);
     if (!st.ready || Math.hypot(L.x - o.x, L.z - o.z) > 1.7 || Math.abs(L.y - o.y) > 1.3) reset(o);
@@ -190,6 +198,16 @@ export function createRig(look) {
     const rise = sp > 0.3 && !o.up && !st.up ? clamp((o.y - (st.y0 ?? o.y)) / Math.max(sp * dt, 1e-4), -0.8, 0.8) : 0;
     st.y0 = o.y;
     st.grade += (rise - st.grade) * (1 - Math.exp(-dt * (rise < st.grade ? 14 : 7)));
+    // broad steps, as in a lecture room: one foot stands or is about to land on another level
+    let tier = 0;
+    if (sp > 0.3 && !o.up && !st.up)
+      for (const f of [L, R]) {
+        const d = (f.on ? f.y : f.ty) - level,
+          ahead = ((f.on ? f.x : f.tx) - o.x) * o.vx + ((f.on ? f.z : f.tz) - o.z) * o.vz;
+        if (Math.abs(d) > 0.06 && Math.abs(d) < 0.4) tier = d * ahead > 0 ? 0.4 : -0.4;
+      }
+    st.tier = (st.tier || 0) + (tier - (st.tier || 0)) * (1 - Math.exp(-dt * (tier ? 12 : 4)));
+    if (Math.abs(st.tier) > Math.abs(st.grade)) st.grade = st.tier;
     const steep = smooth(0.18, 0.42, Math.abs(st.grade)),
       freq = table(GAIT, sp, 1) * (1 + (st.grade < 0 ? 0.38 + 0.2 * st.run : 0.38) * steep), // shorter, quicker steps
       duty = table(GAIT, sp, 2) * (1 - 0.06 * steep),
@@ -294,7 +312,7 @@ export function createRig(look) {
             tb = (vb * cb - va * sb) * m - w * sb;
           f.tx = o.x + ta * cs + tb * sn;
           f.tz = o.z - ta * sn + tb * cs;
-          f.ty = o.floor(f.tx, f.tz, o.y);
+          f.ty = o.floor(f.tx, f.tz, level);
           // it trails a little after pushing off, and is already on its way back when it lands
           const v = u * u * (3 - 2 * u) - mix(0.25, 0.9, st.run) * (st.grade < 0 ? 1 - steep : 1) * u * (1 - u) * (1 - u) + mix(0.15, 0.55, st.run) * u * u * (1 - u),
             up = mix(mix(0.055, mix(0.2, 0.42, st.fast), st.run), 0.075, steep) * st.amp + Math.abs(f.ty - f.fy) * mix(0.45, 0.06, steep),
@@ -413,6 +431,7 @@ export function createRig(look) {
     }
     if (o.act?.body) o.act.body(rig, dt);
     gesture(dt, o);
+    o.y = level;
   };
 
   // Close a hand: 0 open, 1 a fist
