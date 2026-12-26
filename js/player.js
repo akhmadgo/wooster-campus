@@ -17,7 +17,7 @@ const $ = (i) => document.getElementById(i),
   };
 
 // Metres per second: [at first, once you are under way, running]
-const PACE = { out: [3.2, 4.9, 8.4], in: [2.5, 3.1, 4.8] };
+const PACE = { out: [3.2, 4.9, 8.4], in: [2.1, 2.3, 4.8] };
 
 // Where carts wait: x, z, heading (0 faces south)
 const CARTS = [

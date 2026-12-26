@@ -20,11 +20,12 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 // speed m/s, strides per second, share of the stride a foot is on the ground
 const GAIT = [
   [0.2, 0.55, 0.66],
-  [1.4, 0.95, 0.59],
-  [2.8, 1.45, 0.4],
-  [3.8, 1.55, 0.32],
-  [5.2, 1.66, 0.265],
-  [8.5, 2.0, 0.22],
+  [1.4, 0.95, 0.6],
+  [2.3, 1.22, 0.54],
+  [2.9, 1.36, 0.4],
+  [3.8, 1.43, 0.33],
+  [5.2, 1.54, 0.28],
+  [8.5, 2.05, 0.2],
 ];
 const FORWARD = V(0, 0, 1),
   DOWN = V(0, -1, 0);
@@ -113,10 +114,10 @@ export function createRig(look) {
       fk(n);
     };
 
-  const foot = (s) => ({ s, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: true, t: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fp: 0, tx: 0, ty: 0, tz: 0, ph: s > 0 ? 0 : 0.5 });
+  const foot = (s) => ({ s, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: true, t: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fp: 0, tx: 0, ty: 0, tz: 0, a: 0, b: 0, u0: 0, ph: s > 0 ? 0 : 0.5 });
   const L = foot(1),
     R = foot(-1);
-  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0 };
+  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, fast: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0 };
   let blend = 1,
     pace = 0.38,
     was = null;
@@ -150,15 +151,22 @@ export function createRig(look) {
     st.ready = true;
     st.moving = false;
     st.lastH = o.heading;
-    st.run = st.amp = st.lean = st.roll = st.om = 0;
+    st.run = st.fast = st.amp = st.lean = st.roll = st.om = 0;
   };
-  const lift = (f) => {
+  const lift = (f, o) => {
+    const c = Math.cos(o.heading),
+      s = Math.sin(o.heading),
+      x = f.x - o.x,
+      z = f.z - o.z;
+    f.a = x * c - z * s; // where it leaves the ground, seen from the body: to the left, and ahead
+    f.b = x * s + z * c;
     f.on = false;
     f.fx = f.x;
     f.fy = f.y;
     f.fz = f.z;
     f.fyaw = f.yaw;
     f.fp = f.pitch;
+    f.u0 = 0;
     f.t = 0;
   };
 
@@ -176,7 +184,8 @@ export function createRig(look) {
     const freq = table(GAIT, sp, 1),
       duty = table(GAIT, sp, 2),
       k6 = 1 - Math.exp(-dt * 7);
-    st.run += (smooth(2.2, 4.4, sp) - st.run) * k6;
+    st.run += (smooth(2.35, 2.95, sp) - st.run) * k6;
+    st.fast += (smooth(3, 8.4, sp) - st.fast) * k6;
     st.amp += (smooth(0.1, 1.5, sp) - st.amp) * k6;
     const vf = o.vx * sn + o.vz * cs, // speed toward the front
       acc = clamp((vf - st.vf) / Math.max(dt, 1e-3), -14, 14);
@@ -189,8 +198,10 @@ export function createRig(look) {
       // set off with the foot that is further back
       const back = (f) => (f.x - o.x) * o.vx + (f.z - o.z) * o.vz,
         f = back(L) < back(R) ? L : R;
-      st.phase = duty + 0.001 - f.ph + (f.on ? 0 : 0.1);
+      st.phase = (duty + 1.001 - f.ph + (f.on ? 0 : 0.1)) % 1;
     }
+    // coming to a stop: a foot in the air comes down from where it is now
+    if (!go && st.moving) for (const f of [L, R]) if (!f.on) lift(f, o);
     st.moving = go;
     if (go) st.phase = (st.phase + dt * freq) % 1;
     for (const f of [L, R]) {
@@ -211,26 +222,36 @@ export function createRig(look) {
             off = mix(0.75, 1.0, st.run) * st.amp * smooth(0.5, 1, u);
           f.pitch = strike + off;
         } else {
-          if (f.on) lift(f);
-          const u = (p - duty) / air,
-            left = (1 - p) / freq,
-            m = left + hold * mix(0.45, 0.4, st.run),
+          let u = clamp((p - duty) / air, 0, 1);
+          if (f.on) {
+            lift(f, o);
+            f.u0 = Math.min(u, 0.7); // when setting off, a foot may join in midway
+          }
+          u = clamp((u - f.u0) / (1 - f.u0), 0, 1);
+          const
+            m = hold * mix(0.45, 0.38, st.run),
             w = f.s * mix(0.085, 0.045, st.run) * size;
-          // aim for where the body will be, along the curve it is walking
-          const bend = clamp(st.om * m, -1, 1),
-            cb = Math.cos(bend / 2),
-            sb = Math.sin(bend / 2),
-            h1 = o.heading + bend;
-          f.tx = o.x + (o.vx * cb + o.vz * sb) * m + w * Math.cos(h1);
-          f.tz = o.z + (o.vz * cb - o.vx * sb) * m - w * Math.sin(h1);
+          // The foot travels along with the body: from where it left the ground to a place ahead, along the curve being walked
+          const bend = clamp(st.om * m, -0.8, 0.8),
+            cb = Math.cos(bend),
+            sb = Math.sin(bend),
+            va = o.vx * cs - o.vz * sn,
+            vb = o.vx * sn + o.vz * cs,
+            ta = (va * cb + vb * sb) * m + w * cb,
+            tb = (vb * cb - va * sb) * m - w * sb;
+          f.tx = o.x + ta * cs + tb * sn;
+          f.tz = o.z - ta * sn + tb * cs;
           f.ty = o.floor(f.tx, f.tz, o.y);
-          const v = u * u * (3 - 2 * u) * 0.75 + u * 0.25,
-            up = mix(0.055, 0.2, st.run) * st.amp + Math.abs(f.ty - f.fy) * 0.45;
-          f.x = mix(f.fx, f.tx, v);
-          f.z = mix(f.fz, f.tz, v);
-          f.y = mix(f.fy, f.ty, f.ty > f.fy ? smooth(0, 0.65, u) : smooth(0.3, 1, u)) + up * Math.sin(Math.PI * Math.min(1, u * 1.12 + 0.02)) * (1 - 0.25 * u);
+          // it trails a little after pushing off, and is already on its way back when it lands
+          const v = u * u * (3 - 2 * u) - mix(0.25, 0.9, st.run) * u * (1 - u) * (1 - u) + mix(0.15, 0.55, st.run) * u * u * (1 - u),
+            up = mix(0.055, mix(0.2, 0.42, st.fast), st.run) * st.amp + Math.abs(f.ty - f.fy) * 0.45,
+            ra = mix(f.a, ta, v),
+            rb = mix(f.b, tb, v);
+          f.x = o.x + ra * cs + rb * sn;
+          f.z = o.z - ra * sn + rb * cs;
+          f.y = mix(f.fy, f.ty, f.ty > f.fy ? smooth(0, 0.65, u) : smooth(0.3, 1, u)) + up * (st.run < 0.02 ? Math.sin(Math.PI * Math.min(1, u * 1.12 + 0.02)) * (1 - 0.25 * u) : Math.sin(Math.PI * u ** mix(1, 0.78, st.run)));
           f.yaw = f.fyaw + wrap(o.heading + f.s * 0.07 - f.fyaw) * smooth(0, 0.8, u);
-          f.pitch = mix(f.fp + mix(0.1, 0.5, st.run) * Math.sin(Math.PI * Math.min(1, u * 1.8)), mix(-0.32, -0.02, st.run) * st.amp, smooth(0.15, 0.95, u));
+          f.pitch = mix(f.fp + mix(0.1, mix(0.35, 0.6, st.fast), st.run) * Math.sin(Math.PI * Math.min(1, u * 1.6)), mix(-0.32, -0.02, st.run) * st.amp, smooth(0.15, 0.95, u));
         }
       } else {
         // settle, then take small steps when the body has turned away from the feet
@@ -241,10 +262,10 @@ export function createRig(look) {
           tw = Math.abs(wrap(want - f.yaw));
         if (f.on) {
           f.pitch *= Math.exp(-dt * 12);
-          if (other.on && (far > 0.06 || tw > 0.42)) lift(f);
+          if ((other.on || other.t > 0.45) && (far > 0.06 || tw > 0.42)) lift(f, o);
         }
         if (!f.on) {
-          f.t = Math.min(1, f.t + dt / (0.26 / (1 + Math.abs(turn) * 0.25)));
+          f.t = Math.min(1, f.t + dt / (0.26 / (1 + Math.abs(turn) * 0.25 + Math.max(0, far - 0.2))));
           const u = f.t,
             v = u * u * (3 - 2 * u);
           f.x = mix(f.fx, f.tx, v);
@@ -261,7 +282,7 @@ export function createRig(look) {
     }
 
     // Each foot keeps to its own side: in a sharp turn a planted foot pivots along instead of crossing the other
-    const own = mix(0.06, 0.035, st.run) * size;
+    const own = mix(0.06, 0.052, st.run) * size;
     for (const f of [L, R]) {
       const out = f.s * ((f.x - o.x) * cs - (f.z - o.z) * sn);
       if (out < own) {
@@ -299,7 +320,7 @@ export function createRig(look) {
         top = q.y + Math.sqrt(Math.max(0.12, most * most - h2));
       if (f.on || !go) low = Math.max(low, root.y - top);
     }
-    st.drop += (clamp(low, 0, 0.24) - st.drop) * (1 - Math.exp(-dt * (low > st.drop ? 30 : 9)));
+    st.drop += (clamp(low, 0, go ? 0.24 : 0.1) - st.drop) * (1 - Math.exp(-dt * (low > st.drop ? 30 : 9)));
     H.position.y -= st.drop;
     fk('hips');
     legs(o, cs, sn);
@@ -320,19 +341,27 @@ export function createRig(look) {
       ['R', -1],
     ]) {
       const w = -swing * s,
-        sw = w * mix(0.42, 0.78, run) * a + mix(0.02, -0.18, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
-        out = mix(0.12 + 0.03 * idle, 0.17, run),
-        bend = mix(0.3 + (0.08 + 0.16 * w) * a, 1.55 + 0.25 * w, run),
+        sw = w * mix(0.38, mix(0.5, 0.85, st.fast), run) * a + mix(0, -0.3, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
+        out = mix(0.12 + 0.03 * idle, 0.2, run),
+        bend = mix(0.24 + (0.04 + 0.12 * w) * a, 1.6 + mix(0.15, 0.35, st.fast) * w, run),
         ca = Math.cos(sw),
         sa = Math.sin(sw);
       d1.set(s * Math.sin(out), -Math.cos(out) * ca, Math.cos(out) * sa);
-      pole.set(-s * mix(0.16, 0.38, run), sa, ca).addScaledVector(d1, -pole.dot(d1)).normalize();
+      pole.set(-s * mix(0.12, 0.16, run), sa, ca).addScaledVector(d1, -pole.dot(d1)).normalize();
       arm(S, s, d1, d2.copy(d1).multiplyScalar(Math.cos(bend)).addScaledVector(pole, Math.sin(bend)), pole, B.chest.userData.q);
       e.set(-0.05, 0, -s * 0.06);
       B['hand' + S].quaternion.setFromEuler(e);
+      curl(S, mix(0.22, 0.85, run));
     }
     if (o.act?.body) o.act.body(rig, dt);
     gesture(dt, o);
+  };
+
+  // Close a hand: 0 open, 1 a fist
+  const curl = (S, k) => {
+    const s = S === 'L' ? -1 : 1;
+    B['fing' + S].quaternion.setFromEuler(e.set(0, 0, s * 1.25 * k));
+    B['tip' + S].quaternion.setFromEuler(e.set(0, 0, s * 1.5 * k));
   };
 
   // What the hands do besides swinging. o.act: 'phone', 'talk', 'straps', 'pockets', 'lap' or nothing.
@@ -345,6 +374,7 @@ export function createRig(look) {
       lap: (s, t, p) => p.set(s * 0.11, 1.03, 0.3),
       talk: (s, t, p) => p.set(s * (0.17 + 0.05 * Math.sin(t * 2.3 + s)), 1.1 + 0.06 * Math.sin(t * 3.1 + s * 1.3) * Math.sin(t * 0.7 + s), 0.25 + 0.05 * Math.sin(t * 1.9 + s * 2)),
     },
+    CLOSE = { phone: 0.45, straps: 0.85 },
     TURN = { phone: [-0.35, 1.15, 0], straps: [-0.5, 0, 0.5], pockets: [0.1, 0, 0], lap: [-0.3, 0, 0], talk: [-0.4, 0, 0.3] };
   const gesture = (dt, o) => {
     const act = typeof o.act === 'string' ? o.act : undefined; // a stroke in sport is an object and moves the arms itself
@@ -372,6 +402,7 @@ export function createRig(look) {
       const T = TURN[st.act];
       e.set(T[0], s * T[1], -s * T[2]);
       B['hand' + S].quaternion.setFromEuler(e);
+      curl(S, mix(0.22, CLOSE[st.act] ?? 0.22, k));
       A3.forEach((b, i) => b.quaternion.slerpQuaternions(qa[i], tq2.copy(b.quaternion), k));
     }
   };
@@ -425,6 +456,7 @@ export function createRig(look) {
       arm(S, s, d1, d2, p2.copy(pole).negate().clone(), null);
       e.set(R.hr[0], 0, -s * 0.1);
       B['hand' + S].quaternion.setFromEuler(e);
+      curl(S, o.rest === 'lawn' ? 0 : 0.2);
     }
     gesture(dt, o);
   };
@@ -482,7 +514,7 @@ export function createRig(look) {
     B.lids.quaternion.setFromEuler(e);
   };
 
-  const rig = { B, fk, setFrom, reach, aim, arm, feet: [L, R], group };
+  const rig = { B, fk, setFrom, reach, aim, arm, curl, feet: [L, R], group };
 
   // Sitting at a wheel. o.sit: { feet: [L, R], hands: [L, R], hip, lean } in the person's space
   const drive = (dt, o) => {
@@ -521,6 +553,7 @@ export function createRig(look) {
       arm(S, sd, d1, d2, p2, null);
       e.set(-0.35, 0, -sd * 0.15);
       B['hand' + S].quaternion.setFromEuler(e);
+      curl(S, 0.8);
     }
   };
 

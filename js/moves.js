@@ -46,6 +46,7 @@ const hold = (rig, S, at, along, out) => {
   pole.negate();
   rig.arm(S, s, d1, d2, pole, null);
   rig.setFrom('hand' + S, q2);
+  rig.curl(S, 0.75);
 };
 // How far a grip may be from the shoulder; pulls it in if it is too far
 const inReach = (rig, S, at, most) => {

@@ -27,6 +27,9 @@ export const skeleton = (body) => {
     along = (t) => [sh[0] + dir[0] * t, sh[1] + dir[1] * t, sh[2]],
     el = along(ARM.up),
     wr = along(ARM.up + ARM.fore),
+    hs = body === 'fem' ? 0.9 : 1,
+    kn = along(ARM.up + ARM.fore + 0.085 * hs),
+    md = along(ARM.up + ARM.fore + 0.12 * hs),
     hd = settle([0, 1.565, -0.004]),
     ld = settle([0, EYE[1], EYE[2]]);
   return {
@@ -50,6 +53,11 @@ export const skeleton = (body) => {
     shinR: ['legR', [-0.09, 0.5, 0]],
     footR: ['shinR', [-0.09, 0.09, 0]],
     toeR: ['footR', [-0.09, 0.022, 0.108]],
+    // the knuckles, and the middle joints of the fingers
+    fingL: ['handL', kn],
+    tipL: ['fingL', md],
+    fingR: ['handR', flip(kn)],
+    tipR: ['fingR', flip(md)],
   };
 };
 export const REST = skeleton('masc');
@@ -465,8 +473,14 @@ const hands = (body, c) => {
     }),
     bind = (x, y, z, o) => {
       const S = x > 0 ? 'L' : 'R',
-        h = smooth(0.515, 0.55, B.armT(x, y));
-      o.push(['hand' + S, h], ['fore' + S, 1 - h]);
+        t = B.armT(x, y),
+        h = smooth(0.515, 0.55, t),
+        d = (t - ARM.up - ARM.fore) / k,
+        own = z / k < 0.0395 ? 1 : 0, // the thumb stays with the palm
+        g = smooth(0.076, 0.094, d) * own,
+        m = smooth(0.111, 0.129, d) * own;
+      if (g > 0) o.push(['tip' + S, m], ['fing' + S, g - m], ['hand' + S, 1 - g]);
+      else o.push(['hand' + S, h], ['fore' + S, 1 - h]);
     };
   // from afar a slightly swollen hand, so that coarse steps do not lose the fingers
   const m = c > 6 ? polygonise((x, y, z) => f(x, y, z) - 0.005, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.024) : polygonise(f, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.0056 * Math.min(c, 2.4));
