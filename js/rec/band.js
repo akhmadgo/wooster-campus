@@ -188,7 +188,7 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
         b = -0.5 + (i >> 2) * 1.3 + 0.3 * Math.sin(i * 7),
         x = P.crowd.x + fx * b + fz * a,
         z = P.crowd.z + fz * b - fx * a,
-        s = students.add({ spot: [x, z, face + Math.PI], activity: 'club', look: { wear: i % 3 ? 'tee' : 'hoodie', top: TOPS[i], low: 'jeans', legs: i % 2 ? 'denim' : 'black', extra: 'none' } });
+        s = students.add({ spot: [x, z, face + Math.PI], activity: 'club', look: { wear: i % 3 ? 'tee' : 'crew', top: TOPS[i], low: 'jeans', legs: i % 2 ? 'denim' : 'black', extra: 'none' } });
       if (!s) continue;
       s.act = dance(i);
       s.jig = i + 1;

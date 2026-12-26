@@ -580,8 +580,9 @@ export function furnish({ D, ground, blds, isGrass, cover, lamps, solids, U, glo
       y = k.f0;
     for (const [x, a, q] of [[-197.68, Math.PI / 2, 5], [-193.12, -Math.PI / 2, 9]]) yard.put(P.drift(16.5, 1.15, 1.75, q), x, y - 0.02, 7.7, a, { group: 'winter' });
     const sh = P.shovel();
-    yard.put(sh, -196.6, y + 0.5, 17.4, 0.4, { group: 'winter', tip: 0.18 });
-    yard.put(sh, -194.1, y + 0.45, 17.1, 2, { group: 'winter', tip: -0.22 });
+    // two shovels against the wall of the landing
+    yard.put(sh, -198.42, y + 0.1, 18.3, Math.PI / 2, { group: 'winter', tip: -0.16 });
+    yard.put(sh, -198.42, y + 0.1, 18.95, Math.PI / 2, { group: 'winter', tip: -0.19 });
     const m = P.snowman();
     for (const [x, z, h] of [[-184, 47, -0.7], [-211, -48, 0.9], [-128, -188, 2]]) {
       const p = spot(x, z, 0.7, 8);

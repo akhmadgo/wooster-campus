@@ -33,7 +33,7 @@ export const LOOKS = {
     label: 'Hair colour',
     set: { black: '#1b1512', brown: '#432a1a', chestnut: '#6f4226', blond: '#c39a5c', red: '#98451f', grey: '#96938f' },
   },
-  wear: { label: 'Upper body', set: { hoodie: 'Hoodie', crew: 'Sweatshirt', tee: 'T-shirt', jacket: 'Letter jacket', coat: 'Winter coat' } },
+  wear: { label: 'Upper body', set: { crew: 'Sweatshirt', tee: 'T-shirt', jacket: 'Letter jacket', coat: 'Winter coat' } },
   top: {
     label: 'Colour, upper body',
     set: { black: '#1d1d1f', gold: '#cf9a2e', white: '#e2ded4', grey: '#8d8f92', maroon: '#74232e', navy: '#27385a', green: '#3d6049', sky: '#7fa3bd', rose: '#c08585', raspberry: '#cc5472', pink: '#e08fab', lilac: '#a493c4', cream: '#e6dac0', rust: '#a5532f' },

@@ -125,7 +125,7 @@ export function terrace({ b, M, TR, BR }) {
     f = b.f0,
     y = L.f0,
     E = [1, 0],
-    SLATE = col('#777b7a'),
+    SLATE = col('#7c7871'),
     SLATE2 = col('#a3a6a2'),
     BUFF = col('#cdb98a'),
     WHITE = col('#e6e4dc'),
@@ -160,7 +160,7 @@ export function terrace({ b, M, TR, BR }) {
   wall(-B, Z3, B, Z3 + 0.25, 0, f - 0.01);
   for (const s of [-1, 1]) wall(...(s < 0 ? [-W - 0.25, Z0, -W] : [W, Z0, W + 0.25]), Z3 + 0.25);
   // the bridge to the arch, slate between two stone cheeks
-  box('trim', -B, Z1, B, Z3 + 0.24, f - 0.34, f + 0.004, col('#8d9496'), 1.2);
+  box('trim', -B, Z1, B, Z3 + 0.24, f - 0.34, f + 0.004, col('#99918a'), 1.2);
   box('trim', -B, Z1 + 0.22, B, Z3, f - 0.36, f - 0.34, col('#5c5e60'), 1.2, 't');
   for (const s of [-1, 1]) {
     const [a, c] = [s * B - 0.2, s * B + 0.2];

@@ -6,7 +6,8 @@ import { settle } from './render.js';
 // finish(b, result) is a generator that yields after each mesh it adds to b.mesh.
 export function streamer({ list, dist, open, finish, scene, drop, changed, keep }) {
   const halls = list.filter((b) => b.enter),
-    SHOW = 34,
+    // an archway shows what is inside from across the lawn
+    SHOW = (b) => (b.spec?.arch ? 210 : 34),
     AHEAD = 120;
   let job = null;
   const start = (b) => {
@@ -33,7 +34,7 @@ export function streamer({ list, dist, open, finish, scene, drop, changed, keep 
     // Everything you could see from here, now. For teleports.
     now(x, z) {
       for (const b of halls) {
-        if (dist(b, x, z) > SHOW) continue;
+        if (dist(b, x, z) > SHOW(b)) continue;
         if (!b.ready) {
           end(job?.b === b ? job : start(b));
           if (job?.b === b) job = null;
@@ -56,7 +57,7 @@ export function streamer({ list, dist, open, finish, scene, drop, changed, keep 
             ld = d;
             last = b;
           }
-          show(b, d < SHOW);
+          show(b, d < SHOW(b));
         } else if (d < nd && b !== job?.b) {
           nd = d;
           next = b;

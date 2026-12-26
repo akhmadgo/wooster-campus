@@ -297,7 +297,6 @@ const scarfBind = (x, y, z, o) => {
 // --- Clothes for the upper body ---
 const TOPS = {
   // e cloth thickness, loose at the waist, hem height, cuff: where the sleeve ends along the arm, sl: extra room in the sleeve
-  hoodie: { e: 0.016, loose: 0.022, hem: 0.935, cuff: 0.5, sl: (t) => 0.0125 + 0.005 * smooth(0.3, 0.46, t), rib: 1 },
   crew: { e: 0.014, loose: 0.02, hem: 0.935, cuff: 0.5, sl: (t) => 0.011 + 0.005 * smooth(0.3, 0.46, t), rib: 1 },
   tee: { e: 0.009, loose: 0.02, hem: 0.885, cuff: 0.185, sl: (t) => 0.008 + 0.013 * smooth(0.02, 0.18, t) },
   jacket: { e: 0.019, loose: 0.026, hem: 0.945, cuff: 0.5, sl: (t) => 0.0155 + 0.006 * smooth(0.3, 0.46, t), rib: 1 },
@@ -312,7 +311,6 @@ const topField = (type, body, build, arms = true) =>
       sh = B.shoulders(T.e),
       sleeve = B.arm(T.sl),
       { armT } = B,
-      hood = blend([ring([0, 1.463, -0.014], 0.08, 0.086, 0.0175, 0.4), 0], [egg([0, 1.408, -0.104], [0.092, 0.07, 0.036]), 0.05]),
       collar = type === 'coat' ? ring([0, 1.478, -0.01], 0.07, 0.076, 0.02, 0.25) : null,
       drape = (y) => mix(B.fem ? 0.102 : 0.122, 0.178, smooth(1.18, 0.93, y)),
       shift = B.SH[0] - 0.172;
@@ -326,13 +324,6 @@ const topField = (type, body, build, arms = true) =>
         d = smin(d, Math.max((r - 1) * 0.13, y - 1.12), 0.05);
       }
       if (arms) d = smin(d, sleeve(x, y, z), 0.035);
-      if (type === 'hoodie') {
-        d = smin(d, hood(x, y, z), 0.022);
-        // pocket
-        const w = 0.108 - Math.max(0, y - 1.02) * 0.55,
-          front = cloth(x, y);
-        if (z > 0) d -= 0.0055 * smooth(0.006, -0.006, Math.max(Math.abs(x) - w, Math.abs(y - 1.03) - 0.056)) * front;
-      }
       if (collar) d = smin(d, collar(x, y, z), 0.02);
       const t = armT(x, y, z);
       if (type === 'coat') {
@@ -927,10 +918,6 @@ const topParts = (type, body, build, c) => {
     });
   }
   if (c < 3) {
-    if (type === 'hoodie') {
-      const cords = pair(join(cord(lace([[0.028, 1.417], [0.033, 1.37], [0.036, 1.3], [0.036, 1.262]], 0.0034), 6), cord(lace([[0.036, 1.262], [0.036, 1.245]], 0.0046, 2), 6)));
-      out.push({ slot: 'accent', bind: B.bind.chest, ...cords });
-    }
     if (type === 'jacket' || type === 'coat') {
       const top = type === 'coat' ? 1.462 : 1.405,
         ys = Array.from({ length: 14 }, (_, i) => mix(top, T.hem + 0.01, i / 13)),
@@ -968,7 +955,7 @@ const shadeUnder = (d) => {
 const printParts = (type, body, build, c) => {
   const f = topField(type, body, build),
     at = (x, y) => [x, y, cast(f, [x, y, 0], [0, 0, 1], 0.24) + (c < 1.4 ? 0.0022 : 0.004)];
-  return [{ slot: 'print', bind: bodyOf(body, build).bind.hem, ...(type === 'jacket' ? letterW(at, 0.075, 1.305, 0.062) : letterW(at, 0, type === 'hoodie' ? 1.2 : 1.27, 0.125)) }];
+  return [{ slot: 'print', bind: bodyOf(body, build).bind.hem, ...(type === 'jacket' ? letterW(at, 0.075, 1.305, 0.062) : letterW(at, 0, 1.27, 0.125)) }];
 };
 const lowParts = (type, body, build, c) => {
   const B = bodyOf(body, build),
@@ -1080,7 +1067,7 @@ const occlusion = (P, i, fields) => {
 };
 
 // --- One part, ready for the graphics card ---
-// key: 'top hoodie masc medium', 'low jeans fem slim', 'head masc', 'hands fem', 'hair bob', 'glasses', 'bag masc thin'
+// key: 'top crew masc medium', 'low jeans fem slim', 'head masc', 'hands fem', 'hair bob', 'glasses', 'bag masc thin'
 // c: 1 for close-ups, larger is coarser
 export function part(key, c = 1) {
   const [kind, a, b, g] = key.split(' '),

@@ -1,6 +1,6 @@
 // Pool: seven colours, first to put four away. The balls really roll, bounce and knock each other about.
 import * as THREE from 'three';
-import { pose, hand, lean, toward, clamp, mix, ease, wrap, IDLE } from '../clubs/kit.js';
+import { pose, hand, palm, headTo, lean, toward, clamp, mix, ease, wrap, IDLE } from '../clubs/kit.js';
 import { sound } from '../sports/sounds.js';
 
 const D = sound.define,
@@ -83,25 +83,48 @@ export function createPool({ me, player, ui, scene, crowd, collide, coarse, quit
   const behind = (a) => {
     const du = -Math.sin(a),
       dw = -Math.cos(a),
-      u0 = cue.u - Math.cos(a) * 0.15,
-      w0 = cue.w + Math.sin(a) * 0.15,
+      u0 = cue.u - Math.cos(a) * 0.24,
+      w0 = cue.w + Math.sin(a) * 0.24,
       k = Math.min(du ? ((du > 0 ? A : -A) - u0) / du : 9, dw ? ((dw > 0 ? B : -B) - w0) / dw : 9);
     return along(clamp(u0 + du * k, -A, A), clamp(w0 + dw * k, -B, B));
   };
+  // 0 upright, 1 down at the table: the cue and the body move together
+  const down = (p) => ease(clamp((p.down - 0.15) / 0.6, 0, 1)),
+    tip = new THREE.Vector3(),
+    dir = new THREE.Vector3(),
+    grip = new THREE.Vector3(),
+    rest_ = new THREE.Vector3(),
+    wrist = new THREE.Vector3(),
+    point = new THREE.Vector3(),
+    under = new THREE.Vector3();
   const player_ = (who) => {
     const p = { who, s: 0, h: 0, x: 0, z: 0, vx: 0, vz: 0, down: 0, stick: null, pull: 0, pots: 0 };
     p.act = pose((rig, t, dt) => {
-      const k = p.down;
-      if (k < 0.02) {
-        // waiting, the cue upright in the right hand
-        hand(rig, 'R', [-0.3, 1.12, 0.28], [0, 1, 0.1]);
-        return;
-      }
-      lean(rig, mix(0.05, 0.62, k), -0.15 * k);
-      const y = Y - floor + 0.07;
-      const u = ease(clamp(k / 0.5, 0, 1));
-      hand(rig, 'L', [mix(0.24, -0.13, u), mix(0.84, y - 0.01, u), mix(0.08, mix(0.4, 0.66, k), u)], [0, 0.1, 1], [1, -0.2, 0]);
-      hand(rig, 'R', [mix(-0.3, -0.17, u), mix(1.12, y + 0.1, u), mix(0.28, mix(0.2, 0.02, k) - p.pull * 0.9, u)], [0.1 * u, 1 - u, 0.1 + 0.9 * u], [-1, 0.6 * u, -0.6 * u]);
+      const k = down(p),
+        S = p.stick;
+      if (!S) return;
+      // the cue as this person sees it: x to the left, y up, z ahead
+      const sn = Math.sin(p.h),
+        cs = Math.cos(p.h);
+      tip.set((S.position.x - p.x) * cs - (S.position.z - p.z) * sn, S.position.y - floor, (S.position.x - p.x) * sn + (S.position.z - p.z) * cs);
+      dir.set(0, 0, 1).applyQuaternion(S.quaternion);
+      dir.set(dir.x * cs - dir.z * sn, dir.y, dir.x * sn + dir.z * cs);
+      // low over the table, the left shoulder ahead, eyes along the cue
+      lean(rig, 0.03 + 0.92 * k, -0.68 * k);
+      if (k > 0) headTo(rig, 0, mix(0, 0.12, k));
+      // the right hand holds the back of the cue beside the hip, the elbow high, the forearm hanging
+      const d = mix(0.35, clamp((tip.z + p.pull - 0.05) / dir.z || 0, 0.7, 1.36), k);
+      grip.copy(tip).addScaledVector(dir, -d);
+      hand(rig, 'R', grip.toArray(), dir.toArray(), [mix(0.8, 0.25, k), mix(-1, 0.55, k), mix(-0.3, -1, k)]);
+      if (k < 0.02) return;
+      // the left hand lies flat on the table; the cue slides over it, between thumb and first finger
+      const c = Math.max(0.17, (tip.z + p.pull - 0.66) / (dir.z || 1));
+      rest_.copy(tip).addScaledVector(dir, -c);
+      rest_.y += p.pull * dir.y;
+      wrist.set(mix(0.24, rest_.x + 0.028, k), mix(0.84, rest_.y - 0.032, k), mix(0.08, rest_.z - 0.085, k));
+      point.set(-0.12 * k, mix(-1, -0.1, k), mix(0.1, 1, k));
+      under.set(k - 1, -k, 0);
+      palm(rig, 'L', wrist, point, under, [1, -0.1, 0.1], mix(0.3, 0.12, k));
     });
     return p;
   };
@@ -421,7 +444,7 @@ export function createPool({ me, player, ui, scene, crowd, collide, coarse, quit
         p.h += wrap((v > 0.5 && !near ? Math.atan2(p.vx, p.vz) : face) - p.h) * (1 - Math.exp(-dt * 9));
         const S = p.stick;
         // upright beside the person, or along the shot
-        const k = ease(Math.min(1, Math.max(0, (p.down - 0.15) / 0.6)));
+        const k = down(p);
         S.position.set(p.x + Math.sin(p.h) * 0.29 - Math.cos(p.h) * 0.3, floor + 1.47, p.z + Math.cos(p.h) * 0.29 + Math.sin(p.h) * 0.3);
         S.quaternion.setFromEuler(e1.set(-Math.PI / 2, 0, 0));
         if (k > 0 && p.spot) {

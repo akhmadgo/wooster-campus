@@ -32,13 +32,13 @@ const CROWD = {
 };
 // What they wear
 const WEAR = {
-  spring: { wear: { tee: 7, crew: 2, hoodie: 5, jacket: 0.3 }, low: { shorts: 8, jeans: 3, slacks: 1, leggings: 1.5, skirt: 1.5 } },
-  rain: { wear: { jacket: 3, hoodie: 7, coat: 1.5 }, low: { shorts: 3, jeans: 5, slacks: 2, leggings: 2 } },
-  summer: { wear: { tee: 9, crew: 1, hoodie: 1 }, low: { shorts: 11, jeans: 1.5, slacks: 0.5, leggings: 0.7, skirt: 2 } },
-  fall: { wear: { hoodie: 7, crew: 3, jacket: 1, tee: 4 }, low: { shorts: 6, jeans: 5, slacks: 1.5, leggings: 2 } },
+  spring: { wear: { tee: 8, crew: 5, jacket: 0.6 }, low: { shorts: 8, jeans: 3, slacks: 1, leggings: 1.5, skirt: 1.5 } },
+  rain: { wear: { jacket: 5, crew: 5, coat: 1.5 }, low: { shorts: 3, jeans: 5, slacks: 2, leggings: 2 } },
+  summer: { wear: { tee: 10, crew: 1 }, low: { shorts: 11, jeans: 1.5, slacks: 0.5, leggings: 0.7, skirt: 2 } },
+  fall: { wear: { crew: 7, jacket: 2.5, tee: 5 }, low: { shorts: 6, jeans: 5, slacks: 1.5, leggings: 2 } },
   winter: { wear: { coat: 9, jacket: 1 }, low: { shorts: 0.6, jeans: 6, slacks: 2, leggings: 2 } },
 };
-let wet = false; // rain: hoods and jackets
+let wet = false; // rain: jackets and coats
 const dressed = (season, inside) => {
   const W = WEAR[inside && season === 'winter' ? 'fall' : wet && !inside && season !== 'winter' ? 'rain' : season],
     body = Math.random() < 0.5 ? 'fem' : 'masc',
@@ -935,7 +935,7 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
     if (!to || to.gone) return;
     s.look2 = Math.atan2(to.x - s.x, to.z - s.z);
     s.nod = g.says === s ? 0 : Math.max(0, Math.sin(clock * 5 + s.calm)) * Math.max(0, Math.sin(clock * 0.9 + s.calm * 3)) * -0.16;
-    s.act = g.says === s ? 'talk' : s.pose === 'chair' ? 'lap' : s.look.wear === 'hoodie' || s.look.wear === 'coat' || s.look.wear === 'jacket' ? (s.calm > 5 && !s.pose ? 'pockets' : undefined) : undefined;
+    s.act = g.says === s ? 'talk' : s.pose === 'chair' ? 'lap' : s.look.wear === 'coat' || s.look.wear === 'jacket' ? (s.calm > 5 && !s.pose ? 'pockets' : undefined) : undefined;
   };
 
   // --- Soft shadows for those too far away for real ones ---
