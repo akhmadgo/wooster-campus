@@ -365,8 +365,17 @@ export function fields({ D, ground, U, collide, scene }) {
     collide.pin(X, Z, 0.45);
     return f;
   });
-  board(G, B, 392.5, -207, ground.sample(392.5, -207), -Math.PI / 2, ['L.C. Boles Golf Course', 'Holes 1, 2 and 9'], 2.8);
+  board(G, B, 392.5, -207, ground.sample(392.5, -207), -Math.PI / 2, ['L.C. Boles Golf Course', 'Nine holes'], 2.8);
   collide.pin(392.5, -207, 0.7);
+
+  for (const p of GOLF.water) {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2),
+      m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#26352f', roughness: 0.12, metalness: 0.1, envMapIntensity: 1.1 }));
+    m.position.y = p.y;
+    m.receiveShadow = true;
+    G.add(m);
+    p.forEach((q, i) => collide.solid(...q, ...p[(i + 1) % p.length], -1e3, p.y + 1.2));
+  }
 
   // --- Playing fields as draped, painted sheets ---
   const drape = (cx, cz, a, w, d, tex) => {

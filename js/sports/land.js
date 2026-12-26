@@ -1,4 +1,5 @@
-// The ground of the golf course and tennis courts: a second piece of terrain that joins the campus along Gasche Street.
+// The ground of the golf course and tennis courts: a second piece of terrain that joins the campus along Gasche Street,
+// and a third one for holes 3 to 8, which joins the second along Palmer Street.
 import * as THREE from 'three';
 import * as W from '../world.js';
 import { inPoly, edgeDist } from '../geo.js';
@@ -7,24 +8,34 @@ import { TRACK, COURTS, GOLF, PAVED } from './places.js';
 
 const SEAM = 428; // west of this line the new sheet lies over the campus terrain
 
-const file = fetch('campus-east.json').then((r) => r.json()); // asked for at once, with campus.json
-file.catch(() => {});
+const get = (f) => {
+    const p = fetch(f).then((r) => r.json()); // asked for at once, with campus.json
+    p.catch(() => {});
+    return p;
+  },
+  file = get('campus-east.json'),
+  file2 = get('campus-far.json');
 
-// Adds the trees, streets and houses of the eastern piece to the map data
+// Adds the trees, streets and houses of the eastern pieces to the map data
 export async function loadEast(D) {
-  const E = await file;
+  const E = await file,
+    F = await file2;
   D.trees = D.trees.filter((t) => !(t[0] > 390 && t[1] > -318 && t[1] < -224)); // these made way for the tennis courts
-  D.trees.push(...E.trees);
-  D.ways.push(...E.ways);
+  D.trees.push(...E.trees, ...F.trees);
+  D.ways.push(...E.ways, ...F.ways);
   D.b.push(...E.b);
   D.areas.push({ k: 'parking', n: '', p: PAVED.asphalt[1] });
   D.east = E.t;
+  D.far = F.t;
 }
 
-// Levels the track and the courts, then makes ground.sample work across both pieces
+// Levels the track and the courts, then makes ground.sample work across all three pieces
 export function joinLand(ground, D) {
   const east = W.terrain(D.east, []),
-    box = [east.x0, east.z0, east.x0 + east.w, east.z0 + east.d];
+    far = W.terrain(D.far, []),
+    around = (g) => [g.x0, g.z0, g.x0 + g.w, g.z0 + g.d],
+    box = around(east),
+    box2 = around(far);
   ground.reshape(TRACK.x - 100, TRACK.z - 100, TRACK.x + 100, TRACK.z + 100, (x, z, y) => {
     const d = TRACK.out(x, z) - TRACK.lanes * TRACK.wide;
     return d > 6 ? y : TRACK.y - 0.025 + (y - TRACK.y) * smooth(1.6, 6, d);
@@ -44,19 +55,62 @@ export function joinLand(ground, D) {
       Z = b.map((p) => p[1]);
     east.reshape(Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z), (x, z, y) => (inPoly(x, z, b) ? y - 0.42 * smooth(0, 1.6, edgeDist(x, z, b)) : y));
   }
+  for (const p of GOLF.water) {
+    // a flat pond in a shallow bowl
+    p.y = Math.min(...p.map((q) => far.sample(...q))) - 0.12;
+    const X = p.map((q) => q[0]),
+      Z = p.map((q) => q[1]);
+    far.reshape(Math.min(...X) - 3, Math.min(...Z) - 3, Math.max(...X) + 3, Math.max(...Z) + 3, (x, z, y) => {
+      const d = edgeDist(x, z, p);
+      return inPoly(x, z, p) ? Math.min(y, p.y - 0.9 * smooth(0, 3, d)) : d < 2.5 ? Math.max(Math.min(y, p.y + 0.12 + d * 0.3), p.y + 0.05) : y;
+    });
+  }
+  // where the second sheet lies over the third, the third is out of sight; along the edge they are the same
+  far.reshape(box2[0], box2[1], box[2], box[3], (x, z, y) => east.sample(x, z) - (x < box[2] - 1 && z < box[3] - 1 ? 0.9 : 0));
   // out of sight below the new sheet
   ground.reshape(box[0] + 2, box[1] + 2, SEAM + 2, box[3] - 2, (x, z, y) => Math.min(y, east.sample(x, z)) - (x > SEAM ? 0.03 : 0.9));
-  const over = (x, z) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3];
-  ground.sample = (x, z) => (over(x, z) ? east.sample(x, z) : old(x, z));
+  const on = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3],
+    // The streets between Gasche and Palmer Street south of the course are not surveyed: their ground is drawn from edge to edge
+    gap = [ground.x0 + ground.w, box[3], box2[0], box2[3]],
+    fill = (x, z) => {
+      const u = (x - gap[0]) / (gap[2] - gap[0]),
+        v = (z - gap[1]) / (gap[3] - gap[1]),
+        a = old(gap[0], gap[1]),
+        b = far.sample(gap[2], gap[1]),
+        c = old(gap[0], gap[3]),
+        d = far.sample(gap[2], gap[3]);
+      return (
+        (1 - u) * old(gap[0], z) + u * far.sample(gap[2], z) + (1 - v) * east.sample(x, gap[1]) + v * (c + (d - c) * u) - ((1 - u) * (1 - v) * a + u * (1 - v) * b + (1 - u) * v * c + u * v * d)
+      );
+    },
+    over = (x, z) => on(box, x, z) || on(box2, x, z),
+    home = around(ground),
+    // The flat land around keeps the height of the edge it starts from, see apron()
+    beyond = (x, z) => {
+      let a = 0,
+        b = 1;
+      for (let i = 0; i < 16; i++) {
+        const m = (a + b) / 2,
+          u = x * m,
+          v = z / (1 + 0.9 * (1 / m - 1));
+        if (on(home, u, v) || over(u, v) || on(gap, u, v)) a = m;
+        else b = m;
+      }
+      return ground.sample(x * a, z / (1 + 0.9 * (1 / a - 1)));
+    };
+  ground.sample = (x, z) => (on(box, x, z) ? east.sample(x, z) : on(box2, x, z) ? far.sample(x, z) : on(gap, x, z) ? fill(x, z) : on(home, x, z) ? old(x, z) : beyond(x, z));
   // where you can go
-  ground.within = (x, z, m = 0) => (Math.abs(x) < 420 - m && Math.abs(z) < 515 - m) || (x > 378 + m && x < 796 - m && z > -326 + m && z < 94 - m);
+  ground.within = (x, z, m = 0) =>
+    (Math.abs(x) < 420 - m && Math.abs(z) < 515 - m) || (x > 378 + m && x < 796 - m && z > -326 + m && z < 94 - m) || (x > (z > 94 - m ? 780 : 770) + m && x < 1174 - m && z > -326 + m && z < 454 - m);
   ground.east = east;
+  ground.far = far;
+  ground.gap = gap;
   ground.over = over;
   ground.edge = [[388, box[1]], [box[0] + 60, box[1]], [box[0] + 60, box[3]], [388, box[3]]]; // no grass blades here: they only know the campus heights
   return east;
 }
 
-// Ground cover of the new sheet. First canvas: red concrete, green brick, blue asphalt, as on the campus. Second: red fairway, green green, blue sand.
+// Ground cover of a new sheet. First canvas: red concrete, green brick, blue asphalt, as on the campus. Second: red fairway, green green, blue sand.
 const covers = (D, east, k) => {
   const make = () => {
     const c = document.createElement('canvas');
@@ -97,6 +151,7 @@ const covers = (D, east, k) => {
   for (const p of PAVED.asphalt) fill(a, p, '#00f');
   for (const p of PAVED.concrete) fill(a, p, '#f00');
   for (const p of PAVED.gravel) fill(b, p, '#00f');
+  for (const p of PAVED.dirt) line(b, p, 3.2, '#00f');
   a.lineCap = 'round';
   for (const w of near) if (!foot(w)) line(a, w.p, w.w, '#00f');
   for (const w of near) if (foot(w)) line(a, w.p, w.w, '#f00');
@@ -115,10 +170,8 @@ const covers = (D, east, k) => {
   return [a.canvas, b.canvas];
 };
 
-export function eastMesh(D, ground, land, U, coarse) {
-  const east = ground.east,
-    base = land.children[0].material,
-    [a, b] = covers(D, east, coarse ? 2 : 4),
+const sheet = (D, east, base, k) => {
+  const [a, b] = covers(D, east, k),
     tex = (c) => {
       const t = new THREE.CanvasTexture(c);
       t.flipY = false;
@@ -152,28 +205,55 @@ export function eastMesh(D, ground, land, U, coarse) {
     );
   };
   mat.customProgramCacheKey = () => 'east-ground';
-  const g = east.mesh(mat);
-  // One flat apron around both pieces, in place of the campus one
-  for (const o of [land, g]) {
+  return east.mesh(mat);
+};
+
+export function eastMesh(D, ground, land, U, coarse) {
+  const base = land.children[0].material,
+    g = sheet(D, ground.east, base, coarse ? 2 : 4),
+    f = sheet(D, ground.far, base, coarse ? 1.5 : 3);
+  // One flat apron around all pieces, in place of the campus one
+  for (const o of [land, g, f]) {
     const last = o.children[o.children.length - 1];
     o.remove(last);
     last.geometry.dispose();
   }
-  land.add(apron(ground, base));
+  land.add(apron(ground, base), between(ground, base));
   land.userData.east = g;
   const near = land.userData.update;
   land.userData.update = (x, z) => {
     near(x, z);
     g.userData.update(x, z);
+    f.userData.update(x, z);
   };
   g.name = 'east';
-  land.add(g);
+  f.name = 'far';
+  land.add(g, f);
 }
 
-// Flat land beyond both surveys
+// The unsurveyed block between the pieces
+const between = (ground, mat) => {
+  const [x0, z0, x1, z1] = ground.gap,
+    nx = 18,
+    nz = 20,
+    g = new THREE.PlaneGeometry(1, 1, nx, nz),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = x0 + (x1 - x0) * (p.getX(i) + 0.5),
+      z = z0 + (z1 - z0) * (0.5 - p.getY(i));
+    p.setXYZ(i, x, ground.sample(x, z) - 0.04, z);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.receiveShadow = true;
+  m.layers.set(1);
+  return m;
+};
+
+// Flat land beyond the surveys
 const apron = (ground, mat) => {
   const M = ground,
-    E = ground.east,
+    E = ground.far,
     x1 = M.x0 + M.w,
     z1 = M.z0 + M.d,
     ex = E.x0 + E.w,

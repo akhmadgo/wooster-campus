@@ -20,10 +20,15 @@ const strips = ([x0, z0, x1, z1, hw]) => {
 };
 
 export function terrain(t, blds) {
-  const raw = Uint8Array.from(atob(t.b), (c) => c.charCodeAt(0)),
-    u = new Uint16Array(raw.buffer),
-    h = Float32Array.from(u, (v) => v / 100 + 290),
-    { x0, z0, s, nx, nz } = t;
+  const raw = Uint8Array.from(atob(t.b || t.d), (c) => c.charCodeAt(0)),
+    { x0, z0, s, nx, nz } = t,
+    h = new Float32Array(nx * nz);
+  if (t.b) new Uint16Array(raw.buffer).forEach((v, i) => (h[i] = v / 100 + 290));
+  else {
+    // the first height of each row, then steps of one byte
+    const step = new Int8Array(raw.buffer);
+    for (let j = 0, o = 0; j < nz; j++) for (let i = 0, v = t.a[j]; i < nx; i++, o++) h[o] = (v += i ? step[o] : 0) / 100 + 290;
+  }
   const sample = (x, z) => {
     const a = Math.max(0, Math.min(nx - 1.001, (x - x0) / s)),
       b = Math.max(0, Math.min(nz - 1.001, (z - z0) / s)),
