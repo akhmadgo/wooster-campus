@@ -28,6 +28,7 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 - `js/facades.js`: what each building looks like outside (brick, windows, gables, doors). Fix a wrong facade here.
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
+- `js/library-plans.js`: rooms of the libraries, Lowry and Ebert as rectangles; `js/library.js` builds them, `js/library-rooms.js` and `js/commons.js` furnish them, `js/signs.js` draws the signs, `js/punch.js` cuts the ground above basements
 - `js/interior-kit.js`: building blocks and the look of each hall; `js/furniture.js`, `js/interior-textures.js`: models and materials
 - `js/exterior.js`, `js/world.js`: geometry outside
 - `js/main.js`: loading, light, map, frame loop
@@ -43,7 +44,7 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 
 ## Accuracy
 
-Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. The interiors of Douglass and Bornhuetter and of all non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
+Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. Andrews, Gault and Timken libraries follow the floor maps the library publishes; furniture there follows photographs, and the call numbers on the shelves are only spread evenly. The interiors of Douglass, Bornhuetter and all other non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
 
 Finishes and furniture styles in Andrews, Armington, Babcock, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
 
