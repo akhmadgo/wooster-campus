@@ -220,7 +220,7 @@ export function createCollision(ground, list, boxD) {
     for (const c of cand)
       if (c <= y + 1.05) low = Math.max(low, c);
       else if (b) high = Math.min(high, c - 0.36);
-    if (bl) high = Math.min(high, bl.f0 + bl.n * bl.h - 0.24);
+    if (bl) high = Math.min(high, bl.f0 + bl.n * bl.h + (y > bl.f0 + bl.n * bl.h - 1.2 && bl.spec?.lofts ? 1.9 : -0.24));
     return [low, high];
   };
   return { solid, gate, pin, movers, pushOut, hull, building, standing, footing, sweep, headroom };

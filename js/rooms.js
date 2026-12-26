@@ -28,7 +28,7 @@ function bedding(kit, f, bare) {
   const n = kit.rnd() < (bare || 0) ? 'beddingBare' : kit.pick(['beddingMade', 'beddingMade', 'beddingCosy', 'beddingMessy']);
   f.add(n, { y: 0.36, k: kit.pick(DUVET), cell: kit.pick(CLOTH) });
 }
-function bed(kit, f, kind = 'bed') {
+export function bed(kit, f, kind = 'bed') {
   const S = kit.S;
   f.add(kind, { k: S.wood }).block(0.5, 1.03, kind === 'bed' ? 0.9 : 1.9);
   if (kind === 'bed') {
@@ -73,6 +73,21 @@ function bookcase(kit, f) {
   f.add('bookcase', { k: kit.S.wood }).block(0.4, 0.14, 0.95);
   if (kit.rnd() < 0.6) f.add('plant', { y: 0.92, x: 0.15, k: kit.pick(POTS) });
   if (kit.S.lived && kit.rnd() < 0.6) f.add('lights', { y: 0.93, z: 0.145, s: [0.78, 1.6, 1] });
+}
+
+// A triple with a flight up to its loft on side sd: the way to the foot of the flight stays free.
+export function loftRoom(kit, r, sd) {
+  const s = -sd,
+    end = r.back - 0.13,
+    wall = r.wall[s > 0 ? 1 : 0];
+  bed(kit, kit.at(r, s * (wall - 0.515), end - 1.03, OUT), 'bunk');
+  desk(kit, sideAt(kit, r, s, end - 2.75, 0.62));
+  fridge(kit, sideAt(kit, r, s, end - 3.62, 0.52));
+  desk(kit, kit.at(r, sd * (r.wall[sd > 0 ? 1 : 0] - 0.75), end - 0.32, OUT), { hutch: false });
+  const [cell, k] = kit.pick(RUGS);
+  kit.at(r, s * 0.1, end - 1.9, 0).add('rug', { k, cell, s: [1, 0.013, 1.6] });
+  for (const v of [end - 2.5, end - 3.3])
+    kit.at(r, sd * (r.wall[sd > 0 ? 1 : 0] - 0.004), v + 1.4, (-sd * Math.PI) / 2).add('poster', { y: 1.35, s: [0.42, 0.58, 1], cell: poster((kit.rnd() * 16) | 0), k: BLACK });
 }
 
 export function bedroom(kit, r) {

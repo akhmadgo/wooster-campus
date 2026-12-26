@@ -1,4 +1,5 @@
 // Turns a building's data plus its plan into floors, rooms, windows and doors in world coordinates.
+import { curl, loftFlight, onLoft } from './brush.js';
 import { B } from './plans.js';
 import { inPoly } from './geo.js';
 import { addPlan, planFloors } from './library-plans.js';
@@ -387,7 +388,7 @@ export function layout(D) {
         [t0, s1],
       ].map(([t, s]) => [F.a[0] + F.d[0] * t + F.n[0] * s, F.a[1] + F.d[1] * t + F.n[1] * s]);
     }
-    b.zones.push({ ...z, poly, from: z.from || 0, to: z.floors || S.n });
+    b.zones.push({ ...z, poly, from: z.from || 0, to: z.floors || S.n, curl: z.curl && curl(...z.curl) });
     if (z.rake) {
       // A floor that slopes down towards a stage, level again at a side door
       const { at, sink, r0, r1, door } = z.rake,
@@ -481,6 +482,12 @@ export function layout(D) {
     for (const q of b.rooms) if (q.wing === r.wing && q.side === r.side && (q.floor === k || q.floor === k + 1) && Math.abs(q.t0 - r.t0) < 0.3 && Math.abs(q.t1 - r.t1) < 0.3) q.flight = f;
     return f;
   });
+  for (const num in S.lofts || {}) {
+    const r = b.rooms.find((q) => q.num === num),
+      sd = S.lofts[num];
+    r.dx = -sd * (r.W / 2 - 0.75); // the door is beside the flight
+    b.flights.push((r.flight = loftFlight(r, sd, b)));
+  }
   for (const r of b.stairs)
     if (!r.plan) {
       r.base = !b.stairs.some((q) => q.floor === r.floor - 1 && Math.hypot(q.c[0] - r.c[0], q.c[1] - r.c[1]) < 0.3); // nothing below it
@@ -563,11 +570,19 @@ export function floorsAt(b, x, z, out) {
     hit = true;
   }
   if (hit || b.plan) return;
+  for (const { curl: c } of b.zones)
+    if (c?.open(x, z)) {
+      const f = c.climb(x, z);
+      out.push(f == null ? b.f0 : b.f0 + f * b.h);
+      return;
+    }
   for (const f of b.flights) {
     const px = x - f.r.c[0],
       pz = z - f.r.c[1],
       v = px * f.r.dv[0] + pz * f.r.dv[1];
+    if (f.loft && onLoft(f, x, z)) out.push(f.top);
     if (Math.abs(px * f.r.du[0] + pz * f.r.du[1] - f.u) > f.w / 2 || v > f.v0 || v < f.v1) continue;
+    if (out[out.length - 1] === f.top) out.pop();
     for (let k = 0; k < b.n; k++) if (k !== f.k + 1) out.push(k === f.k ? f.y + ((f.v0 - v) / (f.v0 - f.v1)) * b.h : b.f0 + k * b.h);
     return;
   }

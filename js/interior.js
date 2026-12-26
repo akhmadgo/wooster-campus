@@ -1,10 +1,11 @@
 // Interiors: walls, floors, ceilings, doors and stairs from the plan, then furniture. Built when you come close.
+import { curledStairs, loft } from './brush.js';
 import * as THREE from 'three';
 import { inPoly, edgeDist } from './geo.js';
 import { Kit, IN, OUT, TONE, col, shade, plateMesh } from './interior-kit.js';
 import { poster, prepareMaterials } from './interior-textures.js';
 import { prepareModels } from './furniture.js';
-import { furnish, windows } from './rooms.js';
+import { furnish, loftRoom, windows } from './rooms.js';
 import { hall, archway, HALLS } from './halls.js';
 import { library } from './library.js';
 import { slots } from './cafe.js';
@@ -479,7 +480,10 @@ function room(kit, r, prev, next, w) {
     wall[i] = (W - m) / 2;
     const part = { ...r, c, W: W - m, wall, plain: r.plain.map((q, j) => q && j !== i) }; // nothing hangs over the flight
     lights(kit, part);
-    furnish(kit, part);
+    if (F.loft) {
+      loftRoom(kit, r, F.sd);
+      loft(kit, F, around);
+    } else furnish(kit, part);
     return;
   }
   lights(kit, r);
@@ -767,8 +771,8 @@ function* zone(kit, z, fi) {
   kit.seed(k + fi + (z.part ?? P[0][0]));
   if (kit.build) {
     if (b.rake) yield* raked(kit, P);
-    else kit.buf(F.floor).poly(P, y + (z.poly.length && k === 'landing' ? -0.002 : 0), true, F.floorK ? col(F.floorK) : [1, 1, 1], 1);
-    kit.buf(F.ceil).poly(P, y + ceil, false, F.ceilK ? col(F.ceilK) : CEIL, 1);
+    else kit.buf(F.floor).poly(z.curl && fi ? z.curl.upper : P, y + (z.poly.length && k === 'landing' ? -0.002 : 0), true, F.floorK ? col(F.floorK) : [1, 1, 1], 1);
+    kit.buf(F.ceil).poly(z.curl && !fi ? z.curl.upper : P, y + ceil, false, F.ceilK ? col(F.ceilK) : CEIL, 1);
   }
   const X = P.map((p) => p[0]),
     Z = P.map((p) => p[1]),
@@ -779,9 +783,10 @@ function* zone(kit, z, fi) {
     for (let j = 0; j < nz; j++) {
       const x = x0 + ((x1 - x0) * (i + 0.5)) / nx,
         q = z0 + ((z1 - z0) * (j + 0.5)) / nz;
-      if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.5) kit.frame(x, y + ceil, q).add(F.light, { s: ['gym', 'track', 'pool'].includes(k) ? [2.6, 2, 2.6] : 1 });
+      if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.5 && !(z.curl?.open(x, q) && !fi)) kit.frame(x, y + ceil, q).add(F.light, { s: ['gym', 'track', 'pool'].includes(k) ? [2.6, 2, 2.6] : 1 });
     }
-  if (!z.plain) hall(kit, z, y, fi, ceil);
+  if (z.curl && !fi) curledStairs(kit, z.curl, y);
+  if (!z.plain) hall(kit, z.curl ? { ...z, poly: z.curl.room } : z, y, fi, ceil);
 }
 // A sloping floor, cut to the outline of the hall
 function* raked(kit, P) {
@@ -870,7 +875,7 @@ function outside(kit, s, fi) {
         y1,
         holes.map((h) => ({ ...h, u0: h.u0 - u0, u1: h.u1 - u0 })),
         fin.wall,
-        Math.abs(y0 - b.f0 - fi * b.h) < 0.05 ? col(S.base) : null,
+        Math.abs(y0 - b.f0 - fi * b.h) < 0.05 && !(fi && b.zones.some((z) => z.curl?.open(...at((u0 + u1) / 2, 0.4)))) ? col(S.base) : null,
       );
     };
   for (const [, u0, u1] of claims) {

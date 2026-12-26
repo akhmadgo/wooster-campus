@@ -42,6 +42,7 @@ Pick one under Sports on the map, or walk there. F starts, Esc or the Leave butt
 - `js/layout.js`: turns plans into rooms, stairs, windows and doors
 - `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
 - `js/library-plans.js`: rooms of the libraries, Lowry and Ebert as rectangles; `js/library.js` builds them, `js/library-rooms.js` and `js/commons.js` furnish them, `js/signs.js` draws the signs, `js/punch.js` cuts the ground above basements
+- `js/brush.js`: Brush Hall's curved stairs and lofts
 - `js/cafe.js`, `js/cafe-room.js`: Kauke's lower level, the café and its terrace
 - `js/interior-kit.js`: building blocks and the look of each hall; `js/furniture.js`, `js/interior-textures.js`: models and materials
 - `js/exterior.js`, `js/world.js`: geometry outside
@@ -74,7 +75,9 @@ The three libraries follow the floor maps the library publishes, with finishes f
 
 Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers and fairways are traced, and the shape of the ground is surveyed; how deep the bunkers are and how fast the greens roll is guessed. Hole 1 is 253 yards here, shorter than on the college's card. Holes 3 to 8 are not modelled.
 
-Known gaps: curved, corner and spiral stairs are drawn as straight ones (Brush, Babcock's north stair); the middle of Luce's third floor is approximate; Andrews' lift has doors on the first floor only; the attic floor of Gault Manor (12 student rooms) and its ground-floor entrance, the Compton rooms above Kittredge and seven of its corner rooms are missing; Kenarden's basement has only its north wing; basement ceilings are as high as those upstairs, and the size and height of basement windows are guesses; Bissman's rooms are shown as singles although an older plan marks many for two.
+Brush's curved end stairs and the flights to the lofts follow the architects' plans; their rails and the furniture in the lofts are guesses.
+
+Known gaps: corner and spiral stairs are drawn as straight ones (Babcock's north stair); the middle of Luce's third floor is approximate; Andrews' lift has doors on the first floor only; the attic floor of Gault Manor (12 student rooms) and its ground-floor entrance, the Compton rooms above Kittredge and seven of its corner rooms are missing; Kenarden's basement has only its north wing; basement ceilings are as high as those upstairs, and the size and height of basement windows are guesses; Bissman's rooms are shown as singles although an older plan marks many for two.
 
 ## Data credits
 
