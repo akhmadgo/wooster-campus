@@ -22,11 +22,11 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 ## Controls
 
-Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press E to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
+Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
 ## Sports
 
-Pick one under Sports on the map, or walk there. E starts, Esc or the Leave button ends.
+Pick one under Sports on the map, or walk there. F starts, Esc or the Leave button ends.
 
 - **Track** at Papp Stadium: 100, 400 or 800 m against three runners. You keep your lane; hold Space (or the button) to sprint.
 - **Golf** on holes 1, 2 and 9 of L.C. Boles: left and right aim, hold Space and let go at the gold mark, C changes the club. Go to the ball on foot, by cart, or straight away with G.

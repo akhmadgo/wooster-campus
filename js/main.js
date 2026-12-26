@@ -14,7 +14,7 @@ import { createCollision } from './collide.js';
 import { createPlayer } from './player.js';
 import { createTour } from './tour.js';
 import { trees as plantTrees, SHRUB } from './trees.js';
-import { G, scenery, sunlight } from './render.js';
+import { G, scenery, sunlight, settle } from './render.js';
 import { skyLight, skyUniforms } from './sky.js';
 import { streamer } from './stream.js';
 import { loadEast, joinLand, eastMesh } from './sports/land.js';
@@ -58,7 +58,10 @@ async function boot(saved) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap; // filtering happens in render.js
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  let ratio = Math.min(devicePixelRatio, coarse ? 1.4 : 1.55);
+  // Sharpness: as high as this computer can draw at 60 frames a second, see sharpen()
+  const most = () => Math.min(devicePixelRatio, coarse ? 1.4 : 1.55, Math.sqrt(4.6e6 / (innerWidth * innerHeight))),
+    least = () => Math.min(0.9, most());
+  let ratio = most();
   renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(66, 1, 0.08, 2600);
@@ -818,9 +821,44 @@ async function boot(saved) {
     drawBig();
   };
   addEventListener('resize', size);
+  // Buildings, ground and trees stand still; doors do not
+  const moving = new Set(doors.map((d) => d.g));
+  for (const q of [campus, land, trees.group]) settle(q, moving);
   let last = performance.now(),
     acc = 0,
-    slow = 0;
+    sum = 0,
+    seen = 0,
+    fine = 0, // seconds without trouble
+    wait = 8, // how many of those before trying a sharper picture
+    before = 0, // frame time before the last step down
+    vain = 0; // steps down that did not help
+  const sharpen = (raw) => {
+    if (raw > 400 || document.hidden) return; // a pause, not a slow picture
+    sum += Math.min(raw, 100);
+    if (++seen < 40) return;
+    const ms = sum / seen;
+    fine += sum / 1000;
+    sum = seen = 0;
+    let to = ratio;
+    if (ms > 19.5) {
+      if (before) vain = ms > before * 0.94 ? vain + 1 : 0;
+      if (fine < 4 && !before) wait = Math.min(60, wait * 2); // the last step up was too much
+      before = ms;
+      fine = 0;
+      // the processor is the slow part, or the screen itself runs at 30: keep the picture sharp
+      if (vain > 2) return;
+      to = Math.max(least(), ratio * Math.max(0.74, Math.min(0.93, Math.sqrt(15 / ms))));
+    } else {
+      before = vain = 0;
+      if (fine > wait) {
+        fine = 0;
+        to = Math.min(most(), ratio * 1.1);
+      }
+    }
+    if (Math.abs(to - ratio) < 0.01) return;
+    ratio = to;
+    renderer.setPixelRatio(ratio);
+  };
   const frameFn = (now) => {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // the first frame can carry an earlier time stamp
     const raw = now - last;
@@ -900,14 +938,7 @@ async function boot(saved) {
         mini();
       }
     }
-    if (raw > 34 && raw < 400 && playing) {
-      if (++slow > 50 && ratio > 0.8) {
-        slow = 0;
-        ratio *= 0.85;
-        renderer.setPixelRatio(ratio);
-        size();
-      }
-    } else slow = Math.max(0, slow - 1);
+    sharpen(raw);
     renderer.render(scene, cam);
     requestAnimationFrame(frameFn);
   };

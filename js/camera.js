@@ -58,6 +58,8 @@ export function createCamera(cam, collide, ground, calm) {
       cs = Math.cos(t.yaw),
       cp = Math.cos(pitch),
       r = t.mode === 'cart' ? 0.28 : 0.17;
+    // in a jump the camera comes along, from behind only partly
+    y += (t.rise || 0) * (t.mode === 'first' ? 1 : 0.55);
     if (t.mode === 'first' && !calm) y += Math.sin(t.bob * 4.4) * 0.016;
     if (s.back > 0.02) {
       // sideways first, then back; close in at once, ease out slowly

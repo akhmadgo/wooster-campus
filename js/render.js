@@ -43,6 +43,14 @@ void nearClear(vec3 v){
       if(k<fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))) discard; }
   }
 }`;
+// For things that never move: their place is worked out once instead of every frame. `moving` lists what is left alone.
+export const settle = (root, moving) => {
+  if (moving?.has(root)) return;
+  root.updateMatrix();
+  root.matrixAutoUpdate = false;
+  root.matrixWorldNeedsUpdate = true;
+  for (const q of root.children) settle(q, moving);
+};
 export const seeThrough = (m) => {
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + NEAR_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\nnearClear(vViewPosition);');

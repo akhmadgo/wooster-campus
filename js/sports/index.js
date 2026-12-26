@@ -69,7 +69,7 @@ export function createSports({ player, ground, collide, scene, trees, coarse, ca
     g.start(...a);
   };
   const at = (x, z, m) => Math.hypot(me.x - x, me.z - z) < m;
-  // What pressing E would start where you stand
+  // What pressing F would start where you stand
   const offer = () => {
     if (now) return now.offer?.() || null;
     if (me.b) return null;

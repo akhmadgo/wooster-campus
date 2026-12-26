@@ -1,5 +1,6 @@
 // Builds hall interiors ahead of time, a slice per frame, so walking up to a door never stalls.
 import * as THREE from 'three';
+import { settle } from './render.js';
 
 // open(b) returns either {M, plates} or a generator that yields between rooms and returns that.
 // finish(b, result) is a generator that yields after each mesh it adds to b.mesh.
@@ -19,6 +20,7 @@ export function streamer({ list, dist, open, finish, scene, drop, changed, keep 
     },
     end = (j) => {
       while (!j.run.next().done);
+      settle(j.b.mesh);
       j.b.ready = true;
     },
     show = (b, on) => {
@@ -72,6 +74,7 @@ export function streamer({ list, dist, open, finish, scene, drop, changed, keep 
         const r = job.run.next();
         if (r.value === 'frame') return;
         if (r.done) {
+          settle(job.b.mesh);
           job.b.ready = true;
           job = null;
           return;

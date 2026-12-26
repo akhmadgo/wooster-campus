@@ -36,7 +36,7 @@ const CARTS = [
 export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport, surface, air }) {
   const V = $('view'),
     // heading: the way the body faces (0 = +z); yaw: the way you look (0 = -z)
-    me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0, heading: 0, cart: null },
+    me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0, heading: 0, cart: null, air: 0, vy: 0, up: false }, // air: height above the ground while jumping
     look = readLook(),
     avatar = createAvatar(look, !coarse),
     follow = createCamera(cam, collide, ground, calm),
@@ -66,6 +66,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   };
   const place = (x, z, yaw, y, pitch = 0.02) => {
     if (me.cart) leave();
+    ground0();
     me.x = x;
     me.z = z;
     me.yaw = yaw;
@@ -78,6 +79,43 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     avatar.still();
     follow.cut();
     onTeleport(x, z);
+  };
+
+  // --- Jumping: about 55 cm high, a little over half a second ---
+  let wish = 0; // seconds for which a press just before landing still counts
+  const ground0 = () => {
+    me.air = me.vy = wish = 0;
+    me.up = false;
+  };
+  const hop = () => {
+    if (!playing || busy() || me.cart || game?.busy || tour?.on()) return;
+    wish = 0.13;
+  };
+  const fly = (dt, from) => {
+    if (!me.up) {
+      if (wish <= 0) return;
+      wish = 0;
+      me.up = true;
+      me.vy = 3.65;
+      from = me.y;
+      sound.play('step-' + surface(me.x, me.z, me), { at: [me.x, me.y, me.z], power: 0.3, gain: 0.7 });
+    }
+    wish -= dt;
+    // the ground may rise or fall under you meanwhile
+    me.air += from - me.y + me.vy * dt - 6 * dt * dt;
+    me.vy -= 12 * dt;
+    if (me.b && me.vy > 0) {
+      const over = me.y + me.air + 1.84 - collide.headroom(me.x, me.z, me.y)[1];
+      if (over > 0) {
+        me.air = Math.max(0, me.air - over);
+        me.vy = 0;
+      }
+    }
+    if (me.air > 0) return;
+    sound.play('step-' + surface(me.x, me.z, me), { at: [me.x, me.y, me.z], power: clamp(-me.vy / 5, 0.3, 1), gain: 0.95 });
+    me.air = me.vy = 0;
+    me.up = false;
+    down[0] = down[1] = true;
   };
 
   // A free spot a few steps inside a room, so that the camera has space behind you
@@ -111,6 +149,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   const getIn = (c = carts.nearest(me.x, me.z, 1.5)) => {
     if (!c || me.cart || me.b) return false;
     boarded = [me.x, me.z];
+    ground0();
     me.cart = c;
     c.off = true; // no longer an obstacle to its own driver
     me.vx = me.vz = 0;
@@ -121,7 +160,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     avatar.group.rotation.set(0, 0, 0);
     sound.play('seat');
     if (coarse) hint('Push the left thumb up to go, pull it down to brake and back up. Left and right steer.', 7000);
-    else hint('Up arrow goes, down arrow brakes and backs up, left and right steer. Press E to get out.', 7000);
+    else hint('Up arrow goes, down arrow brakes and backs up, left and right steer. Press F to get out.', 7000);
     refresh();
     return true;
   };
@@ -199,6 +238,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       if (tour?.on() && !/Shift|Space/.test(e.code)) tour.end();
     }
     if (e.repeat) return;
+    if (e.code === 'Space') hop();
     if (e.code === 'KeyE' || e.code === 'KeyF') act();
     if (e.code === 'KeyR') repair();
     if (e.code === 'KeyV' || e.code === 'KeyC') setView(view === 'first' ? 'third' : 'first');
@@ -309,6 +349,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       else if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? 'Get out' : '';
       else if (!me.b && carts.nearest(me.x, me.z, 1.5)) t = 'Get in the cart';
     }
+    $('jumpBtn').hidden = !playing || !!me.cart || !!game?.busy || !!tour?.on() || busy();
     const hurt = !!me.cart && me.cart.health < 0.995 && !tour?.on() && !busy();
     $('wear').hidden = !hurt;
     if (hurt) {
@@ -325,6 +366,10 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     repair();
     V.focus({ preventScroll: true });
   };
+  $('jumpBtn').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    hop();
+  });
   $('act').onclick = () => {
     act();
     V.focus({ preventScroll: true });
@@ -428,7 +473,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     if (!playing || busy() || dt <= 0) return;
     const on = (...k) => (k.some((q) => keys[q]) ? 1 : 0),
       ahead = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - (stick ? stick.dy : 0);
-    if (game?.step?.(dt, { ahead, side: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + (stick ? stick.dx : 0) })) return;
+    if (game?.step?.(dt, { ahead, side: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + (stick ? stick.dx : 0) })) return ground0();
     if (me.cart) {
       const c = me.cart,
         left = on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight') - (stick ? stick.dx : 0);
@@ -446,7 +491,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       motor.set(c.v, c.health > 0 ? Math.abs(ahead) : 0);
       if (c.health <= 0 && !c.told) {
         c.told = true;
-        hint(coarse ? 'The cart broke down. Tap Fix the cart, or get out and find another.' : 'The cart broke down. Press R to fix it, or E to get out and find another.', 8000);
+        hint(coarse ? 'The cart broke down. Tap Fix the cart, or get out and find another.' : 'The cart broke down. Press R to fix it, or F to get out and find another.', 8000);
       }
       me.x = c.x;
       me.z = c.z;
@@ -481,7 +526,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       cs = Math.cos(me.yaw),
       wx = l > 0.05 ? ((-sn * ahead + cs * side) / l) * sp : 0,
       wz = l > 0.05 ? ((-cs * ahead - sn * side) / l) * sp : 0,
-      a = 1 - Math.exp(-dt * (l > 0.05 ? 9 : 13));
+      a = 1 - Math.exp(-dt * (me.up ? 1.6 : l > 0.05 ? 9 : 13)); // in the air you mostly keep going
     me.vx += (wx - me.vx) * a;
     me.vz += (wz - me.vz) * a;
     const v = Math.hypot(me.vx, me.vz),
@@ -496,7 +541,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       me.vx += ((me.x - ox) / dt - me.vx) * 0.5;
       me.vz += ((me.z - oz) / dt - me.vz) * 0.5;
     }
-    me.bob += v * dt;
+    if (!me.up) me.bob += v * dt;
+    fly(dt, oy);
     // the body turns to where it is going, or with the view when you turn on the spot
     const want = l > 0.05 && v > 0.2 ? Math.atan2(wx, wz) : view === 'first' || Math.abs(turnV) > 0.4 ? me.yaw + Math.PI : me.heading,
       d = wrap(want - me.heading);
@@ -512,7 +558,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   const down = [true, true];
   const steps = () => {
     avatar.feet.forEach((f, i) => {
-      if (f.on && !down[i] && playing && !me.cart) {
+      if (f.on && !down[i] && playing && !me.cart && !me.up) {
         const v = Math.hypot(me.vx, me.vz);
         if (v > 0.3) sound.play('step-' + surface(f.x, f.z, me), { at: [f.x, f.y, f.z], power: clamp(v / 9, 0.12, 1), gain: 0.75 });
       }
@@ -543,7 +589,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       pose.heading = 0;
     } else {
       pose.sit = null;
-      Object.assign(pose, { x: me.x, y: me.y, z: me.z, heading: me.heading, vx: me.vx, vz: me.vz, lookYaw: me.yaw + Math.PI });
+      Object.assign(pose, { x: me.x, y: me.y + me.air, up: me.up, vy: me.vy, z: me.z, heading: me.heading, vx: me.vx, vz: me.vz, lookYaw: me.yaw + Math.PI });
     }
     if (!playing || dressing) {
       // facing you on the start screen and in the look panel
@@ -598,6 +644,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         yaw: me.yaw,
         pitch: me.pitch,
         bob: me.bob,
+        rise: me.air,
         speed: Math.hypot(me.vx, me.vz),
         mode: view === 'first' ? 'first' : c ? 'cart' : 'third',
         indoor: !!me.b && !archway(),

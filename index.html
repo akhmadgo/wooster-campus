@@ -24,8 +24,8 @@
       <div class="row"><button id="go" class="main" disabled>Loading campus…</button><button id="tourBtn" disabled>Guided tour</button><button id="lookBtn0" disabled>Choose how you look</button></div>
       <p class="how">
         <span class="desk"
-          ><b>Walk</b> with the arrow keys. <b>Look</b> around by holding a mouse button and moving the mouse. Hold <b>Shift</b> to run. Doors open by
-          themselves. Next to a golf cart, press <b>E</b> to get in and drive.</span
+          ><b>Walk</b> with the arrow keys. <b>Look</b> around by holding a mouse button and moving the mouse. Hold <b>Shift</b> to run, press <b>Space</b> to jump. Doors open by
+          themselves. Next to a golf cart, press <b>F</b> to get in and drive.</span
         ><span class="touch"
           ><b>Walk</b> by sliding your left thumb. <b>Look</b> by sliding your right thumb. Doors open by themselves. Next to a golf cart, tap the
           button to get in and drive.</span
@@ -59,8 +59,9 @@
       <div id="foot">
         <p id="hint" role="status"></p>
         <div id="wear" hidden><span id="wearText"></span><i><b id="wearBar"></b></i><button id="fixBtn"><kbd class="desk">R</kbd>Fix the cart</button></div>
-        <button id="act" class="main" hidden><kbd class="desk">E</kbd><span id="actText"></span></button>
+        <button id="act" class="main" hidden><kbd class="desk">F</kbd><span id="actText"></span></button>
       </div>
+      <button id="jumpBtn" class="touch" hidden>Jump</button>
       <div id="stick" aria-hidden="true"><i></i></div>
     </div>
 
@@ -76,16 +77,18 @@
       <dl class="desk">
         <dt>Walk</dt>
         <dd>Hold the up arrow. The left and right arrows turn you. Hold Shift to run.</dd>
+        <dt>Jump</dt>
+        <dd>Press the space bar.</dd>
         <dt>Look around</dt>
         <dd>Hold a mouse button and move the mouse. Or click once, and the mouse alone steers the view until you press Esc.</dd>
         <dt>Golf cart</dt>
-        <dd>Walk up to one and press E. Up arrow goes, down arrow brakes and backs up, left and right steer. Press E to stop and get out. Crashes damage it. Press R to fix it.</dd>
+        <dd>Walk up to one and press F. Up arrow goes, down arrow brakes and backs up, left and right steer. Press F to stop and get out. Crashes damage it. Press R to fix it.</dd>
         <dt>See yourself or not</dt>
         <dd>Press V to switch between seeing yourself and seeing through your own eyes. The mouse wheel moves the camera closer or further.</dd>
         <dt>Doors and stairs</dt>
         <dd>Doors open when you come near. Walk into a stairwell to go up.</dd>
         <dt>Sports</dt>
-        <dd>Run on the track, play tennis or golf. The map takes you there. Press E to start and Esc to leave.</dd>
+        <dd>Run on the track, play tennis or golf. The map takes you there. Press F to start and Esc to leave.</dd>
         <dt>Sound</dt>
         <dd>Press N to turn it off or on. In a cart, B sounds the horn.</dd>
         <dt>Map</dt>
@@ -94,6 +97,8 @@
       <dl class="touch">
         <dt>Walk</dt>
         <dd>Put your left thumb on the lower left and slide it up. Slide sideways to turn. Keep it pushed to walk faster.</dd>
+        <dt>Jump</dt>
+        <dd>Tap Jump.</dd>
         <dt>Look around</dt>
         <dd>Slide your right thumb across the picture.</dd>
         <dt>Golf cart</dt>

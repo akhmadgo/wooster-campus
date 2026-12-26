@@ -117,7 +117,7 @@ export function createRig(look) {
   const foot = (s) => ({ s, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, on: true, t: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fp: 0, tx: 0, ty: 0, tz: 0, a: 0, b: 0, u0: 0, ph: s > 0 ? 0 : 0.5 });
   const L = foot(1),
     R = foot(-1);
-  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, fast: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0 };
+  const st = { phase: 0, moving: false, ready: false, run: 0, amp: 0, lean: 0, roll: 0, hy: 0, hd: 0, hp: 0, t: 0, lastH: 0, om: 0, fast: 0, up: false, air: 0, fall: 0, land: 9, hit: 0, blink: 2, drop: 0, vf: 0, act: undefined, hold: 0, own: 0 };
   let blend = 1,
     pace = 0.38,
     was = null;
@@ -151,6 +151,9 @@ export function createRig(look) {
     st.ready = true;
     st.moving = false;
     st.lastH = o.heading;
+    st.up = false;
+    st.air = 0;
+    st.land = 9;
     st.run = st.fast = st.amp = st.lean = st.roll = st.om = 0;
   };
   const lift = (f, o) => {
@@ -193,7 +196,31 @@ export function createRig(look) {
     st.lean += (0.02 + sp * 0.026 * (vf < 0 ? -0.4 : 1) + acc * 0.007 - st.lean) * k6;
     st.roll += (clamp(turn * sp * 0.014, -0.2, 0.2) - st.roll) * k6;
 
-    const go = sp > 0.3;
+    // Jumping: both feet leave the ground, and come down where they are
+    if (o.up && !st.up) {
+      for (const f of [L, R]) {
+        if (f.on) lift(f, o);
+        f.a = (f.x - o.x) * cs - (f.z - o.z) * sn;
+        f.b = (f.x - o.x) * sn + (f.z - o.z) * cs;
+      }
+      st.lead = L.b > R.b ? 1 : -1;
+    } else if (!o.up && st.up) {
+      for (const f of [L, R]) {
+        f.on = true;
+        f.t = 1;
+        f.y = o.floor(f.x, f.z, o.y);
+        f.pitch = 0;
+      }
+      st.land = 0;
+      st.hit = clamp(-st.fall * 0.034, 0.05, 0.17);
+      st.moving = false;
+    }
+    st.up = !!o.up;
+    st.fall = o.vy || 0;
+    st.air += ((st.up ? 1 : 0) - st.air) * (1 - Math.exp(-dt * (st.up ? 13 : 9)));
+    st.land += dt;
+
+    const go = sp > 0.3 && !st.up;
     if (go && !st.moving) {
       // set off with the foot that is further back
       const back = (f) => (f.x - o.x) * o.vx + (f.z - o.z) * o.vz,
@@ -205,7 +232,25 @@ export function createRig(look) {
     st.moving = go;
     if (go) st.phase = (st.phase + dt * freq) % 1;
     for (const f of [L, R]) {
-      if (go) {
+      if (st.up) {
+        // legs hang down at first, fold up near the top, and reach for the ground
+        const fwd = smooth(1, 4.5, vf),
+          k = 1 - Math.exp(-dt * 11),
+          fold = smooth(3.1, 0.4, Math.abs(o.vy)),
+          front = f.s === st.lead;
+        f.a += (f.s * 0.095 * size - f.a) * k;
+        f.b += ((front ? mix(0.06, 0.36, fwd) : mix(-0.07, -0.4, fwd)) * size - f.b) * k;
+        f.x = o.x + f.a * cs + f.b * sn;
+        f.z = o.z - f.a * sn + f.b * cs;
+        const h = (mix(front ? 0.2 : 0.13, front ? 0.16 : 0.3, fwd) * fold + 0.02) * size,
+          low = f.y - o.y;
+        f.y = o.y + low + (h - low) * (1 - Math.exp(-dt * 24));
+        f.yaw += wrap(o.heading + f.s * 0.08 - f.yaw) * k;
+        const toe = o.vy > 0 ? 0.75 : front ? 0.1 : mix(0.35, 0.8, fwd);
+        f.pitch += (toe - f.pitch) * k;
+        f.t = 1;
+        f.on = false;
+      } else if (go) {
         const p = (st.phase + f.ph) % 1,
           air = 1 - duty,
           hold = duty / freq;
@@ -305,8 +350,11 @@ export function createRig(look) {
       rests = Math.tanh(Math.sin(st.t * 0.42 + st.own) * 5) * idle,
       sway = Math.cos(ph - mid) * mix(0.022, 0.01, run) * a + rests * 0.02;
     let hy = 0.95 - 0.002 - 0.034 * run + bobW + bobR + Math.sin(st.t * 1.6) * 0.0015;
+    // knees give when landing
+    const dip = st.hit * (st.land / 0.075) * Math.exp(1 - st.land / 0.075);
+    hy -= dip;
     const H = B.hips;
-    e.set(st.lean * 0.45, -swing * mix(0.1, 0.2, run) * a, Math.cos(ph - mid) * -0.045 * a + st.roll + rests * 0.035, 'YXZ');
+    e.set(st.lean * 0.45 + dip * 0.9, -swing * mix(0.1, 0.2, run) * a, Math.cos(ph - mid) * -0.045 * a + st.roll + rests * 0.035, 'YXZ');
     H.quaternion.setFromEuler(e);
     H.position.set(sway, hy, -st.lean * 0.05);
     o.act?.hips?.(rig, dt);
@@ -327,7 +375,7 @@ export function createRig(look) {
 
     // Spine and head
     const tw = swing * mix(0.09, 0.2, run) * a;
-    e.set(st.lean * 0.3 + st.drop * 0.5, tw, -st.roll * 0.3 - rests * 0.03, 'YXZ');
+    e.set(st.lean * 0.3 + st.drop * 0.5 + dip * 1.2, tw, -st.roll * 0.3 - rests * 0.03, 'YXZ');
     B.spine.quaternion.setFromEuler(e);
     fk('spine');
     e.set(st.lean * 0.25 + Math.sin(st.t * 1.6) * 0.01 + 0.02, tw * 1.1, Math.cos(ph - mid) * 0.03 * a, 'YXZ');
@@ -340,10 +388,10 @@ export function createRig(look) {
       ['L', 1],
       ['R', -1],
     ]) {
-      const w = -swing * s,
-        sw = w * mix(0.38, mix(0.5, 0.85, st.fast), run) * a + mix(0, -0.3, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
-        out = mix(0.12 + 0.03 * idle, 0.2, run),
-        bend = mix(0.24 + (0.04 + 0.12 * w) * a, 1.6 + mix(0.15, 0.35, st.fast) * w, run),
+      const w = -swing * s * (1 - 0.35 * st.air),
+        sw = 0.34 * st.air * (1 - 0.5 * run) - dip * 1.5 + w * mix(0.38, mix(0.5, 0.85, st.fast), run) * a + mix(0, -0.3, run) - st.lean * 0.4 + Math.sin(st.t * 0.9 + s) * 0.012 * idle,
+        out = mix(0.12 + 0.03 * idle, 0.2, run) + 0.36 * st.air,
+        bend = 0.55 * st.air * (1 - run) + mix(0.24 + (0.04 + 0.12 * w) * a, 1.6 + mix(0.15, 0.35, st.fast) * w, run),
         ca = Math.cos(sw),
         sa = Math.sin(sw);
       d1.set(s * Math.sin(out), -Math.cos(out) * ca, Math.cos(out) * sa);

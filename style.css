@@ -413,6 +413,18 @@ legend {
   #foot {
     bottom: 172px;
   }
+  #jumpBtn:not([hidden]) {
+    display: block;
+    position: fixed;
+    right: 14px;
+    bottom: 196px;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   #act {
     position: fixed;
     right: 14px;
