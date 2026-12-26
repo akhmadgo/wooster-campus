@@ -34,22 +34,6 @@ const carrier = (ball) =>
     ball.position.set(0, y, z + 0.04);
   }, { carry: 0, toss: 0, scoop: 0, size: 0, hips(rig) { rig.B.hips.position.y -= 0.24 * this.scoop; rig.B.hips.position.z -= 0.14 * this.scoop; } });
 
-// The one on top of the pile: pats the snow down, straightens up and calls for more. low: how much the roof makes them duck
-const packer = () =>
-  pose((rig, t, dt, a) => {
-    a.pat = toward(a.pat, a.busy > 0 || a.low > 0.55 ? 1 : 0, dt, 6);
-    const k = Math.max(a.pat, a.low),
-      up = 1 - k,
-      n = Math.abs(Math.sin(t * 6.5)) * a.pat;
-    lean(rig, 0.05 + 0.72 * k, 0.12 * Math.sin(t * 3.2) * a.pat);
-    for (const s of [1, -1]) {
-      const m = s > 0 ? n : Math.abs(Math.cos(t * 6.5)) * a.pat;
-      // down on the snow; or one hand calling, the other on the hip
-      if (s < 0) hand(rig, 'R', [mix(-0.2, -0.34, up), mix(0.36 + 0.2 * m, 1.62 + 0.1 * Math.sin(t * 7), up), mix(0.5, 0.26, up)], [0.3, 0.5, 0.8]);
-      else hand(rig, 'L', [mix(0.2, 0.25, up), mix(0.36 + 0.2 * m, 0.99, up), mix(0.5, 0.06, up)], [-0.4, mix(0.5, -0.5, up), 0.8], [1, -0.4, -0.5]);
-      rig.curl(s > 0 ? 'L' : 'R', 0.15);
-    }
-  }, { pat: 0, low: 0, busy: 0, hips(rig) { const k = Math.max(this.pat * 0.75, this.low); rig.B.hips.position.y -= 0.4 * k; rig.B.hips.position.z -= 0.2 * k; } });
 
 export function createArch({ me, player, ui, scene, ground, collide, byKey, list, coarse, calm, quit }, club) {
   const b = list.find((q) => q.key === 'kauke'),
@@ -124,10 +108,10 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
     vz = 0,
     foot = 0,
     wait = 0,
+    hold = 0, // for filming: how much longer to celebrate
     loads = 0,
     camK = 0,
     said = 0;
-  let mate = null; // on top of the pile
   const HEAP = 27.5; // z of the two heaps
   const redraw = (dt) => {
     const n = full * L.length;
@@ -180,14 +164,7 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
     act = carrier(ball);
     player.avatar.group.add(ball);
     game.act = act;
-    const [first, ...others] = club.cast;
-    mate = first && { s: first, p: packer(), x: 0, to: 0.4, down: 0, from: null };
-    if (mate) {
-      Object.assign(first, { x: X, z: MOUTH - 0.1, y: floor, vx: 0, vz: 0, heading: 0 });
-      first.act = mate.p;
-      first.led = (dt) => pack(mate, dt);
-    }
-    team = others.map((s, i) => {
+    team = club.cast.map((s, i) => {
       const g = makeBall(),
         p = carrier(g);
       s.rig.group.add(g);
@@ -207,43 +184,7 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
       k = coarse ? 'Snow' : 'the space bar';
     ui.tip(n ? `Run to the arch and press ${k} to throw` : `Go to a heap of snow and hold ${k} for a bigger snowball`);
   };
-  // On top: goes where the last snow landed, rises with the pile and jumps off before the gap is too low
-  const pack = (w, dt) => {
-    const { s, p } = w,
-      h = top(seen / L.length),
-      room = roof(w.x) - h;
-    s.look2 = s.heading;
-    s.nod = 0.15 * p.pat;
-    if (w.down || room < 1.3 || state === 'after') {
-      if (!w.from) (w.from = [s.x, s.y, s.z]), (w.goal = [X + (w.x > 0 ? 1.1 : -1.1), 18.9]);
-      const was = w.down;
-      w.down = Math.min(1, w.down + dt / 0.75);
-      const u = w.down,
-        y1 = collide.standing(w.goal[0], w.goal[1], floor + 0.6).y,
-        y = y1 < -1e8 ? floor : y1;
-      s.x = mix(w.from[0], w.goal[0], u);
-      s.z = mix(w.from[2], w.goal[1], u);
-      s.y = mix(w.from[1], y, u * u) + 0.25 * Math.sin(u * Math.PI);
-      s.vx = s.vz = 0;
-      if (was < 1 && u >= 1) (s.act = IDLE.cheer()), sound.play('snow-pack', { at: [s.x, s.y, s.z], power: 1 });
-      p.low = toward(p.low, u < 0.25 ? 0.6 : 0, dt, 9);
-      p.busy = 0;
-      if (u >= 1) s.heading += wrap((state === 'after' ? 0 : Math.PI) - s.heading) * (1 - Math.exp(-dt * 6));
-      return;
-    }
-    const d = w.to - w.x,
-      v = p.low > 0.3 ? 0.5 : 0.9;
-    s.vx = Math.abs(d) > 0.08 && p.pat < 0.4 ? Math.sign(d) * Math.min(v, Math.abs(d) * 3) : 0;
-    s.vz = 0;
-    w.x = clamp(w.x + s.vx * dt, -1.15, 1.15);
-    s.x = X + w.x;
-    s.y = toward(s.y, floor + h, dt, 5);
-    s.z = MOUTH - 0.05 - h * 0.13;
-    s.heading += wrap((s.vx ? Math.sign(s.vx) * 0.5 : 0) - s.heading) * (1 - Math.exp(-dt * 6));
-    p.busy -= dt;
-    p.low = toward(p.low, clamp((2.1 - room) / 0.6, 0, 1), dt, 5);
-  };
-  // The others: fetch, carry, throw
+  // Your friends: fetch, carry, throw
   const work = (w, dt) => {
     const { s, p } = w,
       heap = w.job === 'heap',
@@ -260,7 +201,7 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
     let x = s.x + s.vx * dt,
       z = s.z + s.vz * dt;
     // nobody walks through anybody
-    for (const o of [me, ...team.map((q) => q.s), ...(mate?.down ? [mate.s] : [])]) {
+    for (const o of [me, ...team.map((q) => q.s)]) {
       if (o === s) continue;
       const a = x - o.x,
         c = z - o.z,
@@ -306,12 +247,11 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
     ui.buttons([]);
     act.size = 0;
     game.act = won ? IDLE.cheer() : IDLE.hips();
-    if (mate?.down >= 1) mate.s.act = won ? IDLE.cheer() : IDLE.hips();
     for (const w of team) (w.g.visible = false), (w.s.act = won ? IDLE.cheer() : IDLE.hips());
     ball.visible = false;
     sound.play(won ? 'win' : 'finish');
     ui.say(won ? 'The arch is full!' : 'The bell rings', 2600);
-    wait = 3.4;
+    wait = 3.4 + hold;
   };
   const clear = () => {
     for (const a of air) a.g.removeFromParent();
@@ -320,7 +260,6 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
     ball?.removeFromParent();
     group.removeFromParent();
     team = [];
-    mate = null;
   };
   const game = {
     busy: true,
@@ -340,7 +279,8 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
       return { full, size: act?.size, heap: heaps[0].position, near: near(), loads };
     },
     // for pictures: how full it is, 0 to 1
-    fill(v) {
+    fill(v, stay = 0) {
+      hold = stay;
       full = v;
       seen = v * L.length;
       L.forEach((l, i) => (l.k = i < seen ? 1 : 0));
@@ -419,7 +359,6 @@ export function createArch({ me, player, ui, scene, ground, collide, byKey, list
         if (u >= 1) {
           full = Math.min(1, full + (state === 'play' ? a.worth : 0));
           sound.play('snow-pack', { at: a.to, power: a.size });
-          if (mate) (mate.to = clamp(a.to[0] - X, -1.1, 1.1)), (mate.p.busy = 0.9);
           a.g.removeFromParent();
           air.splice(air.indexOf(a), 1);
         }

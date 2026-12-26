@@ -147,7 +147,7 @@ export function createHammocks({ me, player, ui, scene, trees, ground, collide, 
     h.leaf = book(COVER[(Math.random() * COVER.length) | 0]);
     s.rig.group.add(h.leaf);
     s.act = reader(h.leaf);
-    s.o.seat = LOW + 0.02;
+    s.o.seat = LOW + 0.1;
     s.led = () => {
       lie(h, s);
       s.pose = s.rest = 'lie';
@@ -203,7 +203,7 @@ export function createHammocks({ me, player, ui, scene, trees, ground, collide, 
       state = 'lie';
       t = 0;
       game.rest = 'lie';
-      game.seat = LOW + 0.02;
+      game.seat = LOW + 0.1;
       ui.open('In the hammock', true);
       ui.tip('');
       how(true);

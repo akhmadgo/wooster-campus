@@ -1,6 +1,6 @@
 // Live music in the Underground. The band plays while people are there; join in on the drums, in time.
 import * as THREE from 'three';
-import { pose, hand, lean, lens, strip, toward, IDLE } from '../clubs/kit.js';
+import { V, palm, pose, hand, lean, lens, strip, toward, IDLE } from '../clubs/kit.js';
 import { guitar, mat } from '../clubs/guitar.js';
 import { sound } from '../sports/sounds.js';
 
@@ -128,16 +128,23 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
     l.position.set(0.16, 0.9 + 0.2 * (1 - hitL), 0.43);
     l.rotation.set(0.35 - 0.95 * (1 - hitL), 0.2, 0);
   }, { seated: true });
+  // Arms close to the body, moving with the beat; when it gets hot, some raise one fist and some clap on two and four
   const dance = (o) =>
     pose((rig) => {
       const u = beatOf() + o * 0.05,
         n = Math.abs(Math.sin(u * Math.PI)),
         s = Math.sin(u * Math.PI),
-        up = heat > 0.55 && o % 3 !== 1;
-      lean(rig, 0.05, 0.12 * s, 0.06 * s);
+        hot = heat > 0.55 ? o % 4 : 3;
+      lean(rig, 0.05 + 0.04 * n, 0.14 * s, 0.05 * s);
       rig.B.hips.position.y -= 0.05 * n;
-      for (const k of [1, -1])
-        hand(rig, k > 0 ? 'L' : 'R', up && (o % 2 ? k > 0 : true) ? [k * 0.3, 1.72 + 0.1 * n, 0.16] : [k * 0.27, 1.12 + 0.08 * s * k, 0.3], [-k * 0.2, 0.7, 0.8], [1, -0.6, -0.4]);
+      rig.B.hips.position.x += 0.025 * s;
+      for (const k of [1, -1]) {
+        const S = k > 0 ? 'L' : 'R',
+          w = s * k;
+        if (hot === 1) palm(rig, S, V(k * (0.035 + 0.11 * n), 1.34, 0.31), V(-k * 0.1, 0.8, 0.5), V(-k, 0, 0), [0.8, -1, -0.1], 0.1);
+        else if (hot === 0 && k < 0) palm(rig, S, V(k * 0.24, 1.7 + 0.12 * n, 0.16), V(-k * 0.05, 1, 0.12), V(0, 0, 1), [1, -0.35, 0.3], 0.95);
+        else palm(rig, S, V(k * (0.2 + 0.02 * w), 1.08 + 0.07 * w, 0.27 + 0.05 * w), V(-k * 0.25, 0.35, 0.85), V(-k * 0.95, -0.1, 0.2), [0.75, -1, -0.5], 0.8);
+      }
     });
   const put = (s, x, z, y, h) => {
     s.led = (dt) => {

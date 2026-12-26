@@ -96,9 +96,22 @@ export const IDLE = {
     const g = 0.03 + 0.1 * Math.abs(Math.sin(t * rate));
     for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * g, 1.27, 0.32], [-s * 0.1, 0.7, 0.6]);
   }),
-  cheer: () => pose((rig, t) => {
-    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * 0.34, 1.82 + 0.06 * Math.sin(t * 9 + s), 0.12], [-s * 0.2, 0.2, 1], [1, -0.5, -0.5]);
-  }),
+  // Everyone cheers in their own way and their own time: a fist in the air, both fists, or clapping overhead
+  cheer: (kind = Math.floor(Math.random() * 3), o = Math.random() * 6) =>
+    pose((rig, t) => {
+      const u = (t + o) * 7.5,
+        b = 0.5 + 0.5 * Math.sin(u);
+      lean(rig, -0.04, 0.05 * Math.sin(u * 0.5));
+      rig.B.hips.position.y -= 0.03 * (1 - b);
+      for (const s of [1, -1]) {
+        const S = s > 0 ? 'L' : 'R';
+        if (kind === 2) {
+          const g = 0.035 + 0.13 * Math.abs(Math.sin(u * 0.6));
+          palm(rig, S, V(s * g, 1.78, 0.2), V(-s * 0.05, 1, 0.12), V(-s, 0, 0.1), [1, -0.1, 0.25], 0.08);
+        } else if (kind === 0 || s < 0) palm(rig, S, V(s * mix(0.27, 0.23, b), mix(1.66, 1.88, b), 0.12), V(-s * 0.04, 1, 0.06), V(0, 0, 1), [1, -0.35, 0.3], 0.95);
+        else palm(rig, S, V(s * 0.2, mix(1.12, 1.16, b), 0.27), V(-s * 0.35, 0.75, 0.5), V(-s * 0.9, 0.1, -0.3), [0.7, -1, -0.3], 0.95);
+      }
+    }),
   // left: seconds to go. The arm comes up, the forearm rocks on a still elbow with the palm to the front, and it goes down
   wave: () =>
     pose(

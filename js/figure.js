@@ -229,33 +229,35 @@ const bodyOf = (body, build) =>
       out.push(['hips', h * w], ['spine', Math.max(0, 1 - h - c) * w], ['chest', c * w]);
     };
     // cloth over the hips gives way to the thighs
-    const low = (x, y, z, o, spine, w = 1) => {
-      const k = y < 0.97 ? smooth(0.97, 0.84, y) * 0.75 : 0,
+    const low = (x, y, z, o, spine, w = 1, from = 0.97, all = 0.75) => {
+      const k = y < from ? smooth(from, 0.84, y) * all : 0,
         l = smooth(-0.05, 0.05, x);
       spine(y, o, w * (1 - k));
       if (k) o.push(['legL', w * k * l], ['legR', w * k * (1 - l)]);
     };
-    const bind = {
-      top(x, y, z, o) {
+    // own, sleeve: the cloth itself without its sleeves, and the sleeve. A wide coat hangs close to the arm but does not move with it
+    const topBind = (own, sleeve, k0, k1) => (x, y, z, o) => {
         const S = x > 0 ? 'L' : 'R',
           ax = Math.abs(x),
           t = armT(x, y),
-          a = smooth(-0.045, 0.045, core(ax, y, z) - tube(ax, y, z)) * smooth(-0.07, 0.07, t) * smooth(SH[0] - 0.11, SH[0] - 0.02, ax),
+          a = smooth(k0, k1, own(ax, y, z) - sleeve(ax, y, z)) * smooth(-0.07, 0.07, t) * smooth(SH[0] - 0.11, SH[0] - 0.02, ax),
           f = smooth(ARM.up - 0.05, ARM.up + 0.05, t);
-        low(x, y, z, o, spineW, 1 - a);
+        low(x, y, z, o, spineW, 1 - a, 1.0, 0.72);
         o.push(['arm' + S, a * (1 - f)], ['fore' + S, a * f]);
-      },
+      };
+    const bind = {
+      top: topBind(core, tube, -0.045, 0.045),
       sleeve(x, y, z, o) {
         const S = x > 0 ? 'L' : 'R',
           f = smooth(ARM.up - 0.05, ARM.up + 0.05, armT(x, y));
         o.push(['arm' + S, 1 - f], ['fore' + S, f]);
       },
-      hem: (x, y, z, o) => low(x, y, z, o, spineW),
+      hem: (x, y, z, o) => low(x, y, z, o, spineW, 1, 1.0, 0.72),
       chest(x, y, z, o) {
         o.push(['chest', 1]);
       },
     };
-    return { fem, g, SH, along, armT, torso, shoulders, arm, leg, seat, bind };
+    return { fem, g, SH, along, armT, torso, shoulders, arm, leg, seat, bind, topBind };
   });
 
 const legBind = (x, y, z, o, soft = 0) => {
@@ -868,6 +870,7 @@ const topParts = (type, body, build, c) => {
     N = (a) => Math.max(8, Math.round(a / (c < 1.4 ? 1 : c < 3 ? 2 : 4)) & ~1),
     out = [],
     tube = B.arm(T.sl),
+    bindTop = type === 'coat' ? B.topBind(topField(type, body, build, false), tube, -0.012, 0.05) : B.bind.top,
     sleeveAt = (x, y, z) => Math.abs(x) > B.SH[0] + 0.02 && B.armT(x, y) > 0.06 && tube(Math.abs(x), y, z) < 0.014,
     shell = polygonise(f, [-0.5, T.hem - 0.05, -0.27, 0.5, 1.55, 0.27], Math.min(0.0115 * c, 0.06)),
     cut = clip(clip(shell, (x, y, z) => (sleeveAt(x, y, z) ? -1 : T.hem - y)), (x, y, z) => (sleeveAt(x, y, z) ? B.armT(x, y) - T.cuff : -1));
@@ -878,9 +881,9 @@ const topParts = (type, body, build, c) => {
     const c0 = B.torso(T.e, T.loose),
       s0 = B.arm(T.sl),
       seam = (x, y, z) => ((x = Math.abs(x)), x > B.SH[0] - 0.05 ? -smax(0.012 - B.armT(x, y), s0(x, y, z) - c0(x, y, z), 0.01) : -1);
-    out.push({ slot: 'top', bind: B.bind.top, field: f, ...clip({ ...body2, pos: [...body2.pos], nor: [...body2.nor] }, seam) });
-    out.push({ slot: 'sleeve', bind: B.bind.top, field: f, ...clip(body2, (x, y, z) => -seam(x, y, z)) });
-  } else out.push({ slot: 'top', bind: B.bind.top, field: f, ...body2 });
+    out.push({ slot: 'top', bind: bindTop, field: f, ...clip({ ...body2, pos: [...body2.pos], nor: [...body2.nor] }, seam) });
+    out.push({ slot: 'sleeve', bind: bindTop, field: f, ...clip(body2, (x, y, z) => -seam(x, y, z)) });
+  } else out.push({ slot: 'top', bind: bindTop, field: f, ...body2 });
   const ribs = c < 1.4 ? 0.0009 : 0,
     cuff = (rows, slot) => out.push({ slot, bind: B.bind.sleeve, ...pair(band(f, B.along(T.cuff - 0.006), n, rows, N(36), ribs)) }),
     hem = (rows, slot) => out.push({ slot, bind: B.bind.hem, ...band(topField(type, body, build, false), [0, T.hem + 0.005, 0], [0, -1, 0], rows, N(88), ribs) });
@@ -952,7 +955,7 @@ const topParts = (type, body, build, c) => {
   }
   if (type === 'tee') {
     const af = mirror(B.arm(0));
-    out.push({ slot: 'skin', bind: B.bind.sleeve, tint: (x, y) => shadeUnder(B.armT(x, y) - T.cuff), ...clip(clip(polygonise(af, [-0.5, 0.85, -0.07, 0.5, 1.4, 0.07], Math.min(0.0105 * c, 0.024)), (x, y) => (Math.abs(x) < B.SH[0] - 0.03 ? 1 : 0.1 - B.armT(x, y))), (x, y) => B.armT(x, y) - 0.545) });
+    out.push({ slot: 'skin', bind: B.bind.sleeve, tint: (x, y) => shadeUnder(B.armT(x, y) - T.cuff), ...clip(clip(polygonise(af, [-0.5, 0.85, -0.07, 0.5, 1.4, 0.07], Math.min(0.0105 * c, 0.024)), (x, y) => (Math.abs(x) < B.SH[0] - 0.03 ? 1 : 0.14 - B.armT(x, y))), (x, y) => B.armT(x, y) - 0.545) });
   }
   return out;
 };
