@@ -747,8 +747,11 @@ export function exterior(b, groundAt) {
     }
     for (const o of s.open) {
       if (o.type === 'gap') continue;
-      if (o.type === 'arch') mainArch(M, s, o, TR, BR);
-      else if (o.type === 'win') window_(M, s, o, styleOf(S, o.st), TR, BR, rand);
+      if (o.type === 'arch') {
+        mainArch(M, s, o, TR, BR);
+        // the ground falls away on the north side, so the walk climbs a few steps there
+        if (s.n[1] < 0) stoop(b, M, s, o, groundAt);
+      } else if (o.type === 'win') window_(M, s, o, styleOf(S, o.st), TR, BR, rand);
       else door(b, M, s, o, TR, BR, groundAt);
     }
     for (const p of s.panels || []) panel(M, s, p, TR);
@@ -1562,6 +1565,41 @@ const EXTRA = {
           plate(M.dark, s, a, c, y - 0.045, y + 0.045, off + 0.09, K, 'tb', off);
         }
       }
+  },
+  // Wall of glass between two points on the outline: panes from y0 to y1 with nx by ny divisions
+  glazing({ b, M, g }, x0, z0, x1, z1, y0, y1, nx, ny, f = '#3b4044', off = 0.3) {
+    const L = Math.hypot(x1 - x0, z1 - z0),
+      s = { a: [x0, z0], d: [(x1 - x0) / L, (z1 - z0) / L] },
+      K = col(f);
+    s.n = [-s.d[1], s.d[0]];
+    const out = b.segs.find((q) => Math.abs(q.n[0] * s.n[0] + q.n[1] * s.n[1]) > 0.98 && Math.abs((x0 - q.a[0]) * q.n[0] + (z0 - q.a[1]) * q.n[1]) < 0.4);
+    if (out) s.n = out.n;
+    rect(M.lit, s, 0, L, g + y0, g + y1, off, GLASS); // a hall behind it, so all of it glows after dark
+    for (let i = 0; i <= nx; i++) plate(M.dark, s, (L * i) / nx - 0.035, (L * i) / nx + 0.035, g + y0, g + y1, off + 0.1, K, 'lr', i % nx ? off : 0);
+    for (let i = 0; i <= ny; i++) plate(M.dark, s, 0, L, g + y0 + ((y1 - y0) * i) / ny - 0.045, g + y0 + ((y1 - y0) * i) / ny + 0.045, off + 0.08, K, 'tb', i % ny ? off : 0);
+  },
+  // Glasshouse on a flat roof, ridge along x
+  glasshouse({ M, g }, x0, z0, x1, z1, y, h, rise) {
+    const Y = g + y,
+      m = (z0 + z1) / 2,
+      K = col('#c9cfd0'),
+      n = Math.round((x1 - x0) / 1.4),
+      e = Math.hypot(rise, m - z0);
+    for (const [z, q] of [[z0, -1], [z1, 1]]) {
+      M.lit.quad([x0, Y, z], [x1, Y, z], [x1, Y + h, z], [x0, Y + h, z], [0, 0, q], null, GLASS);
+      M.lit.quad([x0, Y + h, z], [x1, Y + h, z], [x1, Y + h + rise, m], [x0, Y + h + rise, m], [0, (m - z0) / e, (q * rise) / e], null, GLASS);
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + ((x1 - x0) * i) / n;
+        M.dark.beam([x, Y, z], [x, Y + h, z], 0.07, K);
+        M.dark.beam([x, Y + h, z], [x, Y + h + rise, m], 0.07, K);
+      }
+      M.dark.beam([x0, Y + h, z], [x1, Y + h, z], 0.09, K);
+    }
+    M.dark.beam([x0, Y + h + rise, m], [x1, Y + h + rise, m], 0.1, K);
+    for (const [x, q] of [[x0, -1], [x1, 1]]) {
+      M.lit.quad([x, Y, z0], [x, Y, z1], [x, Y + h, z1], [x, Y + h, z0], [q, 0, 0], null, GLASS);
+      M.lit.tri([x, Y + h, z0], [x, Y + h, z1], [x, Y + h + rise, m], [q, 0, 0], null, GLASS);
+    }
   },
   // Kauke: clock and crest on the south front of the tower, ironwork and planters by the arch
   kaukeFront({ b, M, TR, BR, D, g, groundAt }) {

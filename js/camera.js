@@ -1,8 +1,10 @@
 // The camera: behind the person, behind the cart, or at eye level. Never on the far side of a wall.
+import { G } from './render.js';
 const mix = (a, b, t) => a + (b - a) * t;
 
 export function createCamera(cam, collide, ground, calm) {
   const s = { y: null, back: 0, side: 0, up: 1.66, tilt: 0, free: 1, sideFree: 1, ox: 0, oy: 0, oz: 0, px: 0, py: 0, pz: 0, zoom: 1, reset: true, gap: 0 };
+  const chest = cam.position.clone();
   // t: { x, y, z, yaw, pitch, speed, bob, mode: 'first' | 'third' | 'cart', indoor, eye: [x, y, z] or null, tilt }
   const update = (dt, t) => {
     const k = (rate) => (s.reset ? 1 : 1 - Math.exp(-dt * rate)),
@@ -79,6 +81,10 @@ export function createCamera(cam, collide, ground, calm) {
     cam.position.set(x, y, z);
     cam.rotation.set(pitch, t.yaw, 0);
     s.gap = Math.hypot(x - t.x, z - t.z);
+    // where the person is in the picture, so that posts in front of them can be thinned out (render.js)
+    cam.updateMatrixWorld();
+    chest.set(t.x, t.y + 1.05, t.z).applyMatrix4(cam.matrixWorldInverse);
+    G.wClear.value.set(chest.x, chest.y, chest.z, t.mode !== 'first' && s.gap > 0.8 ? 1 : 0);
     s.reset = false;
   };
   // A look at the person from the front. shift: where the person stands in the picture (-1 to 1)
@@ -95,6 +101,7 @@ export function createCamera(cam, collide, ground, calm) {
       g = Math.max(ground.sample(t.x + Math.sin(a) * D, t.z + Math.cos(a) * D), t.y - 0.4);
     cam.position.set(t.x + Math.sin(a) * D + rx * right, Math.max(g + 0.25, t.y + t.look + up - Math.tan(t.pitch) * D), t.z + Math.cos(a) * D + rz * right);
     cam.rotation.set(t.pitch, a, 0);
+    G.wClear.value.w = 0;
     s.reset = true;
     s.gap = D;
   };

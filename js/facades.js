@@ -420,6 +420,11 @@ export const FACADES = {
       ['clad', '0E', 0, 1, -3, 1.1, '#a9a8a2', 0.05],
       ['curtain', '0S', 0.52, 0.99, 4.9, 12.4, 10, 4, 0.1, '#8d9391'],
       ['curtain', '0E', 0.8, 0.997, 4.9, 12.4, 6, 4, 0.1, '#8d9391'],
+      // The glass bay beside Severance, up to the roof line, as in the college's 2017 building photos
+      ['glazing', -169.68, 178.9, -170.98, 192.9, 4.8, 13.9, 11, 4],
+      ['glazing', -171, 193.1, -170.97, 199.5, 4.8, 13.9, 3, 4],
+      // Teaching greenhouse on the roof: position from the aerial photo, shape guessed
+      ['glasshouse', -152, 224.5, -133.6, 230.5, 14.2, 2.1, 1.5],
     ],
   },
   morgan: {
@@ -627,6 +632,12 @@ export const FACADES = {
     fascia: 0.55,
     fasciaColor: '#9d9685',
     door: 'slab',
+    // The tall glass entrance hall of the 2022 renovation. That it is on the terrace side is read from the aerial photo.
+    extras: [
+      ['glazing', 78.79, -21, 78.68, -12.3, -2.3, 8.2, 6, 6],
+      ['glazing', 78.6, -7.7, 78.51, 0.4, -2.3, 8.2, 6, 6],
+      ['glazing', 78.68, -12.3, 78.6, -7.7, 4.3, 8.2, 3, 2],
+    ],
   },
   scot: {
     brick: '#c1a580',

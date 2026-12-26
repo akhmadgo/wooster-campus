@@ -2,7 +2,7 @@
 // times: full detail close by, a lighter version further out, and a picture of the tree (rendered at load) far away.
 import * as THREE from 'three';
 import * as T from './textures.js';
-import { SITE_GLSL, G } from './render.js';
+import { SITE_GLSL, NEAR_GLSL, G } from './render.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -165,7 +165,7 @@ class Mesher {
       }
   }
   // Leaf spray: starts at c, runs along d, faces n. `cell` picks a picture in the foliage atlas.
-  card(c, d, pn, size, wide, cell, nor, ao, rnd) {
+  card(c, d, pn, size, wide, cell, nor, ao, rnd, bend = 0) {
     const o = this.p.length / 3,
       s = d.clone().cross(pn).normalize();
     for (const [a, b] of [
@@ -174,10 +174,11 @@ class Mesher {
       [0.94, 0.5],
       [-0.06, 0.5],
     ]) {
+      const f = (a > 0.5 === b > 0 ? 1 : -1) * bend * size; // folded along a diagonal, so it is never seen as one flat sheet
       this.p.push(
-        c.x + d.x * a * size + s.x * b * size * wide,
-        c.y + d.y * a * size + s.y * b * size * wide,
-        c.z + d.z * a * size + s.z * b * size * wide,
+        c.x + d.x * a * size + s.x * b * size * wide + pn.x * f,
+        c.y + d.y * a * size + s.y * b * size * wide + pn.y * f,
+        c.z + d.z * a * size + s.z * b * size * wide + pn.z * f,
       );
       this.n.push(nor.x, nor.y, nor.z);
       this.u.push(((cell % 4) + 0.01 + (a + 0.06) * 0.98) / 4, 1 - ((cell >> 2) + 0.01 + (b + 0.5) * 0.98) / 2);
@@ -250,7 +251,7 @@ function foliage(N, o, R, keep) {
           .normalize(),
         ao = (0.42 + 0.58 * Math.min(1, Math.max(0, (depth - 0.25) / 0.65))) * (0.78 + 0.22 * Math.min(1, (b.y / o.h - o.base) * 2.2)),
         size = o.leaf * (0.8 + rnd[6] * 0.45) * (keep < 1 ? 1 / Math.sqrt(keep) ** 0.8 : 1);
-      M.card(V(b.x, b.y, b.z), d, pn, size, 1, o.cells[(R() * o.cells.length) | 0], nor, ao, rnd[1]);
+      M.card(V(b.x, b.y, b.z), d, pn, size, 1, o.cells[(R() * o.cells.length) | 0], nor, ao, rnd[1], keep < 1 ? 0 : (rnd[6] > 0.5 ? 1 : -1) * (0.1 + rnd[2] * 0.12));
     }
   }
   return M.geometry();
@@ -304,7 +305,7 @@ function shrub(o, R, lod) {
       d = V(out.x + (R() - 0.5) * 0.7, o.rise + y * 0.6, out.z + (R() - 0.5) * 0.7).normalize(),
       pn = V(R() - 0.5, 0.6, R() - 0.5);
     pn.addScaledVector(d, -pn.dot(d)).normalize();
-    M.card(c, d, pn, o.leaf * (lod ? 1.5 : 0.85 + R() * 0.35), 1, o.cells[(R() * o.cells.length) | 0], out.clone().add(V(0, 0.4, 0)).normalize(), 0.45 + 0.55 * y, R());
+    M.card(c, d, pn, o.leaf * (lod ? 1.5 : 0.85 + R() * 0.35), 1, o.cells[(R() * o.cells.length) | 0], out.clone().add(V(0, 0.4, 0)).normalize(), 0.45 + 0.55 * y, R(), lod ? 0 : (R() - 0.5) * 0.4);
   }
   return M.geometry();
 }
@@ -371,7 +372,7 @@ export function trees(list, extra, ground, U, renderer, coarse) {
   };
   const defs = { wTexelF: (1 / (coarse ? 2048 : 4096)).toFixed(8) };
   const leafVert = `
-attribute vec3 leaf; uniform float uT,uBare,uSnow; uniform vec4 uRange; varying vec2 vUv; varying vec3 vRefl,vThru; varying float vFade,vSnow,vRnd; varying float vFogDepth;
+attribute vec3 leaf; uniform float uT,uBare,uSnow; uniform vec4 uRange; varying vec2 vUv; varying vec3 vRefl,vThru; varying float vFade,vSnow,vRnd; varying float vFogDepth; varying vec3 vV;
 ${SITE_GLSL}${WIND}${LEAF_LIGHT}${FADEV}
 void main(){
   mat4 M=modelMatrix*instanceMatrix; vec4 w=M*vec4(position,1.); vec3 n=normalize(mat3(M)*(normal/vec3(dot(M[0],M[0]),dot(M[1],M[1]),dot(M[2],M[2]))));
@@ -389,15 +390,16 @@ void main(){
   #ifndef EVERGREEN
   vSnow*=.2;
   #endif
-  vec4 v=viewMatrix*w; vFogDepth=-v.z; gl_Position=projectionMatrix*v;
+  vec4 v=viewMatrix*w; vV=v.xyz; vFogDepth=-v.z; gl_Position=projectionMatrix*v;
 }`;
   const leafFrag = `
 uniform sampler2D tLeaf; uniform vec3 fogColor; uniform float fogDensity,uBare; uniform vec3 uTwig; varying vec2 vUv; varying vec3 vRefl,vThru; varying float vFade,vSnow,vRnd; varying float vFogDepth;
-varying vec3 vColA,vColB;${FADE}
+varying vec3 vColA,vColB,vV;${FADE}
 void main(){
   vec4 t=texture2D(tLeaf,vUv); vec2 g=fwidth(vUv)*vec2(2048.,1024.); float lod=max(0.,.5*log2(max(dot(g,g)*.5,1e-6)));
-  
-  float a=cover(t.a*(1.+lod*(uBare>.5?.1:.3)),vFade);
+  // sprays seen edge-on would smear into streaks: let them go when they are close
+  float slim=abs(dot(normalize(cross(dFdx(vV),dFdy(vV))),normalize(vV)));
+  float a=cover(t.a*(1.+lod*(uBare>.5?.1:.3)),vFade*mix(smoothstep(.14,.4,slim),1.,smoothstep(14.,34.,vFogDepth)));
   if(a<.06) discard;
   vec3 q=t.rgb/max(t.a,.01); vec3 alb=mix(vColA,vColB,q.g)*(.12+1.15*q.r); float tilt=.55+.9*fract(q.g*7.3+vRnd);
   #ifndef EVERGREEN
@@ -445,8 +447,8 @@ uniform float uT; uniform vec4 uRange; varying float vFade,vUp;${FADEV}`)
 vUp=normal.y; float dd=distance(instanceMatrix[3].xz,cameraPosition.xz); vFade=fade(dd,uRange);`,
         );
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vFade,vUp; uniform float uSnow;${FADE}`)
-        .replace('#include <map_fragment>', `if(vFade<.05) discard;\n#include <map_fragment>\ndiffuseColor.a=vFade;`)
+        .replace('#include <common>', `#include <common>\nvarying float vFade,vUp; uniform float uSnow;${FADE}${NEAR_GLSL}`)
+        .replace('#include <map_fragment>', `if(vFade<.05) discard;\nnearClear(vViewPosition);\n#include <map_fragment>\ndiffuseColor.a=vFade;`)
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),uSnow*smoothstep(.35,.75,vUp));');
     };
     m.customProgramCacheKey = () => 'bark' + range;

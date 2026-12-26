@@ -37,6 +37,7 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 - `js/camera.js`, `js/collide.js`, `js/tour.js`: follow camera, collision, guided tour
 - `js/sound.js`: every sound (steps, doors, carts, birds, wind), made in code
 - `js/trees.js`: grown tree and shrub models, in three levels of detail
+- `js/props.js`: where benches, signs, bikes, cars, sculptures and road markings stand; `js/parts.js`: their models; `js/life.js`: fallen leaves, birds, squirrels
 - `js/render.js`, `js/sky.js`: shadows, shared lighting, sky, seasons and times of day
 - `js/stream.js`: builds interiors a little per frame as you approach
 - `tools/build-campus.py`: how `campus.json` was compiled. For reference only: its survey inputs are not in this repo.
@@ -45,6 +46,8 @@ Arrow keys or WASD walk, Shift runs, drag or click to look, M opens the map, V s
 ## Accuracy
 
 Ground, heights and trees come from a laser survey, outlines and paths from map data. Rooms in 12 residence halls follow the college's published plans: order, number, side of the hallway and relative width. How each plan lies on the map was checked against the paths outside, the compass on the drawings and the laser survey. The interiors of Douglass and Bornhuetter and of all non-dorm buildings are guesses. Trees stand where the survey found them, at their surveyed height and width; species, branch shapes and fall colours are invented, as are shrubs, planting beds and the trees beyond the edge of the survey.
+
+The outdoor sculptures, the sundial, the emergency phones and the young black gums on the south walk are placed from the college's own guide, safety map and news, to within a few metres; parking rows and crossings follow a 2023 aerial photo. The sculptures are simplified. Benches, bikes, bins, hydrants, stop signs, name boards, finger posts and cabinets stand where such things usually stand, not where they were recorded, and the look of the boards and phones is a guess.
 
 Finishes and furniture styles in Andrews, Armington, Babcock, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
 
