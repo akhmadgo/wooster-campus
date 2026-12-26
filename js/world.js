@@ -5,6 +5,7 @@ import * as T from './textures.js';
 import { SITE_GLSL, scenery, seeThrough } from './render.js';
 import { LAND_GLSL, leaves, birds, squirrel } from './life.js';
 import { furnish, flowerBeds, saplings, pads } from './props.js';
+import { punch, bounds } from './punch.js';
 
 export function terrain(t, blds) {
   const raw = Uint8Array.from(atob(t.b), (c) => c.charCodeAt(0)),
@@ -39,8 +40,9 @@ export function terrain(t, blds) {
         const X = P.p.map((p) => p[0]),
           Z = P.p.map((p) => p[1]);
         each(Math.min(...X) - 3, Math.min(...Z) - 3, Math.max(...X) + 3, Math.max(...Z) + 3, (x, z, o) => {
-          if (inPoly(x, z, P.p)) h[o] = Math.min(h[o], b.f0 - 0.6 - (b.sink || 0));
-          else if (edgeDist(x, z, P.p) < 2.3) h[o] = Math.min(h[o], b.f0 - 0.1);
+          // under the libraries the ground is cut away instead (punch.js), so it may stay as it is along their walls
+          if (inPoly(x, z, P.p) && !(b.plan && !b.plan.boxes && edgeDist(x, z, P.p) < 2.9)) h[o] = Math.min(h[o], b.f0 - 0.6 - (b.sink || 0));
+          else if (edgeDist(x, z, P.p) < 2.3) h[o] = Math.min(h[o], b.f0 - 0.1 + (b.spec.rim || 0));
         });
       }
       for (const d of b.doors) {
@@ -48,7 +50,7 @@ export function terrain(t, blds) {
           x = S.a[0] + S.d[0] * d.u + S.n[0] * 2.6,
           z = S.a[1] + S.d[1] * d.u + S.n[1] * 2.6;
         each(x - 4, z - 4, x + 4, z + 4, (a, c, o) => {
-          if (Math.hypot(a - x, c - z) < 4) h[o] = Math.min(h[o], b.f0 - 0.06);
+          if (Math.hypot(a - x, c - z) < 4) h[o] = d.fill ? d.y0 - 0.06 : Math.min(h[o], d.y0 - 0.06);
         });
       }
     }
@@ -79,7 +81,9 @@ export function terrain(t, blds) {
         }
       return new THREE.BufferAttribute(new Uint16Array(I), 1);
     };
-    const lods = [1, 2, 4].map(grid);
+    const lods = [1, 2, 4].map(grid),
+      // no ground inside buildings with floors below it
+      pits = blds.filter((b) => b.plan && !b.plan.boxes).flatMap((b) => b.data.parts.map((P) => bounds(P.p)));
     for (let tj = 0; tj < nz - 1; tj += N)
       for (let ti = 0; ti < nx - 1; ti += N) {
         const m = W * W + ring.length,
@@ -107,7 +111,9 @@ export function terrain(t, blds) {
             o.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
             return o;
           }),
+          holes = pits.filter((q) => q[2] > x0 + ti * s && q[0] < x0 + (ti + N) * s && q[3] > z0 + tj * s && q[1] < z0 + (tj + N) * s),
           M = new THREE.Mesh(g[0], mat);
+        if (holes.length) g[0] = punch(g[0], holes);
         M.receiveShadow = true;
         M.matrixAutoUpdate = false;
         group.add(M);

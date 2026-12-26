@@ -172,7 +172,7 @@ export function createCollision(ground, list, boxD) {
           u = px * r.du[0] + pz * r.du[1],
           v = px * r.dv[0] + pz * r.dv[1],
           f = (v - 1.25) / (r.D - 2.4);
-        if (Math.abs(u) > r.W / 2 || f <= 0 || f >= 1 || r.floor >= s.b.n - 1) continue;
+        if (Math.abs(u) > r.W / 2 || f <= 0 || f >= 1 || r.last) continue;
         const h = s.b.f0 + (u < 0 ? r.floor + Math.ceil(f * 9) / 18 : r.floor + 0.5 + Math.ceil((1 - f) * 9) / 18) * s.b.h;
         if (Math.abs(h - s.y) < 0.3) return h;
       }

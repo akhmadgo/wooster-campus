@@ -1,7 +1,7 @@
 // The toolbox for interiors: wall faces with openings and soft corners, instanced furniture, colliders, and how each hall looks.
 import * as THREE from 'three';
 import { Buf, col, shade } from './geo.js';
-import { CELL, material } from './interior-textures.js';
+import { CELL, ROWS, material } from './interior-textures.js';
 import { model } from './furniture.js';
 
 const TONE = Object.fromEntries(
@@ -292,6 +292,19 @@ export const styleOf = (b) => (cache[b.key] ??= { ...BASE, ...STYLE[b.key] });
 export const IN = 0,
   OUT = Math.PI;
 
+// Furniture people sit on: height of the seat, places along its width, turn if it does not face +z
+const SEATS = {
+  chairWood: [0.45, [0]],
+  chairSlat: [0.45, [0]],
+  chairShell: [0.45, [0]],
+  chairSwivel: [0.52, [0]],
+  armchair: [0.44, [0]],
+  loveseat: [0.44, [-0.32, 0.32]],
+  sofa: [0.44, [-0.6, 0.6]],
+  stool: [0.76, [0]],
+  tabletDesk: [0.45, [0]],
+  pew: [0.44, [0], Math.PI],
+};
 class Frame {
   constructor(kit, x, y, z, th) {
     Object.assign(this, { kit, x, y, z, th, c: Math.cos(th), s: Math.sin(th) });
@@ -305,7 +318,10 @@ class Frame {
   }
   // Put a model here. k: colour, cell: pattern, s: scale (number or [x, y, z])
   add(name, o = {}) {
-    if (!this.kit.build) return this;
+    if (!this.kit.build) {
+      if (name in SEATS) this.kit.sit(this, name, o);
+      return this;
+    }
     const { x = 0, y = 0, z = 0, a = 0, k, cell, s = 1 } = o,
       [X, Z] = this.p(x, z),
       t = this.th + a,
@@ -352,12 +368,22 @@ const seedOf = (s) => {
 
 export class Kit {
   constructor(b, solids, build) {
-    Object.assign(this, { b, solids, build, plates: [], S: styleOf(b), CT: b.h - 0.22, seen: new Set() });
+    Object.assign(this, { b, solids, build, plates: [], signs: [], S: styleOf(b), CT: b.h - 0.22, seen: new Set(), floors: new Map() });
     this.seed('x');
     this.open(0);
   }
   seed(s) {
     this.r = seedOf(this.b.key + s);
+  }
+  // Notes a seat in b.seats: where a person sits (y is the height of the seat), which way they face, and the floor below.
+  // Done once per building, with the colliders.
+  sit(f, name, { x = 0, y = 0, z = 0, a = 0 }) {
+    const [h, places, turn = 0] = SEATS[name],
+      t = f.th + a;
+    for (const q of places) {
+      const [X, Z] = f.p(x + q * Math.cos(a), z - q * Math.sin(a));
+      (this.b.seats ||= []).push({ x: X, y: f.y + y + h, z: Z, heading: Math.atan2(Math.sin(t + turn), Math.cos(t + turn)), floor: f.y, kind: name });
+    }
   }
   rnd() {
     // mulberry32: neighbouring seeds give unrelated rooms
@@ -369,16 +395,24 @@ export class Kit {
   pick(a) {
     return a[(this.rnd() * a.length) | 0];
   }
-  // Everything after this goes to a new chunk: a piece of one storey that is drawn or skipped as a whole.
+  // Everything after this belongs to this storey, until the next call. One storey is one chunk: few draw calls.
   open(floor) {
-    this.c = { floor, shell: {}, near: new Map(), always: new Map() };
+    this.c = this.floors.get(floor);
+    if (!this.c) this.floors.set(floor, (this.c = { floor, shell: {}, always: new Map(), groups: [] }));
+    this.group(FAR);
     return this.c;
+  }
+  // Furniture after this forms a group that is drawn only when the camera is within `range` metres of it.
+  group(range) {
+    const g = { near: new Map(), range };
+    this.g = g;
+    this.c.groups.push(g);
   }
   buf(k) {
     return (this.c.shell[k] ??= new Buf());
   }
   put(name, m, k, cell = 0) {
-    const set = this.keep ? this.c.always : this.c.near;
+    const set = this.keep ? this.c.always : this.g.near;
     let q = set.get(name);
     if (!q) set.set(name, (q = { m: [], k: [] }));
     q.m.push(...m);
@@ -529,50 +563,171 @@ export class Kit {
       G.add(m);
       yield;
     }
-    for (const [set, always] of [
-      [c.always, 1],
-      [c.near, 0],
-    ])
-      for (const [name, q] of set) {
-        const n = q.k.length / 3,
-          m = new THREE.InstancedMesh(model(name), material('furniture'), n);
-        m.instanceMatrix.array.set(q.m);
-        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.k), 3);
-        m.receiveShadow = true;
-        m.computeBoundingSphere();
-        still(m);
-        m.userData.near = !always;
-        G.add(m);
-        yield;
-      }
+    yield* this.pieces(G, c.always);
+    for (const g of c.groups) {
+      if (!g.near.size) continue;
+      const q = new THREE.Group();
+      still(q);
+      q.userData.range = g.range;
+      yield* this.pieces(q, g.near);
+      const box = new THREE.Box3();
+      for (const m of q.children) box.union(m.isInstancedMesh ? m.boundingBox : m.geometry.boundingBox);
+      q.userData.box = box;
+      G.add(q);
+    }
     G.sort();
     return G;
   }
+  // Models used many times are drawn as instances; the rest are baked into one mesh, so that they cost a single draw call.
+  *pieces(G, set) {
+    const few = [];
+    for (const [name, q] of set) {
+      const n = q.k.length / 3,
+        g = model(name);
+      if (n * g.attributes.position.count < BAKE || n < 3) {
+        few.push([g, q, n]);
+        continue;
+      }
+      const m = new THREE.InstancedMesh(g, material('furniture'), n);
+      m.instanceMatrix.array.set(q.m);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.k), 3);
+      m.receiveShadow = true;
+      m.computeBoundingBox();
+      m.computeBoundingSphere();
+      still(m);
+      G.add(m);
+      yield;
+    }
+    if (!few.length) return;
+    const g = yield* bake(few),
+      m = new THREE.Mesh(g, material('furniture'));
+    m.receiveShadow = true;
+    still(m);
+    G.add(m);
+    yield;
+  }
+}
+const BAKE = 1500, // vertices
+  FAR = 55;
+// What the furniture material does per instance (see interior-textures.js), done once per vertex instead.
+function* bake(list) {
+  let V = 0,
+    I = 0;
+  for (const [g, , n] of list) {
+    V += g.attributes.position.count * n;
+    I += g.index.count * n;
+  }
+  const P = new Float32Array(V * 3),
+    N = new Float32Array(V * 3),
+    U = new Float32Array(V * 2),
+    C = new Float32Array(V * 3),
+    E = new Float32Array(V * 4),
+    X = V > 65535 ? new Uint32Array(I) : new Uint16Array(I);
+  let v = 0,
+    x = 0,
+    done = 0;
+  for (const [g, q, n] of list) {
+    const { position, normal, uv, color, extra } = g.attributes,
+      p = position.array,
+      o = normal.array,
+      t = uv.array,
+      c = color.array,
+      e = extra.array,
+      ix = g.index.array,
+      L = position.count;
+    for (let k = 0; k < n; k++) {
+      const M = q.m,
+        a = k * 16,
+        s = [0, 4, 8].map((j) => 1 / (M[a + j] ** 2 + M[a + j + 1] ** 2 + M[a + j + 2] ** 2 || 1)),
+        cell = Math.floor(q.k[k * 3] / 2),
+        ic = [q.k[k * 3] - cell * 2, q.k[k * 3 + 1], q.k[k * 3 + 2]],
+        cu = (cell % 8) / 8,
+        cv = -Math.floor(cell / 8) / ROWS;
+      for (let i = 0; i < ix.length; i++) X[x++] = ix[i] + v;
+      for (let i = 0; i < L; i++, v++) {
+        const x0 = p[i * 3],
+          y0 = p[i * 3 + 1],
+          z0 = p[i * 3 + 2],
+          nx = o[i * 3] * s[0],
+          ny = o[i * 3 + 1] * s[1],
+          nz = o[i * 3 + 2] * s[2];
+        let l = 0;
+        for (let j = 0; j < 3; j++) {
+          P[v * 3 + j] = M[a + j] * x0 + M[a + 4 + j] * y0 + M[a + 8 + j] * z0 + M[a + 12 + j];
+          const w = M[a + j] * nx + M[a + 4 + j] * ny + M[a + 8 + j] * nz;
+          N[v * 3 + j] = w;
+          l += w * w;
+          C[v * 3 + j] = c[i * 3 + j] * (1 + (ic[j] - 1) * e[i * 4]);
+          E[v * 4 + j] = e[i * 4 + j];
+        }
+        l = 1 / Math.sqrt(l || 1);
+        N[v * 3] *= l;
+        N[v * 3 + 1] *= l;
+        N[v * 3 + 2] *= l;
+        E[v * 4 + 3] = e[i * 4 + 3];
+        U[v * 2] = t[i * 2] + e[i * 4 + 2] * cu;
+        U[v * 2 + 1] = t[i * 2 + 1] + e[i * 4 + 2] * cv;
+      }
+      if ((done += L) > 3000) {
+        done = 0;
+        yield;
+      }
+    }
+  }
+  const G = new THREE.BufferGeometry();
+  for (const [k, a, n] of [
+    ['position', P, 3],
+    ['normal', N, 3],
+    ['uv', U, 2],
+    ['color', C, 3],
+    ['extra', E, 4],
+  ])
+    G.setAttribute(k, new THREE.BufferAttribute(a, n));
+  G.setIndex(new THREE.BufferAttribute(X, 1));
+  G.computeBoundingBox();
+  G.computeBoundingSphere();
+  return G;
 }
 const still = (m) => {
   m.matrixAutoUpdate = false;
   m.matrixWorldAutoUpdate = false;
 };
-// One storey of one wing. Furniture is only drawn when the camera is on that storey; walls and stairs always.
+// One storey. Furniture is only drawn when the camera is on that storey and near enough; walls and stairs always,
+// except in basements, which nobody can see from above.
 // Built on LOD because the renderer calls update(camera) on those by itself.
 class Storey extends THREE.LOD {
   constructor(b, floor) {
     super();
-    this.y0 = b.f0 + floor * b.h - (floor ? b.h * 0.42 : 9);
+    const low = -(b.low || 0);
+    this.y0 = b.f0 + floor * b.h - (floor > low ? b.h * 0.42 : 9);
     this.y1 = b.f0 + (floor + 1) * b.h - 0.1 + (floor === b.n - 1 ? 9 : 0);
+    const see = b.plan?.levels[floor]?.see; // floors that look into each other over a gallery
+    if (see) see > 0 ? (this.y1 += b.h) : (this.y0 -= b.h);
+    if (floor < 0) this.deep = this.y1 + b.h;
     still(this);
   }
   sort() {
-    this.nearOnes = this.children.filter((m) => m.userData.near);
-    this.on = true;
+    this.groups = this.children.filter((m) => m.userData.range);
+    this.rest = this.children.filter((m) => !m.userData.range);
+    this.first = true;
   }
   update(camera) {
-    const y = camera.matrixWorld.elements[13],
+    const e = camera.matrixWorld.elements,
+      y = e[13],
       on = y > this.y0 && y < this.y1;
-    if (on !== this.on) for (const m of this.nearOnes) m.visible = on;
-    this.on = on;
+    // the first time everything is drawn, so that it reaches the graphics card before you do
+    const all = this.first;
+    this.first = false;
+    // out of sight, but still casting shadows (layer 2, see render.js)
+    if (this.deep) {
+      const l = all || y < this.deep ? 1 : 2;
+      if (l !== this.layer) for (const m of this.rest) m.layers.set(l);
+      this.layer = l;
+    }
+    for (const g of this.groups) g.visible = all || (on && g.userData.box.distanceToPoint(at.set(e[12], y, e[14])) < g.userData.range);
   }
 }
+const at = new THREE.Vector3();
 export function plateMesh(plates) {
   // Room numbers: all plates of a building share one texture.
   const cw = 96,

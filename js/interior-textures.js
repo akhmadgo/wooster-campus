@@ -68,8 +68,24 @@ export const CELL = {
   stone: 29,
   desert: 30,
   mandala: 31,
+  posterB: 32, // eight more
+  marble: 40,
+  globe: 41,
 };
+export const ROWS = 6; // of eight cells
+// One of sixteen pictures
+export const poster = (i) => (i % 16 < 8 ? CELL.poster + (i % 16) : CELL.posterB + (i % 16) - 8);
 const S = 256;
+const fill = (x, c) => {
+    x.fillStyle = c;
+    x.fillRect(0, 0, S, S);
+  },
+  words = (x, lines, c, size, y) => {
+    x.fillStyle = c;
+    x.textAlign = 'center';
+    x.font = `900 ${size}px Arial Black, sans-serif`;
+    lines.forEach((t, i) => x.fillText(t, S / 2, y + i * size * 1.05));
+  };
 const cells = {
   plain: (x, r) => {
     x.fillStyle = '#fff';
@@ -278,6 +294,154 @@ const cells = {
     x.ellipse(128, 128, 28, 40, 0, 0, 7);
     x.fill();
   },
+  marble: (x, r) => {
+    x.fillStyle = '#f1e8d8';
+    x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 60; i++) {
+      x.strokeStyle = `rgba(${r() < 0.5 ? '120,92,68' : '168,150,132'},${0.08 + r() * r() * 0.4})`;
+      x.lineWidth = 0.5 + r() * r() * 3.5;
+      x.beginPath();
+      let a = r() * S,
+        b = r() * S;
+      x.moveTo(a, b);
+      for (let k = 0; k < 7; k++) x.lineTo((a += 8 + r() * 14), (b += (r() - 0.25) * 34));
+      x.stroke();
+    }
+    speck(x, S, S, r, 1500, 0.06);
+  },
+  globe: (x, r) => {
+    x.fillStyle = '#cfe0dc';
+    x.fillRect(0, 0, S, S);
+    // rough outlines of the continents
+    x.fillStyle = '#e3c98a';
+    for (const [a, b, c, d, t] of [
+      [52, 78, 34, 26, 0.3],
+      [74, 160, 16, 36, -0.2],
+      [134, 74, 20, 16, 0],
+      [140, 132, 20, 34, 0.1],
+      [196, 74, 44, 28, 0.1],
+      [214, 164, 18, 12, 0.2],
+    ]) {
+      x.beginPath();
+      x.ellipse(a, b, c, d, t, 0, 7);
+      x.fill();
+    }
+    x.strokeStyle = 'rgba(80,90,100,.35)';
+    for (let i = 0; i < 8; i++) {
+      x.strokeRect(i * 32, 0, 32, S);
+      x.strokeRect(0, i * 32, S, 32);
+    }
+  },
+  ...Object.fromEntries(
+    [
+      // black type on yellow
+      (x) => {
+        fill(x, '#f0b31f');
+        words(x, ['STUDY', 'ABROAD'], '#1c1c1f', 52, 96);
+        x.fillStyle = '#1c1c1f';
+        x.fillRect(28, 176, 200, 5);
+        words(x, ['info night · library lobby'], '#1c1c1f', 17, 206);
+      },
+      // Bauhaus blocks
+      (x) => {
+        fill(x, '#e9e2d0');
+        for (const [c, a, b, w, h] of [
+          ['#c9402f', 20, 20, 100, 150],
+          ['#1f3f6e', 130, 90, 106, 146],
+          ['#e6b422', 130, 20, 106, 60],
+          ['#1d1d20', 20, 180, 100, 56],
+        ]) {
+          x.fillStyle = c;
+          x.fillRect(a, b, w, h);
+        }
+        x.fillStyle = '#e9e2d0';
+        x.beginPath();
+        x.arc(183, 163, 40, 0, 7);
+        x.fill();
+      },
+      // a fern, as in an old botany book
+      (x) => {
+        fill(x, '#f3eedd');
+        x.strokeStyle = '#3f6b46';
+        x.lineWidth = 3;
+        x.beginPath();
+        x.moveTo(128, 240);
+        x.quadraticCurveTo(110, 120, 140, 24);
+        x.stroke();
+        x.fillStyle = '#4d7a52';
+        for (let i = 0; i < 13; i++)
+          for (const s of [-1, 1]) {
+            x.beginPath();
+            x.ellipse(124 + s * (44 - i * 2.8), 206 - i * 14, 40 - i * 2.6, 6, s * -0.45, 0, 7);
+            x.fill();
+          }
+      },
+      // contour map
+      (x) => {
+        fill(x, '#e7ecd9');
+        for (let k = 0; k < 13; k++) {
+          x.strokeStyle = k % 4 ? 'rgba(130,96,60,.6)' : 'rgba(110,70,40,.95)';
+          x.lineWidth = k % 4 ? 1.3 : 2.4;
+          x.beginPath();
+          for (let a = 0; a <= 6.3; a += 0.1) x.lineTo(118 + Math.cos(a) * k * 12 * (1 + 0.24 * Math.sin(a * 3 + 1)), 132 + Math.sin(a) * k * 10 * (1 + 0.2 * Math.cos(a * 2)));
+          x.stroke();
+        }
+        x.strokeStyle = '#4a86ab';
+        x.lineWidth = 6;
+        x.beginPath();
+        x.moveTo(0, 60);
+        x.bezierCurveTo(80, 40, 60, 210, 256, 190);
+        x.stroke();
+      },
+      // film night
+      (x) => {
+        fill(x, '#31214a');
+        x.fillStyle = '#f0cf6a';
+        x.beginPath();
+        x.moveTo(40, 0);
+        x.lineTo(230, 256);
+        x.lineTo(90, 256);
+        x.fill();
+        words(x, ['FILM', 'NIGHT'], '#fff', 58, 92);
+        words(x, ['Friday 8 pm'], '#fff', 22, 222);
+      },
+      // stars
+      (x, r) => {
+        fill(x, '#0f1c33');
+        x.fillStyle = '#fff';
+        for (let i = 0; i < 260; i++) x.fillRect(r() * S, r() * S, r() * 2.6, r() * 2.6);
+        x.strokeStyle = '#e9c25a';
+        x.lineWidth = 2;
+        x.beginPath();
+        [50, 70, 100, 90, 150, 120, 190, 100, 214, 150, 170, 176, 150, 120].forEach((v, i, A) => i % 2 || x.lineTo(v, A[i + 1]));
+        x.stroke();
+        words(x, ['OBSERVATORY OPEN'], '#e9c25a', 20, 232);
+      },
+      // green print of a tree
+      (x, r) => {
+        fill(x, '#f6f2e6');
+        x.fillStyle = '#6b4a30';
+        x.fillRect(120, 140, 16, 96);
+        for (let i = 0; i < 420; i++) {
+          const a = r() * 6.3,
+            d = Math.sqrt(r()) * 78;
+          x.fillStyle = ['#5c8a4f', '#7da65c', '#3f6e45', '#c9a83f'][(r() * 4) | 0];
+          x.beginPath();
+          x.arc(128 + Math.cos(a) * d, 100 + Math.sin(a) * d * 0.9, 3 + r() * 6, 0, 7);
+          x.fill();
+        }
+      },
+      // lecture bill
+      (x) => {
+        fill(x, '#fbfaf4');
+        x.fillStyle = '#a3262b';
+        x.fillRect(0, 0, S, 84);
+        words(x, ['LECTURE'], '#fff', 44, 58);
+        x.fillStyle = '#333';
+        for (let i = 0; i < 9; i++) x.fillRect(26, 112 + i * 14, i % 4 === 3 ? 110 : 190 - (i % 3) * 16, 4);
+      },
+    ].map((f, i) => ['poster' + (i + 8), f]),
+  ),
   poster0: (x) => {
     // mountains
     const g = x.createLinearGradient(0, 0, 0, S);
@@ -534,9 +698,9 @@ const cells = {
 };
 const atlas = () =>
   texture(
-    canvas(2048, 1024, (x) => {
+    canvas(2048, S * ROWS, (x) => {
       const names = Object.entries(CELL).flatMap(([k, i]) =>
-        k === 'poster' ? Array.from({ length: 8 }, (_, j) => ['poster' + j, i + j]) : [[k, i]],
+        k.startsWith('poster') ? Array.from({ length: 8 }, (_, j) => ['poster' + (j + (k === 'posterB' ? 8 : 0)), i + j]) : [[k, i]],
       );
       for (const [k, i] of names) {
         x.save();
@@ -787,6 +951,35 @@ const FLOORS = {
     },
   ],
   carpet: [512, 512, 2, 2, 0.95, (x, w, h, r) => pile(x, w, h, r, [112, 104, 92])],
+  rug: [
+    256,
+    256,
+    1.1,
+    1.1,
+    0.95,
+    (x, w, h, r) => {
+      // red carpet with a small gold and blue flower repeat
+      pile(x, w, h, r, [118, 34, 34]);
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 4; i++) {
+          const X = i * 64 + (j % 2) * 32,
+            Y = j * 64 + 32;
+          for (const o of [0, 256]) {
+            x.fillStyle = 'rgba(196,150,86,.8)';
+            for (let k = 0; k < 6; k++) {
+              x.beginPath();
+              x.ellipse(X - o + 32 + Math.cos(k * 1.047) * 11, Y + Math.sin(k * 1.047) * 11, 6, 3, k * 1.047, 0, 7);
+              x.fill();
+            }
+            x.fillStyle = 'rgba(44,56,86,.9)';
+            x.beginPath();
+            x.arc(X - o + 32, Y, 4.5, 0, 7);
+            x.fill();
+            x.fillRect(X - o - 3, Y - 3, 6, 6);
+          }
+        }
+    },
+  ],
   greycarpet: [512, 512, 2, 2, 0.95, (x, w, h, r) => pile(x, w, h, r, [112, 114, 118], 1)],
   greencarpet: [512, 512, 2, 2, 0.95, (x, w, h, r) => pile(x, w, h, r, [98, 106, 92], 1)],
   brick: [
@@ -970,7 +1163,7 @@ const furniture = () => {
 #ifdef USE_INSTANCING_COLOR
 vec3 ic=instanceColor;float cell=floor(ic.r*.5);ic.r-=cell*2.;
 vColor=mix(color,color*ic,extra.x);
-vMapUv+=extra.z*vec2(mod(cell,8.)/8.,-floor(cell/8.)/4.);
+vMapUv+=extra.z*vec2(mod(cell,8.)/8.,-floor(cell/8.)/${ROWS}.);
 #endif`,
     );
     s.fragmentShader = s.fragmentShader
@@ -1012,6 +1205,16 @@ export function material(k) {
       ? furniture()
       : k === 'blob'
         ? blob()
+        : k === 'glass' || k === 'frost'
+          ? new THREE.MeshStandardMaterial({
+              color: k === 'glass' ? '#bfd3d3' : '#e6eeee',
+              roughness: k === 'glass' ? 0.04 : 0.5,
+              transparent: true,
+              opacity: k === 'glass' ? 0.16 : 0.72,
+              depthWrite: false,
+              side: THREE.DoubleSide,
+              envMapIntensity: 0.8,
+            })
         : k === 'light'
           ? new THREE.MeshBasicMaterial({ color: '#fffaf0', vertexColors: true })
           : k in FLOORS
@@ -1022,7 +1225,7 @@ export function material(k) {
 }
 // Everything a first visit needs, one piece per step, so that a caller can spread the drawing over several frames.
 export function* prepareMaterials() {
-  for (const k of ['furniture', 'blob', 'light', ...Object.keys(WALLS), ...Object.keys(FLOORS)]) {
+  for (const k of ['furniture', 'blob', 'light', 'glass', 'frost', ...Object.keys(WALLS), ...Object.keys(FLOORS)]) {
     material(k);
     yield k;
   }

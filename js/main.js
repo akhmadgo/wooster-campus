@@ -4,6 +4,7 @@ import { layout, roomAt, roomName, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
 import { sound } from './sound.js';
 import { styleOf } from './interior-kit.js';
+import { planWalls } from './library-plans.js';
 import { colliders, interiorSteps, dropInterior, prepareInteriors } from './interior.js';
 import { materials as roomMaterials } from './interior-textures.js';
 import { inPoly, edgeDist, segDist } from './geo.js';
@@ -125,11 +126,24 @@ async function boot(saved) {
   );
 
   // --- Collision ---
+  const bbox = (b) => {
+    const X = b.data.parts.flatMap((p) => p.p.map((q) => q[0])),
+      Z = b.data.parts.flatMap((p) => p.p.map((q) => q[1]));
+    return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
+  };
+  for (const b of list) b.box = bbox(b);
   const boxD = (b, x, z) => Math.hypot(Math.max(b.box[0] - x, 0, x - b.box[2]), Math.max(b.box[1] - z, 0, z - b.box[3])),
     collide = createCollision(ground, list, boxD),
     { solid, pin, gate, standing, pushOut } = collide;
-  for (const b of list)
+  for (const b of list) {
+    const next = list.filter((q) => q !== b && q.box[0] < b.box[2] + 1 && q.box[2] > b.box[0] - 1 && q.box[1] < b.box[3] + 1 && q.box[3] > b.box[1] - 1);
     for (const s of b.segs) {
+      // no window looks straight into the wall of the building next door
+      s.open = s.open.filter((o) => {
+        const x = s.a[0] + s.d[0] * o.u + s.n[0] * 0.8,
+          z = s.a[1] + s.d[1] * o.u + s.n[1] * 0.8;
+        return o.type !== 'win' || !next.some((q) => q.data.parts.some((p) => p.e > o.y1 && inPoly(x, z, p.p)));
+      });
       // outside walls, with gaps where you can walk through
       if (s.y0 != null) {
         let u = 0;
@@ -140,6 +154,10 @@ async function boot(saved) {
           u = o.u + o.w / 2;
         }
         solid(...Q(u), ...s.b, s.y0, 1e3);
+        continue;
+      }
+      if (b.plan) {
+        planWalls(s, solid, gate);
         continue;
       }
       const P = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
@@ -154,6 +172,7 @@ async function boot(saved) {
         }
       solid(...P(u), ...P(s.L), -1e3, 1e3, n);
     }
+  }
   for (const b of D.b) if (b.h) for (const w of b.w) if (w[4] == null) solid(w[0], w[1], w[2], w[3], -1e3, 1e3);
   for (const b of list) for (const [x, z, r] of b.spec.turrets || []) pin(x, z, r);
   if (B.power.chimney) pin(...B.power.chimney, 2.5);
@@ -304,7 +323,7 @@ async function boot(saved) {
           return e < 0.6 ? null : [x, z, h, Math.max(1.1, Math.min(r, (e - 0.1) / 1.35))];
         })
         .filter(Boolean),
-      [...shrubs, ...W.horizon(ground).filter((t) => !ground.over(t[0], t[1]))],
+      [...shrubs.filter((s) => !list.some((b) => b.data.parts.some((p) => inPoly(s[0], s[1], p.p)))), ...W.horizon(ground).filter((t) => !ground.over(t[0], t[1]))],
       ground,
       U,
       renderer,
@@ -367,12 +386,6 @@ async function boot(saved) {
   })();
 
   // --- Interiors come and go with distance ---
-  const bbox = (b) => {
-    const X = b.data.parts.flatMap((p) => p.p.map((q) => q[0])),
-      Z = b.data.parts.flatMap((p) => p.p.map((q) => q[1]));
-    return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
-  };
-  for (const b of list) b.box = bbox(b);
   // Carts cannot climb the steps in front of the doors
   for (const b of list)
     for (const r of b.ramps) {
@@ -580,7 +593,7 @@ async function boot(saved) {
     $('roomRow').hidden = !R.length;
     $('room').replaceChildren(
       ...R.sort((p, q) => parseInt(p.num) - parseInt(q.num)).map(
-        (r) => new Option(`${parseInt(r.num)} · ${roomName(r).toLowerCase()}`, b.rooms.indexOf(r)),
+        (r) => new Option(`${parseInt(r.num) || r.num} · ${r.name || roomName(r).toLowerCase()}`, b.rooms.indexOf(r)),
       ),
     );
     drawBig();
@@ -744,7 +757,7 @@ async function boot(saved) {
       else if (q.room)
         s +=
           ', ' +
-          (q.room.num && !/^K/.test(q.room.num) && 'sdt'.includes(q.room.type) ? `room ${parseInt(q.room.num)}` : roomName(q.room).toLowerCase());
+          (q.room.num && !/^K/.test(q.room.num) && 'sdt'.includes(q.room.type) ? `room ${parseInt(q.room.num)}` : q.room.name || roomName(q.room).toLowerCase());
     } else {
       let bd = 14,
         b = null;

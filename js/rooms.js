@@ -1,5 +1,5 @@
 // What stands in each kind of room. Positions are room coordinates: u along the hallway, v from the hallway to the window.
-import { CELL } from './interior-textures.js';
+import { CELL, poster } from './interior-textures.js';
 import { TONE, col, shade, IN, OUT } from './interior-kit.js';
 
 const DUVET = ['#27406b', '#7e2a36', '#4d7063', '#d8c79e', '#5d4f84', '#e3e1da', '#33353c', '#b0683a', '#87a3b5', '#d9a7a0', '#2f5d62', '#a9b48c'],
@@ -208,7 +208,7 @@ export function bedroom(kit, r) {
       fit(1.45, 1.05)?.add('tapestry', { s: [1.45, 1.05, 1], cell: kit.pick([CELL.desert, CELL.mandala, CELL.persian, CELL.leaves]) });
     for (let i = 0; i < 3; i++)
       if (kit.rnd() < 0.6)
-        fit(0.46, 0.62)?.add(kit.rnd() < 0.3 ? 'frame' : 'poster', { s: [0.42, 0.58, 1], cell: CELL.poster + ((kit.rnd() * 8) | 0), k: BLACK });
+        fit(0.46, 0.62)?.add(kit.rnd() < 0.3 ? 'frame' : 'poster', { s: [0.42, 0.58, 1], cell: poster((kit.rnd() * 16) | 0), k: BLACK });
     if (kit.rnd() < 0.35) fit(0.62, 0.45)?.add(kit.rnd() < 0.5 ? 'corkboard' : 'whiteboard', { s: [0.6, 0.42, 1], k: TONE.oak });
     if (kit.rnd() < 0.3) fit(0.45, 0.45)?.add('poster', { s: [0.5, 0.5, 1], cell: CELL.poster + 4 });
     if (kit.rnd() < (S.lived ? 0.6 : 0.3) && low > 2.4) {
@@ -456,7 +456,15 @@ export function lounge(kit, r) {
   });
   corner(kit, r, -g);
   if (S.glassBoard && W > 5) sideAt(kit, r, -g, D * 0.45, 0).add('whiteboard', { y: 0.95, s: [1.8, 1.1, 1] });
-  else sideAt(kit, r, -g, D * 0.4, 0).add('frame', { y: 1.35, s: [0.8, 0.6, 1], cell: CELL.poster + ((kit.rnd() * 7) | 0), k: kit.S.trim });
+  else sideAt(kit, r, -g, D * 0.4, 0).add('frame', { y: 1.35, s: [0.8, 0.6, 1], cell: poster((kit.rnd() * 16) | 0), k: kit.S.trim });
+  // pictures, a notice board and a clock on the side walls that have no window
+  for (const s of [-1, 1]) {
+    if (!r.plain[s > 0 ? 1 : 0] || (first && s === g) || D < 3) continue;
+    const taken = s === -g,
+      cell = (kit.rnd() * 16) | 0;
+    if (!taken) sideAt(kit, r, s, D * 0.42, 0).add('frame', { y: 1.3, s: [1.2, 0.85, 1], cell: poster(cell), k: S.trim });
+    if (D > 4 && !(taken && S.glassBoard)) sideAt(kit, r, s, D * 0.76, 0).add(taken ? 'corkboard' : 'frame', { y: taken ? 1.15 : 1.35, s: taken ? [1.1, 0.8, 1] : [0.6, 0.8, 1], cell: taken ? undefined : poster(cell + 5), k: S.trim });
+  }
   if (S.motif && kit.build) motif(kit, r);
 }
 const corner = (kit, r, s) => {

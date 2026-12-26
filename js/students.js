@@ -563,12 +563,13 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
       hallBusy = null;
     }
     if (!b) return;
-    if (!b.seats || b.seatsOf !== b.mesh) {
+    if (!b.places || b.seatsOf !== b.mesh) {
       b.seatsOf = b.mesh;
-      b.seats = [];
+      // seats listed with the plan, or else read off the furniture
+      b.places = (b.seats || []).map((q) => ({ kind: 'seat', x: q.x, z: q.z, y: q.floor, seat: q.y - q.floor, who: [[q.x, q.z, q.heading]], in: [], r: Math.random() }));
       const m = new THREE.Matrix4(),
         v = new THREE.Vector3();
-      b.mesh.traverse((q) => {
+      if (!b.places.length) b.mesh.traverse((q) => {
         const S = q.isInstancedMesh && SEATS[q.geometry.name];
         if (!S) return;
         for (let i = 0; i < q.count; i++) {
@@ -581,18 +582,18 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
               room = roomAt(b, v.x, v.z, y + 0.2).room;
             // library halls and other big rooms are not in the list of rooms
             if (room && !ROOMS.includes(room.type)) continue;
-            b.seats.push({ kind: 'seat', x: v.x, z: v.z, y, seat: /arm|sofa|love/.test(q.geometry.name) ? 0.42 : 0.45, who: [[v.x, v.z, a]], in: [], r: Math.random() });
+            b.places.push({ kind: 'seat', x: v.x, z: v.z, y, seat: /arm|sofa|love/.test(q.geometry.name) ? 0.42 : 0.45, who: [[v.x, v.z, a]], in: [], r: Math.random() });
           }
         }
       });
-      b.seats.sort((p, q) => p.r - q.r);
+      b.places.sort((p, q) => p.r - q.r);
     }
     hallBusy = b;
     const now = all.filter((s) => s.spot?.kind === 'seat').length,
       most = coarse ? 5 : time === 'night' ? 6 : 11;
     if (now >= most) return;
     const rise = (p) => Math.abs(p.y - me.y) < 1.2;
-    const p = b.seats.find((q) => rise(q) && !q.in.length && Math.hypot(q.x - me.x, q.z - me.z) > (b.fresh ? 5 : 2.4) && (b.fresh !== me.b || !inViewAt(q)) && !b.seats.some((o) => o.in.length && Math.hypot(o.x - q.x, o.z - q.z) < 0.5));
+    const p = b.places.find((q) => rise(q) && !q.in.length && Math.hypot(q.x - me.x, q.z - me.z) > (b.fresh ? 5 : 2.4) && (b.fresh !== me.b || !inViewAt(q)) && !b.places.some((o) => o.in.length && Math.hypot(o.x - q.x, o.z - q.z) < 0.5));
     if (p) fill(p);
     else b.fresh = b;
   };

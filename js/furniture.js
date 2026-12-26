@@ -1,7 +1,7 @@
 // Furniture models. Each is built once and drawn many times through instancing.
 // Models stand on y = 0, centred on x and z, and face +z. A part marked "tint" takes the colour of the instance.
 import * as THREE from 'three';
-import { CELL } from './interior-textures.js';
+import { CELL, ROWS } from './interior-textures.js';
 import { col } from './geo.js';
 
 const W1 = [1, 1, 1],
@@ -49,7 +49,7 @@ class Model {
     const { c, cell, e, k } = this.k,
       cl = (w) => Math.min(0.985, Math.max(0.015, w));
     this.c.push(c[0] * a, c[1] * a, c[2] * a);
-    this.u.push(((cell % 8) + cl(u * k)) / 8, 1 - (((cell / 8) | 0) + 1 - cl(v * k)) / 4);
+    this.u.push(((cell % 8) + cl(u * k)) / 8, 1 - (((cell / 8) | 0) + 1 - cl(v * k)) / ROWS);
     this.e.push(...e);
     return this.p.length / 3 - 1;
   }
@@ -255,6 +255,7 @@ const TW = { t: 1, r: 0.5 }, // tinted wood
   TF = { t: 1, r: 0.95 },
   UP = { t: 1, s: 1, r: 0.92 }; // upholstery: colour and pattern per instance
 const M = {};
+const TONE_DARK = col('#4a2c1c');
 const noise = (a, b) => Math.sin(a * 5.1 + b * 3.3) * 0.5 + Math.sin(a * 11.7 - b * 7.9 + 1.3) * 0.3 + Math.sin(a * 2.3 + b * 17.1) * 0.2;
 
 // --- Building blocks
@@ -270,6 +271,7 @@ M.woodcube = (m) => {
 };
 M.steelcube = (m) => m.mat(W1, 0, { t: 1, r: 0.35, m: 1 }).box(-0.5, 0, -0.5, 0.5, 1, 0.5);
 M.stonecube = (m) => m.mat(W1, CELL.stone, { t: 1, r: 0.9 }).box(-0.5, 0, -0.5, 0.5, 1, 0.5);
+M.marblecube = (m) => m.mat(W1, CELL.marble, { t: 1, r: 0.3 }).box(-0.5, 0, -0.5, 0.5, 1, 0.5);
 M.glowcube = (m) => m.mat(W1, 0, { t: 1, g: 1.1 }).box(-0.5, 0, -0.5, 0.5, 1, 0.5);
 M.post = (m) => m.mat(W1, 0, { t: 1, r: 0.5 }).tube(0, 0, 0.5, 0, 1, 14);
 M.pipe = (m) => m.mat(W1, 0, { t: 1, r: 0.3, m: 1 }).tube(0, 0, 0.5, 0, 1, 10);
@@ -430,8 +432,8 @@ M.hutch = (m) => {
   bookRow(m, 0.12, 0.48, 0.66, -0.24, -0.09, 0.16, 2);
 };
 function bookRow(m, x0, x1, y, z0, z1, h, row) {
-  // front face shows one row of the spine texture
-  const v0 = 1 - (row + 1) * 0.25,
+  // front face shows one row of the spine texture; rows 0 to 3 in each of the two drawings
+  const v0 = 1 - ((row >> 1) % 4 + 1) * 0.25,
     f = [0.93, 1, 0.9][row % 3];
   m.mat([f, f, f], CELL.books + (row & 1), { r: 0.85 });
   const u1 = Math.min(1, (x1 - x0) / 1.1);
@@ -1351,8 +1353,8 @@ M.chairSlat = (m) => {
   m.box(-0.2, 0.84, -0.25, 0.2, 0.91, -0.222, 0.008);
   for (let i = 0; i < 5; i++) m.bar([-0.125 + i * 0.0625, 0.46, -0.182], [-0.125 + i * 0.0625, 0.85, -0.235], 0.02, 0.01);
 };
-M.roundTable = (m) => {
-  m.mat(W1, CELL.wood, TW).turn(
+const roundTop = (cell) => (m) => {
+  m.mat(W1, cell, TW).turn(
     0,
     0,
     [
@@ -1375,15 +1377,19 @@ M.roundTable = (m) => {
     14,
   );
 };
-M.table = (m) => {
+M.roundTable = roundTop(CELL.wood);
+M.roundWhite = roundTop(0);
+const tableTop = (cell) => (m) => {
   // 1.5 x 0.8 meeting table on steel legs
-  m.mat(W1, CELL.wood, TW).box(-0.75, 0.715, -0.4, 0.75, 0.745, 0.4, 0.01);
+  m.mat(W1, cell, TW).box(-0.75, 0.715, -0.4, 0.75, 0.745, 0.4, 0.01);
   m.mat(STEEL, 0, { r: 0.35, m: 1 });
   for (const x of [-0.66, 0.66]) {
     m.bar([x, 0.03, -0.32], [x, 0.03, 0.32], 0.04, 0.03);
     m.box(x - 0.025, 0.03, -0.03, x + 0.025, 0.715, 0.03);
   }
 };
+M.table = tableTop(CELL.wood);
+M.tableWhite = tableTop(0);
 M.tv = (m) => {
   m.mat(BLACK, 0, { r: 0.25 }).box(-0.62, 0, 0, 0.62, 0.72, 0.045, 0.006);
   m.mat(col('#0c0d10'), 0, { r: 0.08 }).box(-0.605, 0.015, 0.045, 0.605, 0.705, 0.047);
@@ -1771,18 +1777,41 @@ M.screen = (m) => {
   m.mat(WHITE, 0, {}).box(-0.52, 1, 0, 0.52, 1.06, 0.09, 0.01);
 };
 // Library stack: one 0.9 m bay, books on both sides
-M.stack = (m) => {
-  m.mat(W1, 0, { t: 1, r: 0.5 });
-  for (const x of [-0.45, 0.43]) m.box(x, 0, -0.26, x + 0.02, 2.15, 0.26);
-  for (let j = 0; j < 7; j++) m.box(-0.43, 0.08 + j * 0.34, -0.25, 0.43, 0.1 + j * 0.34, 0.25);
-  m.box(-0.43, 0, -0.24, 0.43, 0.08, 0.24);
-  for (const s of [0, 1]) {
-    m.at(0, 0, 0, s * Math.PI);
-    for (let j = 0; j < 6; j++)
-      bookRow(m, -0.42, 0.42 - ((j * 7 + s * 3) % 5) * 0.06, 0.1 + j * 0.34, 0.02, 0.21, 0.23 + ((j + s) % 3) * 0.02, (j + s * 2) % 4);
-  }
-  m.at();
-};
+// One bay of library shelving, 0.9 m, with books on both sides. v: which arrangement of books
+const stackBay =
+  (v, shelves = 6) =>
+  (m) => {
+    const top = shelves === 6 ? 2.15 : 1.1;
+    m.mat(W1, 0, { t: 1, r: 0.5 });
+    for (const x of [-0.45, 0.43]) m.box(x, 0, -0.26, x + 0.02, top, 0.26);
+    for (let j = 0; j <= shelves; j++) m.box(-0.43, 0.08 + j * 0.34, -0.25, 0.43, 0.1 + j * 0.34, 0.25);
+    m.box(-0.43, 0, -0.24, 0.43, 0.08, 0.24);
+    for (const s of [0, 1]) {
+      m.at(0, 0, 0, s * Math.PI);
+      for (let j = 0; j < shelves; j++) {
+        const y = 0.1 + j * 0.34,
+          a = (j * 7 + s * 3 + v * 5) % 9,
+          h = 0.21 + ((j * 2 + s + v) % 4) * 0.022,
+          row = (j + s * 2 + v * 3) % 8;
+        if (a < 5) bookRow(m, -0.42, 0.42 - a * 0.06, y, 0.02, 0.21, h, row);
+        else if (a < 7) {
+          // two runs with a gap, the second in another height
+          bookRow(m, -0.42, -0.1 + a * 0.02, y, 0.02, 0.21, h, row);
+          bookRow(m, 0.12, 0.42, y, 0.02, 0.2, h + 0.035, (row + 3) % 8);
+        } else {
+          // a few books lying flat at the end of the shelf
+          bookRow(m, -0.42, 0.1, y, 0.02, 0.21, h, row);
+          for (let i = 0; i < 3; i++) m.mat(BOOK[(i + j + v * 2) % BOOK.length], 0, { r: 0.8 }).box(0.17 + i * 0.01, y + i * 0.036, 0.04, 0.39 - i * 0.015, y + 0.034 + i * 0.036, 0.2);
+        }
+      }
+    }
+    m.at();
+  };
+const BOOK = ['#6b2a26', '#23364f', '#2f4d3b', '#8a6a35', '#b9ab8d', '#3f6472', '#a83f32'].map(col);
+M.stack = stackBay(0);
+M.stackB = stackBay(1);
+M.stackC = stackBay(2);
+M.stackLow = stackBay(1, 3);
 M.stackEnd = (m) => {
   m.mat(W1, CELL.wood, TW).box(-0.02, 0, -0.29, 0.02, 2.2, 0.29, 0.006);
   m.mat(WHITE, 0, {}).box(0.02, 1.5, -0.1, 0.024, 1.62, 0.1);
@@ -1817,6 +1846,131 @@ M.carrel = (m) => {
     .box(-0.57, 1.1, -0.355, 0.57, 1.125, -0.1);
   m.mat(col('#fff0cf'), 0, { g: 1.3 }).box(-0.3, 1.08, -0.28, 0.3, 1.1, -0.2);
   bookRow(m, -0.52, 0.2, 1.125, -0.34, -0.14, 0.2, 1);
+};
+M.carrelG = (m) => {
+  // Gault Library's carrels: oak, a pale green board at the back, a shelf with a light under it
+  m.mat(W1, CELL.wood, TW)
+    .box(-0.58, 0.71, -0.35, 0.58, 0.745, 0.33, 0.01)
+    .box(-0.6, 0, -0.38, -0.565, 1.3, 0.2)
+    .box(0.565, 0, -0.38, 0.6, 1.3, 0.2)
+    .box(-0.565, 0.2, -0.38, 0.565, 1.3, -0.355)
+    .box(-0.565, 1.14, -0.355, 0.565, 1.165, -0.1)
+    .box(0.16, 0.42, -0.34, 0.54, 0.7, 0.28);
+  m.mat(col('#b9cdae'), CELL.weave, { r: 0.9 }).box(-0.56, 0.76, -0.355, 0.56, 1.13, -0.345);
+  m.mat(col('#fff0cf'), 0, { g: 1.2 }).box(-0.3, 1.12, -0.28, 0.3, 1.14, -0.2);
+  bookRow(m, -0.2, 0.5, 1.165, -0.34, -0.14, 0.2, 6);
+};
+M.readTable = (m) => {
+  // the old reading room's tables: 2.7 x 1.1, turned legs, two brass lamps with cream shades
+  m.mat(W1, CELL.wood, { t: 1, r: 0.28 }).box(-1.35, 0.72, -0.55, 1.35, 0.76, 0.55, 0.012).box(-1.24, 0.61, -0.46, 1.24, 0.72, 0.46);
+  for (const x of [-1.15, 1.15]) for (const z of [-0.38, 0.38]) m.turn(x, z, [[0.045, 0], [0.03, 0.08], [0.055, 0.2], [0.035, 0.32], [0.055, 0.5], [0.055, 0.62]], 8);
+  m.box(-1.15, 0.12, -0.03, 1.15, 0.18, 0.03);
+  for (const x of [-0.68, 0.68]) {
+    m.mat(col('#b08a3e'), 0, { r: 0.25, m: 1 }).turn(x, 0, [[0.1, 0.76], [0.09, 0.785], [0.014, 0.81], [0.012, 1.12]], 10);
+    m.mat(col('#fff1cf'), 0, { g: 1.05, r: 0.6 }).turn(x, 0, [[0.19, 1.08], [0.1, 1.24]], 14);
+  }
+};
+M.marble = (m) => {
+  // cream marble column on a black base, 6 m to the beam, with a dark gilt capital
+  const K = col('#1d1b1c');
+  m.mat(K, 0, { r: 0.2 }).box(-0.44, 0, -0.44, 0.44, 0.14, 0.44);
+  m.turn(0, 0, [[0.42, 0.14], [0.43, 0.2], [0.38, 0.26], [0.4, 0.33], [0.34, 0.4]], 20);
+  m.mat(col('#f4ead8'), CELL.marble, { r: 0.18 }).turn(0, 0, [[0.33, 0.4], [0.325, 2.4], [0.3, 4.42]], 20);
+  m.mat(col('#6b4a2a'), CELL.wood, { r: 0.4 }).turn(0, 0, [[0.31, 4.42], [0.33, 4.46], [0.31, 4.52], [0.36, 4.74]], 16);
+  for (const a of [0, 1, 2, 3]) {
+    m.at(0, 0, 0, a * 1.5708 + 0.785);
+    m.turn(0.42, 0, [[0.09, 4.62], [0.1, 4.7], [0.05, 4.78]], 8);
+  }
+  m.at().box(-0.42, 4.78, -0.42, 0.42, 4.86, 0.42, 0.01);
+  m.mat(col('#c79a3f'), 0, { r: 0.4 }).box(-0.36, 4.86, -0.36, 0.36, 4.95, 0.36);
+};
+M.sconce = (m) => {
+  // brass wall lamp with three globes
+  m.mat(col('#b08a3e'), 0, { r: 0.25, m: 1 }).box(-0.05, -0.16, 0, 0.05, 0.16, 0.03, 0.01).bar([0, 0, 0.02], [0, 0.02, 0.2], 0.03);
+  for (const [x, y] of [[-0.2, 0], [0.2, 0], [0, 0.2]]) m.bar([0, 0, 0.18], [x, y - 0.03, 0.2], 0.02);
+  m.mat(col('#fff0cc'), 0, { g: 1.5, r: 0.4 });
+  for (const [x, y] of [[-0.2, 0], [0.2, 0], [0, 0.2]]) m.turn(x, 0.2, [[0.02, y - 0.02], [0.075, y + 0.03], [0.085, y + 0.075], [0.06, y + 0.13], [0.01, y + 0.155]], 10);
+};
+M.globe = (m) => {
+  // a lit globe in a wooden stand
+  m.mat(TONE_DARK, CELL.wood, { r: 0.35 });
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.5708 + 0.785;
+    m.bar([Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36], [Math.cos(a) * 0.4, 0.82, Math.sin(a) * 0.4], 0.045);
+  }
+  m.turn(0, 0, [[0.36, 0.82], [0.46, 0.82], [0.46, 0.86], [0.36, 0.86]], 24, false);
+  const P = Array.from({ length: 11 }, (_, i) => [Math.max(0.004, Math.sin((i / 10) * Math.PI) * 0.34), 0.86 - Math.cos((i / 10) * Math.PI) * 0.34]);
+  m.mat(col('#e9e2c4'), CELL.globe, { g: 0.55, r: 0.5 }).turn(0, 0, P, 22);
+};
+M.lantern = (m) => {
+  // hanging lamp of stacked white discs, as over the lobby of Andrews Library
+  m.ao = 0;
+  m.mat(DARK, 0, {}).tube(0, 0, 0.006, -1.1, 0, 4);
+  m.mat(col('#fff4dd'), 0, { g: 0.75, r: 0.6 });
+  [0.12, 0.2, 0.25, 0.27, 0.25, 0.2, 0.12].forEach((r, i) => m.turn(0, 0, [[r * 0.8, -1.72 + i * 0.09], [r, -1.69 + i * 0.09], [r * 0.8, -1.66 + i * 0.09]], 16));
+};
+M.slant = (m) => {
+  // sloping shelves with the covers of current journals
+  m.mat(W1, CELL.wood, TW);
+  for (const x of [-0.46, 0.44]) m.box(x, 0, -0.2, x + 0.02, 1.7, 0.2);
+  m.box(-0.44, 0, -0.2, 0.44, 0.1, 0.18).box(-0.44, 1.66, -0.2, 0.44, 1.7, 0.1).box(-0.44, 0.1, -0.2, 0.44, 1.66, -0.18);
+  const P = ['#b8433a', '#2f5d8a', '#e3b23c', '#4d7a5a', '#efe9da', '#5b4a78', '#d9813b', '#22313f'].map(col);
+  for (let j = 0; j < 4; j++) {
+    const y = 0.16 + j * 0.38;
+    m.mat(W1, CELL.wood, TW).at(0, y, 0.12, 0, -0.42).box(-0.44, 0, -0.02, 0.44, 0.34, 0).box(-0.44, 0, 0, 0.44, 0.03, 0.03);
+    for (let i = 0; i < 3; i++) {
+      const c = P[(i * 3 + j * 5) % 8];
+      m.mat(c, 0, { r: 0.4 }).box(-0.39 + i * 0.28, 0.035, 0.002, -0.17 + i * 0.28, 0.31, 0.012);
+      m.mat(WHITE, 0, {}).box(-0.37 + i * 0.28, 0.25, 0.012, -0.19 + i * 0.28, 0.285, 0.014);
+    }
+    m.at();
+  }
+};
+M.copier = (m) => {
+  m.mat(col('#d6d6d2'), 0, { r: 0.4 }).box(-0.32, 0.05, -0.32, 0.32, 0.86, 0.3, 0.02);
+  m.mat(col('#4a4c50'), 0, { r: 0.4 }).box(-0.33, 0.86, -0.32, 0.33, 0.98, 0.3, 0.02).box(-0.3, 1.02, -0.3, 0.3, 1.12, 0.22, 0.03);
+  m.mat(col('#b9bab7'), 0, {});
+  for (const y of [0.12, 0.32, 0.52]) m.box(-0.29, y, 0.3, 0.29, y + 0.17, 0.315);
+  m.mat(col('#7fb2d8'), 0, { g: 0.7 }).at(0.1, 1, 0.33, 0, -0.6).box(-0.1, 0, 0, 0.14, 0.13, 0.02);
+  m.at();
+};
+M.mapcase = (m) => {
+  // steel cabinet of flat drawers
+  m.mat(col('#8f9a92'), 0, { r: 0.45 }).box(-0.5, 0, -0.28, 0.5, 1.02, 0.28);
+  for (let j = 0; j < 7; j++) {
+    m.mat(col('#a3ada5'), 0, { r: 0.45 }).box(-0.48, 0.05 + j * 0.138, 0.28, 0.48, 0.175 + j * 0.138, 0.29);
+    m.mat(WHITE, 0, {}).box(-0.05, 0.1 + j * 0.138, 0.29, 0.05, 0.135 + j * 0.138, 0.294);
+  }
+};
+M.vitrine = (m) => {
+  // table case with an open book and papers under glass
+  m.mat(W1, CELL.wood, TW).box(-0.62, 0.7, -0.32, 0.62, 0.8, 0.32);
+  for (const x of [-0.56, 0.56]) for (const z of [-0.26, 0.26]) m.box(x - 0.03, 0, z - 0.03, x + 0.03, 0.7, z + 0.03);
+  for (const x of [-0.61, 0.61]) for (const z of [-0.31, 0.31]) m.box(x - 0.01, 0.8, z - 0.01, x + 0.01, 0.98, z + 0.01);
+  m.box(-0.62, 0.975, -0.32, 0.62, 0.99, -0.3).box(-0.62, 0.975, 0.3, 0.62, 0.99, 0.32).box(-0.62, 0.975, -0.32, -0.6, 0.99, 0.32).box(0.6, 0.975, -0.32, 0.62, 0.99, 0.32);
+  m.mat(col('#8a2f2a'), 0, {}).box(-0.48, 0.8, -0.18, 0.02, 0.82, 0.18);
+  m.mat(col('#f3ecd6'), 0, {}).box(-0.46, 0.82, -0.16, -0.24, 0.85, 0.16, 0.01).box(-0.22, 0.82, -0.16, 0, 0.85, 0.16, 0.01).box(0.14, 0.8, -0.2, 0.34, 0.803, 0.06);
+  m.mat(col('#c9b48a'), CELL.poster + 5, {}).box(0.38, 0.8, -0.12, 0.56, 0.804, 0.14);
+};
+M.softbox = (m) => {
+  m.mat(BLACK, 0, { r: 0.5 });
+  for (let i = 0; i < 3; i++) m.bar([0, 0.6, 0], [Math.cos(i * 2.094) * 0.42, 0, Math.sin(i * 2.094) * 0.42], 0.025);
+  m.tube(0, 0, 0.014, 0.6, 1.9, 6);
+  m.at(0, 1.9, 0, 0, 0.25).box(-0.35, -0.25, -0.12, 0.35, 0.25, 0.02);
+  m.mat(col('#fffaf0'), 0, { g: 1.5 }).box(-0.32, -0.22, 0.02, 0.32, 0.22, 0.03);
+  m.at();
+};
+M.statue = (m) => {
+  // dark bronze figure in a long coat on a low plinth
+  m.mat(col('#4a2f28'), CELL.stone, { r: 0.3 }).box(-0.36, 0, -0.36, 0.36, 0.16, 0.36);
+  m.mat(col('#2b211c'), 0, { r: 0.38, m: 1 });
+  const y = 0.16;
+  for (const x of [-0.1, 0.1]) m.turn(x, 0.02, [[0.075, y], [0.06, y + 0.12], [0.08, y + 0.5], [0.09, y + 0.86]], 10).box(x - 0.055, y, -0.05, x + 0.055, y + 0.08, 0.2, 0.02);
+  m.turn(0, 0, [[0.25, y + 0.62], [0.2, y + 0.95], [0.19, y + 1.05], [0.235, y + 1.35], [0.2, y + 1.5], [0.07, y + 1.57], [0.06, y + 1.64]], 14);
+  m.turn(0, 0.01, [[0.05, y + 1.6], [0.095, y + 1.7], [0.105, y + 1.79], [0.085, y + 1.88], [0.02, y + 1.92]], 12);
+  m.bar([-0.24, y + 1.46, 0], [-0.33, y + 1.12, 0.04], 0.1).bar([-0.33, y + 1.14, 0.04], [-0.22, y + 0.9, 0.17], 0.08);
+  m.bar([0.24, y + 1.46, 0], [0.32, y + 1.12, 0.05], 0.1).bar([0.32, y + 1.14, 0.05], [0.12, y + 1.18, 0.24], 0.08);
+  m.box(0.0, y + 1.12, 0.2, 0.2, y + 1.36, 0.26, 0.01);
 };
 M.pew = (m) => {
   // 1 m of oak pew, back towards +z
@@ -1942,7 +2096,7 @@ M.serving = (m) => {
       const x = -0.4 + i * 0.4,
         z = -0.22 + j * 0.34;
       m.mat(STEEL, 0, { r: 0.3, m: 1 }).box(x - 0.17, 0.9, z - 0.14, x + 0.17, 0.915, z + 0.14, 0.005);
-      m.mat(P[(i + j * 3) % 6], CELL.stone, { r: 0.7 }).box(x - 0.15, 0.915, z - 0.12, x + 0.15, 0.935, z + 0.12, 0.015);
+      m.mat(P[(i + j * 3) % 6], CELL.crumple, { r: 0.7 }).box(x - 0.15, 0.915, z - 0.12, x + 0.15, 0.935, z + 0.12, 0.015);
     }
   m.mat(STEEL, 0, { r: 0.25, m: 1 });
   for (const x of [-0.57, 0.57]) m.bar([x, 0.9, 0.05], [x, 1.35, 0.05], 0.025);

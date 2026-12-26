@@ -3,6 +3,7 @@
 import { Buf, col, shade } from './geo.js';
 import { B } from './plans.js';
 import { FACADES, STYLES } from './facades.js';
+import { trimPlan } from './library-plans.js';
 
 for (const k in FACADES) Object.assign(B[k], FACADES[k]);
 
@@ -74,11 +75,12 @@ export function openings(b) {
     s.key = sideKey(s);
     segs.push(s);
   }
-  const near = (p, n, max) => {
+  // y: how high the thing starts; walls that begin above a lower roof count too, if they begin below it
+  const near = (p, n, max, y) => {
     let best = null,
       bd = max;
     for (const s of segs) {
-      if (s.y0 != null) continue;
+      if (s.y0 != null && !(y > s.y0 + 0.1)) continue;
       if (n && s.n[0] * n[0] + s.n[1] * n[1] < 0.9) continue;
       const u = (p[0] - s.a[0]) * s.d[0] + (p[1] - s.a[1]) * s.d[1];
       if (u < 0.2 || u > s.L - 0.2) continue;
@@ -107,22 +109,24 @@ export function openings(b) {
       if (q) add(q.s, { u: q.u, w: S.arch.w, y0: b.f0, y1: b.f0 + S.arch.h, floor: 0, type: 'arch' });
     }
   for (const q of b.doorAt) {
-    const m = near(q.p, q.n, 2.4);
+    const m = near(q.p, q.n, 2.4),
+      f = b.f0 + (q.floor || 0) * H;
     if (!m) continue;
     const o = {
       u: m.u,
       w: q.w,
-      y0: b.f0,
-      y1: b.f0 + (q.w > 2.2 ? Math.min(2.7, H - 0.5) : dh),
-      floor: 0,
-      type: 'door',
+      y0: f,
+      y1: f + (q.w > 2.2 ? Math.min(2.7, H - 0.5) : dh),
+      floor: q.floor || 0,
+      fill: q.fill,
+      type: q.gap ? 'gap' : 'door',
       glass: q.glass,
       closed: q.closed,
       main: q.main,
     };
     if (add(m.s, o)) {
       o.seg = m.s;
-      b.doors.push(o);
+      if (!q.gap) b.doors.push(o);
     }
   }
 
@@ -178,9 +182,9 @@ export function openings(b) {
   };
   if (!S.own)
     for (const w of b.winAt) {
-      const m = near(w.p, w.n, 0.75);
+      const [y0, y1] = wh(w.k, w.y, w),
+        m = near(w.p, w.n, 0.75, y0);
       if (!m) continue;
-      const [y0, y1] = wh(w.k, w.y, w);
       if (y1 > m.s.y1 - 0.2) continue;
       const [ww, l] = kinds[w.k] || kinds[w.w > 1.6 ? 'd' : w.w > 1.2 ? 'L' : 's'] || kinds.d,
         fit = w.w < 0.95 && w.k !== 'b' ? Math.min(ww, 1) : ww;
@@ -244,6 +248,7 @@ export function openings(b) {
         }
   for (const s of segs) s.open.sort((p, q) => p.u - q.u);
   b.segs = segs;
+  trimPlan(b);
 }
 
 // Fill a wall rectangle around its openings. Calls put(u0,u1,y0,y1) for each solid piece.
@@ -668,7 +673,7 @@ function leaves(M, s, o, k, S) {
 function stoop(b, M, s, o, groundAt) {
   const w = o.w / 2 + 0.55,
     land = 1.5,
-    f = b.f0;
+    f = o.y0;
   let run = 0,
     g = 0;
   for (let i = 0; i < 6; i++) {

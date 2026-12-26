@@ -2,15 +2,18 @@
 import * as THREE from 'three';
 import { inPoly, edgeDist } from './geo.js';
 import { Kit, IN, OUT, TONE, col, shade, plateMesh } from './interior-kit.js';
-import { CELL, prepareMaterials } from './interior-textures.js';
+import { poster, prepareMaterials } from './interior-textures.js';
 import { prepareModels } from './furniture.js';
 import { furnish, windows } from './rooms.js';
 import { hall, archway, HALLS } from './halls.js';
+import { library } from './library.js';
+import { signMesh } from './signs.js';
 
 const T = 0.055, // half a partition
   CEIL = [1.16, 1.14, 1.08],
   TILE = { b: 'tile', U: 'tile', V: 'darkvct', S: 'terrazzo', X: 'darkvct' },
-  LOUNGE = 'LQGoD';
+  LOUNGE = 'LQGoD',
+  OPEN = 'LGDoEHSV';
 
 // Colliders only.
 export function colliders(b, solids) {
@@ -29,6 +32,7 @@ export function* interiorSteps(b) {
     yield;
   }
   if (kit.plates.length) G.add(plateMesh(kit.plates));
+  if (kit.signs.length) G.add(yield* signMesh(kit.signs));
   return G;
 }
 // Textures and furniture models, shared by all buildings and kept. Optional: call early to have them ready.
@@ -61,19 +65,36 @@ export function dropInterior(G) {
 function* steps(kit) {
   const { b } = kit,
     chunks = [],
-    open = (fi) => chunks[chunks.push(kit.open(fi)) - 1];
+    open = (fi) => {
+      const c = kit.open(fi);
+      if (!chunks.includes(c)) chunks.push(c);
+    };
+  if (b.plan) {
+    yield* library(kit, open);
+    return chunks;
+  }
   for (const s of b.segs) s.claim = [];
   for (const w of b.wings)
     for (let fi = 0; fi < w.floors.length; fi++) {
       open(fi);
       const rs = w.floors[fi].rooms;
+      let was = null;
       for (const sg of [1, -1]) {
         const row = rs.filter((r) => r.side === sg);
+        let from = -99;
         for (let i = 0; i < row.length; i++) {
+          // rooms behind doors are only furnished for the eye when you are near
+          const far = OPEN.includes(row[i].type) || row[i].open;
+          if (far !== was || row[i].t0 - from > 11) {
+            kit.group(far ? 45 : 13);
+            from = row[i].t0;
+            was = far;
+          }
           room(kit, row[i], row[i - 1], row[i + 1], w);
           yield;
         }
       }
+      kit.group(45);
       corridor(kit, w, fi, rs);
       yield;
     }
@@ -94,7 +115,7 @@ function* steps(kit) {
   for (const z of b.zones)
     for (let fi = z.from; fi < z.to; fi++) {
       open(fi);
-      zone(kit, z, fi);
+      yield* zone(kit, z, fi);
       yield;
     }
   if (b.spec.arch) {
@@ -302,6 +323,9 @@ function room(kit, r, prev, next, w) {
       }
     }
     const v1 = e ? e.v0 + T : B;
+    // Where the wall meets a window it runs on to the glass, or daylight would show round its end.
+    if (kit.build && !e && rear.outside && (i || !nb) && glazed(b, P((s * W) / 2, D), y))
+      kit.at(r, (s * W) / 2, D + 0.12, IN).box(-T, 0, -0.14, T, CT, 0.12, fin.wall, 'cube');
     // doors of rooms at the end of the wing that open off this one
     if (!nb && !probe[i]?.outside)
       for (const q of b.cells) {
@@ -421,7 +445,7 @@ function room(kit, r, prev, next, w) {
   if (r.type !== 'V') windows(kit, r, holes);
   furnish(kit, r);
 }
-function doorway(kit, r, b, S) {
+export function doorway(kit, r, b, S) {
   const f = kit.at(r, r.dx, 0, IN);
   f.add('doorFrame', { k: S.trim });
   const s = r.dx ? Math.sign(r.dx) : kit.rnd() < 0.5 ? 1 : -1;
@@ -539,13 +563,13 @@ function corridor(kit, w, fi, rs) {
         last = u0;
         kit.rnd() < 0.6
           ? f(u).add('corkboard', { y: 1.0, s: [1.2, 0.95, 1], k: S.trim })
-          : f(u).add('frame', { y: 1.3, s: [0.8, 0.62, 1], cell: CELL.poster + ((kit.rnd() * 7) | 0), k: S.trim });
+          : f(u).add('frame', { y: 1.3, s: [0.8, 0.62, 1], cell: poster(kit.rnd() * 16 | 0), k: S.trim });
       }
     }
   }
 }
 
-function stairs(kit, r) {
+export function stairs(kit, r) {
   const { b, S, CT } = kit,
     { W, D } = r,
     near = 1.25,
@@ -555,7 +579,7 @@ function stairs(kit, r) {
     n = Math.max(8, Math.round(H / 2 / 0.175)),
     k = r.floor,
     y = r.y,
-    top = k === b.n - 1,
+    top = r.last,
     tread = '#a9a49a',
     nose = '#2b2a2c',
     rail = TONE.honey,
@@ -566,12 +590,12 @@ function stairs(kit, r) {
   kit.keep = true;
   const box = (u0, y0, v0, u1, y1, v1, c, m) => f.box(u0 * X, y0, v0, u1 * X, y1, v1, c, m),
     beam = (a, c, t, h, q, m) => f.beam([a[0] * X, a[1], a[2]], [c[0] * X, c[1], c[2]], t, h, q, m);
-  kit.deck('terrazzo', r, -W / 2, 0, W / 2, k ? near : D, y, true, [1, 1, 1]);
+  kit.deck('terrazzo', r, -W / 2, 0, W / 2, r.base ? D : near, y, true, [1, 1, 1]);
   if (top) kit.deck(S.ceil, r, -W / 2, 0, W / 2, D, y + CT, false, CEIL);
   else kit.deck('plaster', r, -W / 2, 0, W / 2, near, y + CT, false, CEIL); // underside of the landing above
   f.add('lightDisc', { y: CT, z: near / 2 });
   if (top) f.add('lightDisc', { y: CT, z: D - far });
-  if (k) box(-w, -0.22, near - 0.02, w, 0.002, near + 0.02, nose);
+  if (!r.base) box(-w, -0.22, near - 0.02, w, 0.002, near + 0.02, nose);
   if (!top) {
     for (let i = 0; i < n; i++) {
       const v = near + (run * i) / n,
@@ -615,13 +639,13 @@ function stairs(kit, r) {
       c = f.p(0, D - far);
     kit.solid(p, c, y + 0.3, y + H * 0.98);
   }
-  if (k === 0) {
+  if (r.base) {
     // cupboard under the upper flight
     const p = f.p(0.05 * X, near),
       c = f.p(w * X, near);
     kit.face(S.tex, p, c, [-r.dv[0], -r.dv[1]], y, y + CT, col(S.wall));
     kit.solid(p, c, y, y + CT);
-    if (b.n > 1) f.add('extinguisher', { x: 0.4 * X, z: near - 0.005, y: 0.7, a: Math.PI });
+    if (!top) f.add('extinguisher', { x: 0.4 * X, z: near - 0.005, y: 0.7, a: Math.PI });
   }
   if (top) {
     // guard rail where no further flight goes up
@@ -633,7 +657,7 @@ function stairs(kit, r) {
   kit.keep = false;
 }
 
-function zone(kit, z, fi) {
+function* zone(kit, z, fi) {
   const { b, S } = kit,
     y = b.f0 + fi * b.h,
     P = z.poly,
@@ -648,7 +672,7 @@ function zone(kit, z, fi) {
     ceil = Math.min(kit.CT, z.low ?? 99, z.part != null ? b.data.parts[z.part].e - y - 0.06 : 99);
   kit.seed(k + fi + (z.part ?? P[0][0]));
   if (kit.build) {
-    if (b.rake) raked(kit, P);
+    if (b.rake) yield* raked(kit, P);
     else kit.buf(F.floor).poly(P, y + (z.poly.length && k === 'landing' ? -0.002 : 0), true, F.floorK ? col(F.floorK) : [1, 1, 1], 1);
     kit.buf(F.ceil).poly(P, y + ceil, false, F.ceilK ? col(F.ceilK) : CEIL, 1);
   }
@@ -661,12 +685,12 @@ function zone(kit, z, fi) {
     for (let j = 0; j < nz; j++) {
       const x = x0 + ((x1 - x0) * (i + 0.5)) / nx,
         q = z0 + ((z1 - z0) * (j + 0.5)) / nz;
-      if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.5) kit.frame(x, y + ceil, q).add(F.light, { s: ['gym', 'track'].includes(k) ? [2.6, 2, 2.6] : 1 });
+      if (inPoly(x, q, P) && edgeDist(x, q, P) > 0.5) kit.frame(x, y + ceil, q).add(F.light, { s: ['gym', 'track', 'pool'].includes(k) ? [2.6, 2, 2.6] : 1 });
     }
   if (!z.plain) hall(kit, z, y, fi, ceil);
 }
 // A sloping floor, cut to the outline of the hall
-function raked(kit, P) {
+function* raked(kit, P) {
   const b = kit.b,
     B = kit.buf('carpet'),
     X = P.map((p) => p[0]),
@@ -689,7 +713,8 @@ function raked(kit, P) {
       });
       return best;
     };
-  for (let x = Math.min(...X); x < Math.max(...X); x += st)
+  for (let x = Math.min(...X); x < Math.max(...X); x += st) {
+    yield;
     for (let z = Math.min(...Z); z < Math.max(...Z); z += st) {
       const q = [
         [x, z],
@@ -701,11 +726,12 @@ function raked(kit, P) {
       const r = q.map((p) => pull(...p));
       B.quad(...r.map((p) => [p[0], b.rake.y(...p), p[1]]), [0, 1, 0], r.flat(), [1, 1, 1]);
     }
+  }
 }
 
 // How much further the inner face runs where the building turns outwards at this end of a wall.
 // Walls of neighbouring parts end up to 0.1 m apart in campus.json.
-function turn(b, s, end) {
+export function turn(b, s, end) {
   const e = end ? s.b : s.a,
     q =
       b.segs.find(
@@ -717,6 +743,14 @@ function turn(b, s, end) {
   const f = Math.acos(Math.max(-1, Math.min(1, q.n[0] * s.n[0] + q.n[1] * s.n[1])));
   return Math.min(0.5, 0.3 * Math.tan(f / 2) + 0.1);
 }
+// Is there a window in the outside wall at p?
+const glazed = (b, p, y) =>
+  b.segs.some((s) => {
+    const x = p[0] - s.a[0],
+      z = p[1] - s.a[1],
+      u = x * s.d[0] + z * s.d[1];
+    return Math.abs(x * s.n[0] + z * s.n[1]) < 0.5 && s.open.some((o) => o.type === 'win' && Math.abs(o.u - u) < o.w / 2 && o.y0 < y + 3 && o.y1 > y + 0.3);
+  });
 // Outside walls seen from inside: window casings everywhere, and the wall itself where no room has drawn it
 function outside(kit, s, fi) {
   const { b, S } = kit,
