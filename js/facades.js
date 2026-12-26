@@ -304,7 +304,6 @@ export const FACADES = {
     door: 'tudor',
     doorColor: '#5a3626',
     lanterns: 1,
-    doorsClosed: [[-313, 90.5]],
   },
   galpin: {
     brick: '#d9cfb3',

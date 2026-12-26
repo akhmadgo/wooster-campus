@@ -18,12 +18,14 @@
 //   outline  the parts of the building (campus.json) that make its outline, then
 //   gaps     wide openings to the building next door: [x, z, width, floor]
 import { CAFE_PLAN } from './cafe.js';
+import { TAYLOR_PLAN } from './taylor-plan.js';
 
 const YELLOW = '#e9c25a',
   STAFF = { staff: 1 };
 
 export const PLANS = {
   kaukecafe: CAFE_PLAN,
+  taylor: TAYLOR_PLAN,
   andrewslib: {
     low: 2,
     shafts: [
@@ -325,6 +327,7 @@ export const boxes = (b) => (b.boxes ??= b.plan.boxes || b.data.parts.map((q) =>
 export function addPlan(b) {
   const P = (b.plan = PLANS[b.key]);
   b.low = P.low;
+  if (P.src) b.src = P.src;
   b.sink = P.low * b.h;
   for (const s of P.shafts)
     for (let k = s.from; k <= s.to; k++) {

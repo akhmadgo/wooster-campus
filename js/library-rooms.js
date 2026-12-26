@@ -6,6 +6,7 @@ import { boxes, within, DIR } from './library-plans.js';
 import { rail, roomOf } from './library.js';
 import { COMMONS, COMMONS_LOOK, commonsRoom } from './commons.js';
 import { CAFE_LOOK } from './cafe-room.js';
+import { TAYLOR_FLOORS, TAYLOR_LOOK, taylorRoom } from './taylor.js';
 
 const TH = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }, // the way a model faces
   WHITE = '#f3f1ea',
@@ -66,6 +67,7 @@ export const LOOK = {
   },
   ...COMMONS_LOOK,
   kaukecafe: CAFE_LOOK,
+  taylor: TAYLOR_LOOK,
 };
 
 // Library of Congress classes as [class, last number, share of the shelves]; the numbers on the shelf ends are spread evenly between them.
@@ -261,6 +263,7 @@ export function furnishRoom(kit, F, r) {
   const door = r.doors[0]?.side,
     far = { W: ['E', e, Z, 'W'], E: ['W', a, Z, 'E'], N: ['S', X, g, 'N'], S: ['N', X, c, 'S'] }[door || 'S'],
     board = (side) => ({ N: [X, c, 'S'], S: [X, g, 'N'], W: [a, Z, 'E'], E: [e, Z, 'W'] })[side];
+  if (F.b.key === 'taylor') return taylorRoom(kit, Q, { a, c, e, g, X, Z, W, D, F, r });
   if (commonsRoom[r.name]) return commonsRoom[r.name](kit, Q, { a, c, e, g, X, Z, W, D, F });
   switch (r.name) {
     case 'Group study': {
@@ -436,6 +439,7 @@ const FLOORS = {
   gaultlib: { 0: gault1, 1: gault2, 2: gault3, 3: () => {}, '-1': apex },
   timken: { 0: timken1, 1: timken2, 2: timken3 },
   ...COMMONS,
+  taylor: TAYLOR_FLOORS,
 };
 export function* furnishFloor(kit, F) {
   const Q = tools(kit, F);

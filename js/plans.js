@@ -894,8 +894,12 @@ export const B = {
     note: 'The old Severance Gymnasium, now studio art, art history and the college art museum.',
   },
   taylor: {
+    plan: 1, // see taylor-plan.js
     n: 3,
-    note: 'Mathematics, physics, computer science and statistical and data sciences.',
+    h: 4.05,
+    doors: [{ at: [-313, 90.5], w: 2, main: 1 }],
+    names: { '-1': 'Basement', 0: 'First floor', 1: 'Second floor', 2: 'Third floor' },
+    note: 'Built in 1902, renovated in the 1980s. Mathematics, computer science, statistical and data sciences, and physics, on four floors with the basement.',
   },
   scovel: {
     n: 3,
