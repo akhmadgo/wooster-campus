@@ -1344,7 +1344,7 @@ function chimney(C, [pi, f, q, w, d, h, o = {}]) {
     P = D.parts[pi],
     F = frame(P),
     p = F.at(F.L * f + (o.dt || 0), q, 0),
-    y0 = o.ground ? C.g - 2 : (P.r ?? P.e) - Math.abs(q) * ((P.r - P.e) / F.hw) - 0.8,
+    y0 = o.over ? D.parts[o.over].e : (P.r ?? P.e) - Math.abs(q) * ((P.r - P.e) / F.hw) - 0.8,
     y1 = (P.r ?? P.e) + h;
   M.brick.box(p[0], p[2], F.d, w / 2, d / 2, y0, y1, BR, 1.4, 'b');
   M.brick.box(p[0], p[2], F.d, w / 2 + 0.09, d / 2 + 0.09, y1 - 0.55, y1 - 0.3, shade(BR, 0.92), 1.4);

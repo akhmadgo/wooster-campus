@@ -235,7 +235,7 @@ function room(kit, r, prev, next, w) {
   r.flip = Math.sign(r.du[0] * r.dv[1] - r.du[1] * r.dv[0]);
   if (t === '_') return;
   const solidMass = t === '#' || t === 'V';
-  r.nodoor = r.ensuite || r.solo || r.hall;
+  r.nodoor = r.ensuite || r.shut || r.solo || r.hall;
   const opens = r.open || r.hall || r.solo,
     joined = [prev, next].map((q) => q && q.open && r.open && !r.deep && !q.deep);
   // Which sides are outside walls?
@@ -244,7 +244,7 @@ function room(kit, r, prev, next, w) {
   r.wall = [0, 1].map((i) => W / 2 - (joined[i] ? 0 : probe[i]?.outside ? 0.008 : T));
   r.back = D - (rear.outside ? 0.008 : T);
   r.ceil = CT;
-  r.plain = [0, 1].map((i) => !joined[i] && !probe[i]?.holes?.length);
+  r.plain = [0, 1].map((i) => !joined[i] && !probe[i]?.holes?.length && !r.suite?.includes(i ? 1 : -1));
   // Doorway
   const gate = opens
       ? null
@@ -289,8 +289,18 @@ function room(kit, r, prev, next, w) {
     home = 'sdt'.includes(t);
   if (solidMass) {
     if (t === 'V') furnish(kit, r);
-    for (const i of [0, 1])
-      if (!(i ? next : prev) && !probe[i].outside) barrier(kit, P((i ? 1 : -1) * (W / 2), 0), P((i ? 1 : -1) * (W / 2), D), [], y, y + CT);
+    for (const i of [0, 1]) {
+      const nb = i ? next : prev,
+        s = i ? 1 : -1,
+        q = (s * W) / 2;
+      if ((nb && nb.type !== '_') || probe[i]?.outside) continue;
+      barrier(kit, P(q, 0), P(q, D), [], y, y + CT);
+      paint(kit, beyond(kit, P(q + s * 0.7, D / 2), r.floor), P(q + s * T, -T), P(q + s * T, D + T), N(s, 0), y, y + CT, [], undefined, col(S.base));
+    }
+    if (r.cell) {
+      barrier(kit, P(-W / 2, D), P(W / 2, D), [], y, y + CT);
+      paint(kit, beyond(kit, P(0, D + 0.7), r.floor), P(-W / 2 - T, D + T), P(W / 2 + T, D + T), N(0, 1), y, y + CT, [], undefined, col(S.base));
+    }
     return;
   }
   const accent = kit.rnd() < (home ? S.accent : 0) ? 1 + ((kit.rnd() * 3) | 0) : 0,
@@ -313,7 +323,7 @@ function room(kit, r, prev, next, w) {
     ends[i] = u;
     if (joined[i]) continue;
     const suite = r.suite?.includes(s) && nb,
-      own = r.ensuite && nb && !nb.deep;
+      own = r.ensuite && nb && !nb.deep && (!r.door || r.door === s);
     if (suite || own) {
       const m = (r.ensuite ? D : nb.D) / 2;
       holes.push({ u0: m - v0 - 0.475, u1: m - v0 + 0.475, y0: y, y1: y + 2.12 });
@@ -339,6 +349,13 @@ function room(kit, r, prev, next, w) {
     if (probe[i]?.outside) {
       const o = outer(b, P(u, v0), P(u, v1), N(s, 0), y, 1);
       edge([u, v0], [u, v1], [-s, 0], o.holes, i);
+      // where the outside wall stops short, a partition stands between the room and what adjoins it
+      if (!opens)
+        for (const [a, c] of o.bare) {
+          const x = (s * W) / 2;
+          barrier(kit, P(x, v0 + a), P(x, v0 + c), [], y, y + CT);
+          paint(kit, beyond(kit, P(x + s * 0.7, v0 + (a + c) / 2), r.floor), P(x + s * T, v0 + a), P(x + s * T, v0 + c), N(s, 0), y, y + CT, [], undefined, base);
+        }
     } else {
       edge([u, v0], [u, v1], [-s, 0], holes, i);
       barrier(
@@ -437,13 +454,78 @@ function room(kit, r, prev, next, w) {
     dark = S.blackCeil && (t === 'K' || t === 'G');
   if (t === 'S') return void stairs(kit, r);
   const decks = [[-W / 2, r.solo ? -0.35 : 0, W / 2, D], ...(r.ext || []).map((e) => [e.u0, e.v0, e.u1, e.v1])];
-  for (const q of decks) {
-    kit.deck(floor, r, ...q, y, true, [1, 1, 1], 1);
-    kit.deck(LOUNGE.includes(t) ? 'plaster' : S.ceil, r, ...q, y + CT, false, dark ? col('#1b1a1c') : CEIL, 1);
+  const F = r.flight,
+    cut = (up) => (F && r.floor === F.k + up ? decks.flatMap((q) => around(q, [F.u - F.w / 2, F.v1, F.u + F.w / 2, F.v0])) : decks);
+  for (const q of cut(1)) kit.deck(floor, r, ...q, y, true, [1, 1, 1], 1);
+  for (const q of cut(0)) kit.deck(LOUNGE.includes(t) ? 'plaster' : S.ceil, r, ...q, y + CT, false, dark ? col('#1b1a1c') : CEIL, 1);
+  if (F) {
+    // the furniture keeps to the rest of the room
+    if (r.floor === F.k) flight(kit, F);
+    windows(kit, r, holes);
+    const m = F.w + 0.1,
+      i = F.sd > 0 ? 1 : 0,
+      c = P((-F.sd * m) / 2, 0),
+      wall = [...r.wall];
+    wall[1 - i] -= m / 2;
+    wall[i] = (W - m) / 2;
+    const part = { ...r, c, W: W - m, wall, plain: r.plain.map((q, j) => q && j !== i) }; // nothing hangs over the flight
+    lights(kit, part);
+    furnish(kit, part);
+    return;
   }
   lights(kit, r);
   if (r.type !== 'V') windows(kit, r, holes);
   furnish(kit, r);
+}
+// A rectangle without the hole in it
+const around = ([a, c, e, g], [p, q, s, t]) =>
+  [
+    [a, c, p, g],
+    [s, c, e, g],
+    [p, c, s, q],
+    [p, t, s, g],
+  ].filter((r) => r[2] - r[0] > 0.01 && r[3] - r[1] > 0.01);
+// The flight between two rooms, with rails round the opening in the floor above
+function flight(kit, F) {
+  const { b, S, CT } = kit,
+    H = b.h,
+    L = F.v0 - F.v1,
+    h = F.w / 2,
+    n = Math.round(H / 0.19),
+    X = F.r.flip,
+    f = kit.at(F.r, 0, 0, IN),
+    at = (u, v) => [F.r.c[0] + F.r.du[0] * (F.u + u) + F.r.dv[0] * v, F.r.c[1] + F.r.du[1] * (F.u + u) + F.r.dv[1] * v],
+    box = (u0, y0, v0, u1, y1, v1, c, m) => f.box((F.u + u0) * X, y0, v0, (F.u + u1) * X, y1, v1, c, m),
+    beam = (u, a, v, c, w, t, q, k, m) => f.beam([(F.u + u) * X, a, v], [(F.u + u) * X, c, w], t, q, k, m),
+    iron = '#2b2c30',
+    rail = S.trim;
+  kit.keep = true;
+  for (let i = 0; i < n; i++) {
+    const v = F.v0 - (L * i) / n,
+      y = ((i + 1) / n) * H;
+    box(-h, y - H / n - 0.02, v - L / n - 0.02, h, y, v, '#a9a49a');
+    box(-h, y - 0.012, v - 0.035, h, y + 0.003, v + 0.012, '#2b2a2c');
+  }
+  beam(0, -0.12, F.v0 + 0.02, H - 0.12, F.v1, F.w, 0.16, S.wall);
+  // the edge of the floor above, and its rails: along the open side and across the far end
+  const o = -F.sd * h;
+  for (const u of [-h, h]) box(u - 0.012, CT, F.v1, u + 0.012, H + 0.01, F.v0, S.wall);
+  box(-h, CT, F.v0 - 0.012, h, H + 0.01, F.v0 + 0.012, S.wall);
+  box(-h, CT, F.v1 - 0.012, h, H + 0.01, F.v1 + 0.012, S.wall);
+  beam(o, 0.92, F.v0, H + 0.92, F.v1, 0.05, 0.05, rail, 'woodcube');
+  beam(o, 0.05, F.v0, H + 0.05, F.v1, 0.04, 0.26, iron);
+  box(o - 0.03, H + 0.98, F.v1, o + 0.03, H + 1.04, F.v0, rail, 'woodbar');
+  box(-h, H + 0.98, F.v0 - 0.03, h, H + 1.04, F.v0 + 0.03, rail, 'woodbar');
+  for (let v = F.v1; v <= F.v0 + 0.001; v += L / Math.round(L / 0.13)) {
+    const y = ((F.v0 - v) / L) * H;
+    if (y > 0.05 && y < H - 0.95) box(o - 0.007, y, v - 0.007, o + 0.007, y + 0.92, v + 0.007, iron);
+    box(o - 0.007, H, v - 0.007, o + 0.007, H + 1, v + 0.007, iron);
+  }
+  for (let u = -h + 0.12; u < h; u += 0.13) box(u - 0.007, H, F.v0 - 0.007, u + 0.007, H + 1, F.v0 + 0.007, iron);
+  for (const u of [-h, h]) kit.solid(at(u, F.v0), at(u, F.v1), F.y, F.y + H + 1.1);
+  kit.solid(at(-h, F.v1), at(h, F.v1), F.y, F.y + H - 0.5);
+  kit.solid(at(-h, F.v0), at(h, F.v0), F.y + H + 0.1, F.y + H + 1.1);
+  kit.keep = false;
 }
 export function doorway(kit, r, b, S) {
   const f = kit.at(r, r.dx, 0, IN);
@@ -776,7 +858,7 @@ function outside(kit, s, fi) {
         y1,
         holes.map((h) => ({ ...h, u0: h.u0 - u0, u1: h.u1 - u0 })),
         fin.wall,
-        y0 >= b.f0 + fi * b.h - 0.01 ? col(S.base) : null,
+        Math.abs(y0 - b.f0 - fi * b.h) < 0.05 ? col(S.base) : null,
       );
     };
   for (const [, u0, u1] of claims) {
