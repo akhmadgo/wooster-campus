@@ -58,7 +58,7 @@ async function boot(saved) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap; // filtering happens in render.js
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  let ratio = Math.min(devicePixelRatio, coarse ? 1.5 : 1.75);
+  let ratio = Math.min(devicePixelRatio, coarse ? 1.4 : 1.55);
   renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(66, 1, 0.08, 2600);

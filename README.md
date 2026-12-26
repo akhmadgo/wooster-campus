@@ -6,13 +6,16 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://akhmadgo.github.io/wooster-campus/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Drive a golf cart, choose how you look, change the season and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Read in the libraries, run the track, play golf and tennis, drive a golf cart, choose how you look, change the season and the time of day, or take the guided tour.
 
 | | |
 |---|---|
 | ![Driving a golf cart towards Kauke Hall](docs/cart.jpg) | ![Fall, late afternoon](docs/fall.jpg) |
 | ![Kauke Hall in snow](docs/winter.jpg) | ![Driving at night](docs/night.jpg) |
 | ![Kenarden Lodge](docs/kenarden.jpg) | ![Holden Hall](docs/holden.jpg) |
+| ![Running 400 metres on the track](docs/track.jpg) | ![Golf, hole 1](docs/golf.jpg) |
+| ![Tennis](docs/tennis.jpg) | ![Students outside Timken Science Library](docs/students.jpg) |
+| ![Gault Library](docs/library.jpg) | ![The reading room in Timken Science Library](docs/timken.jpg) |
 | ![A single room in Babcock Hall](docs/room.jpg) | ![The lounge in Babcock Hall](docs/lounge.jpg) |
 
 ![Campus map with building and room picker](docs/map.jpg)
@@ -62,6 +65,8 @@ Ground, heights and trees come from a laser survey, outlines and paths from map 
 The outdoor sculptures, the sundial, the emergency phones and the young black gums on the south walk are placed from the college's own guide, safety map and news, to within a few metres; parking rows and crossings follow a 2023 aerial photo. The sculptures are simplified. Benches, bikes, bins, hydrants, stop signs, name boards, finger posts and cabinets stand where such things usually stand, not where they were recorded, and the look of the boards and phones is a guess.
 
 Finishes and furniture styles in Andrews, Armington, Babcock, Compton, Douglass and Wagner follow published photos. In the other halls, and in the arrangement of every single room, they are guesses.
+
+The three libraries follow the floor maps the library publishes, with finishes from published photos; furniture counts, storey heights and how call numbers spread over the shelves are guesses. The rooms of Lowry, Ebert, Scot Center and Armington PEC are guesses from lists of what the buildings contain. Lowry's lower level is not modelled. The students are invented.
 
 Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers and fairways are traced, and the shape of the ground is surveyed; how deep the bunkers are and how fast the greens roll is guessed. Hole 1 is 253 yards here, shorter than on the college's card. Holes 3 to 8 are not modelled.
 
