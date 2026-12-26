@@ -36,7 +36,7 @@ export function createTour({ player, ground, byKey }) {
     ['McGaw Chapel', B.mcgaw.note, () => [-247, byKey('mcgaw').f0, 84, 0, 0.03]],
     [
       'Papp Stadium',
-      'Home of the Fighting Scots football and track teams, beside the Scot Center fieldhouse.',
+      'Home of the Fighting Scots football and track teams, beside the Scot Center fieldhouse. You can run on the track, and play tennis and golf east of here. Choose Sports on the map.',
       () => [...lookAt(outside(242, 47), 278, 24), -0.03],
     ],
   ];
