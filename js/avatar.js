@@ -427,7 +427,7 @@ export function createRig(look) {
       arm(S, s, d1, d2.copy(d1).multiplyScalar(Math.cos(bend)).addScaledVector(pole, Math.sin(bend)), pole, B.chest.userData.q);
       e.set(-0.05, 0, -s * 0.06);
       B['hand' + S].quaternion.setFromEuler(e);
-      curl(S, mix(0.22, 0.98, run));
+      curl(S, mix(0.15, 0.98, run));
     }
     if (o.act?.body) o.act.body(rig, dt);
     gesture(dt, o);
@@ -479,7 +479,7 @@ export function createRig(look) {
       const T = TURN[st.act];
       e.set(T[0], s * T[1], -s * T[2]);
       B['hand' + S].quaternion.setFromEuler(e);
-      curl(S, mix(0.22, CLOSE[st.act] ?? 0.22, k));
+      curl(S, mix(0.15, CLOSE[st.act] ?? 0.2, k));
       A3.forEach((b, i) => b.quaternion.slerpQuaternions(qa[i], tq2.copy(b.quaternion), k));
     }
   };

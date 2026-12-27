@@ -1,6 +1,6 @@
 // Winter: fill Kauke Arch with snow, together, before the first class.
 import * as THREE from 'three';
-import { pose, hand, lean, toward, clamp, mix, ease, wrap, IDLE } from './kit.js';
+import { pose, open, lean, toward, clamp, mix, ease, wrap, IDLE } from './kit.js';
 import { sound } from '../sports/sounds.js';
 
 const D = sound.define;
@@ -28,7 +28,7 @@ const carrier = (ball) =>
       z = mix(0.42, 0.55, k) + 0.12 * th,
       r = 0.05 + 0.13 * a.size;
     lean(rig, mix(0.08, 0.75, k) - 0.18 * th);
-    if (c > 0.05 || k > 0.05 || th > 0.05) for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (r + 0.03), y, z], [-s * 0.3, 0.5, 0.8]);
+    if (c > 0.05 || k > 0.05 || th > 0.05) for (const s of [1, -1]) open(rig, s > 0 ? 'L' : 'R', [s * (r + 0.02), y - 0.03, z - 0.05], [-s, 0.35, 0], [0.8, -1, -0.3], [0, 0, 0.4], 0.35);
     ball.visible = a.size > 0.02 && c > 0.5;
     ball.scale.setScalar(Math.max(0.01, a.size));
     ball.position.set(0, y, z + 0.04);

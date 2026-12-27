@@ -79,7 +79,7 @@ export function terrain(t, blds) {
   const mesh = (mat) => {
     const N = 32,
       group = new THREE.Group(),
-      tiles = [],
+      blocks = new Map(),
       at = (i, j) => h[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))],
       W = N + 1,
       ring = [];
@@ -141,14 +141,38 @@ export function terrain(t, blds) {
             o.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
             return o;
           }),
-          holes = pits.filter((q) => q[2] > x0 + ti * s && q[0] < x0 + (ti + N) * s && q[3] > z0 + tj * s && q[1] < z0 + (tj + N) * s),
-          M = new THREE.Mesh(g[0], mat);
+          holes = pits.filter((q) => q[2] > x0 + ti * s && q[0] < x0 + (ti + N) * s && q[3] > z0 + tj * s && q[1] < z0 + (tj + N) * s);
         if (holes.length) g[0] = punch(g[0], holes);
-        M.receiveShadow = true;
-        M.matrixAutoUpdate = false;
-        group.add(M);
-        tiles.push({ M, g, x: x0 + (ti + N / 2) * s, z: z0 + (tj + N / 2) * s });
+        // tiles are drawn in blocks of six by six
+        const key = [(ti / N / 6) | 0, (tj / N / 6) | 0].join(),
+          B = blocks.get(key) || { t: [], P: [], N: [], v: 0, most: 0, box: new THREE.Box3() },
+          put = (o) => (B.P.push(o.attributes.position.array), B.N.push(o.attributes.normal.array), (B.v += o.attributes.position.count), B.v - o.attributes.position.count),
+          first = put(g[1]),
+          from = holes.length ? put(g[0]) : first;
+        blocks.set(key, B);
+        B.box.union(box);
+        B.most += Math.max(...g.map((o) => o.index.count));
+        B.t.push({ I: g.map((o) => o.index.array), at: [from, first, first], lod: -1, x: x0 + (ti + N / 2) * s, z: z0 + (tj + N / 2) * s });
       }
+    for (const B of blocks.values()) {
+      const join = (L) => {
+          const a = new Float32Array(B.v * 3);
+          let o = 0;
+          for (const q of L) a.set(q, o), (o += q.length);
+          return new THREE.BufferAttribute(a, 3);
+        },
+        o = (B.g = new THREE.BufferGeometry());
+      o.setAttribute('position', join(B.P));
+      o.setAttribute('normal', join(B.N));
+      o.setIndex(new THREE.BufferAttribute(new Uint32Array(B.most), 1));
+      o.index.setUsage(THREE.DynamicDrawUsage);
+      o.boundingSphere = B.box.getBoundingSphere(new THREE.Sphere());
+      B.P = B.N = null;
+      const M = new THREE.Mesh(o, mat);
+      M.receiveShadow = true;
+      M.matrixAutoUpdate = false;
+      group.add(M);
+    }
     // Flat land beyond the survey
     {
       const P = [],
@@ -187,9 +211,25 @@ export function terrain(t, blds) {
     }
     group.userData.update = (x, z) => {
       mat.userData.around?.(x, z);
-      for (const t of tiles) {
-        const d = Math.hypot(t.x - x, t.z - z);
-        t.M.geometry = t.g[d < 150 ? 0 : d < 330 ? 1 : 2];
+      for (const B of blocks.values()) {
+        let fresh = false;
+        for (const t of B.t) {
+          const d = Math.hypot(t.x - x, t.z - z),
+            l = d < 150 ? 0 : d < 330 ? 1 : 2;
+          if (l !== t.lod) (t.lod = l), (fresh = true);
+        }
+        if (!fresh) continue;
+        const to = B.g.index.array;
+        let n = 0;
+        for (const t of B.t) {
+          const I = t.I[t.lod],
+            v = t.at[t.lod];
+          for (let i = 0; i < I.length; i++) to[n++] = I[i] + v;
+        }
+        B.g.setDrawRange(0, n);
+        B.g.index.clearUpdateRanges();
+        B.g.index.addUpdateRange(0, n);
+        B.g.index.needsUpdate = true;
       }
     };
     return scenery(group);

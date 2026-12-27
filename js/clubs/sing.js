@@ -1,5 +1,5 @@
 // Singing with an a cappella group: one button, in time with the words.
-import { V, pose, hand, palm, lean, lens, strip, toward, wrap, IDLE } from './kit.js';
+import { V, pose, open, palm, lean, lens, strip, toward, wrap, IDLE } from './kit.js';
 import { syne, valley, note } from './tunes.js';
 import { acoustic } from './guitar.js';
 import { sound } from '../sports/sounds.js';
@@ -9,7 +9,7 @@ const sway = (o, beat) =>
     const w = Math.sin(((a.at ?? t) / beat) * Math.PI * 0.5 + o * 0.05);
     lean(rig, -0.02, 0, 0.05 * w);
     const k = (a.open = toward(a.open || 0, a.sings ? 1 : 0, dt, 5));
-    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (0.17 + 0.13 * k), 1.02 + 0.16 * k + 0.02 * w * s, 0.24 + 0.06 * k], [-s * 0.5, 0.1, 0.8], [1, -0.8, -0.3]);
+    for (const s of [1, -1]) open(rig, s > 0 ? 'L' : 'R', [s * (0.17 + 0.13 * k), 1.02 + 0.16 * k + 0.02 * w * s, 0.24 + 0.06 * k], [-s, 0.2 + 0.7 * k, 0], [1, -0.8, -0.3]);
   });
 
 // Sitting in the ring: swaying, hands on the knees, one patting in time; some clap along

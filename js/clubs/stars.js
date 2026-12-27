@@ -1,6 +1,6 @@
 // Astronomy: a telescope on the lawn. What you can see depends on the season. The views are drawn, not photographs.
 import * as THREE from 'three';
-import { pose, hand, lean, lens, clamp } from './kit.js';
+import { pose, hand, open, lean, lens, clamp } from './kit.js';
 import { sound } from '../sports/sounds.js';
 
 const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -135,7 +135,7 @@ export function createStars({ me, player, ui, ground, coarse, quit, season, nigh
   const act = pose((rig) => {
     lean(rig, 0.42);
     hand(rig, 'R', [-0.12, 1.08, 0.42], [0.3, 0.4, 0.8]);
-    hand(rig, 'L', [0.2, 0.92, 0.2], [-0.3, -0.4, 0.8]);
+    open(rig, 'L', [0.2, 0.92, 0.2], [-1, 0, 0]);
   });
   const point = (k) => {
     now = SKY[k];

@@ -479,9 +479,9 @@ const hands = (body, c) => {
     };
   const tint = (x, y, z) => (B.armT(x, y) > 0.64 ? [1.02, 0.9, 0.87] : [1, 1, 1]);
   // from afar a slightly swollen hand, so that coarse steps do not lose the fingers
-  if (c > 3) return [{ slot: 'skin', bind, field: f, tint, ...(c > 6 ? polygonise((x, y, z) => f(x, y, z) - 0.005, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.024) : polygonise(f, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.0056 * 2.4)) }];
+  if (c > 6) return [{ slot: 'skin', bind, field: f, tint, ...polygonise((x, y, z) => f(x, y, z) - 0.005, [-0.53, 0.68, -0.06, 0.53, 0.97, 0.08], 0.024) }];
   // close by, fine enough to see between the fingers
-  const cell = c < 1.5 ? 0.0033 : 0.0044;
+  const cell = c < 1.5 ? 0.0033 : c < 3 ? 0.0044 : 0.0068;
   return [-1, 1].map((s) => ({ slot: 'skin', bind, field: f, tint, ...polygonise(f, s < 0 ? [-0.53, 0.68, -0.06, -0.28, 0.97, 0.085] : [0.28, 0.68, -0.06, 0.53, 0.97, 0.085], cell) }));
 };
 

@@ -46,6 +46,20 @@ export const palm = (rig, S, w, f, p, o, k = 0.3) => {
   rig.setFrom('hand' + S, hq);
   rig.curl(S, k);
 };
+// A relaxed open hand: the fingers carry on from the forearm, so the wrist never folds. face: where the palm looks, by: a nudge for the fingers
+const of = V(),
+  og = V();
+export const open = (rig, S, p, face, out = [0.8, -1, -0.3], by = [0, 0, 0], k = 0.24) => {
+  const s = S === 'L' ? 1 : -1,
+    c = rig.B.chest.userData;
+  hw.set(...p);
+  inReach(rig, S, hw, 0.52);
+  hr.copy(rig.B['arm' + S].position).applyQuaternion(c.q).add(c.p);
+  al.set(s * out[0], out[1], out[2]);
+  rig.reach(hr, hw, ARM.up, ARM.fore, al, hd, he);
+  of.set(...by).add(he);
+  palm(rig, S, og.copy(hw), of, V(...face), out, k);
+};
 export const lean = (rig, fwd, turn = 0, side = 0) => {
   rig.setFrom('spine', back(turned, fwd * 0.6, turn * 0.5, side * 0.6));
   rig.setFrom('chest', back(turned, fwd, turn, side));
@@ -73,6 +87,12 @@ const place = (rig, bone, dir, face, from, k) => {
   rig.fk(bone);
 };
 
+// A hand resting on the hip, elbow out
+const onHip = (rig, S) => {
+  const s = S === 'L' ? 1 : -1;
+  open(rig, S, [s * 0.225, 1.04, 0.02], [-s, -0.1, -0.2], [1, -0.1, -0.45], [s * 0.35, -0.35, 0.35], 0.2);
+};
+
 // Idle bits for people who wait
 export const IDLE = {
   stretch: () => {
@@ -84,17 +104,21 @@ export const IDLE = {
       lean(rig, 0.03, 0, s * 0.32 * k);
       const up = s > 0 ? 'R' : 'L',
         dn = s > 0 ? 'L' : 'R';
-      hand(rig, up, [-s * mix(0.24, 0.02, k), mix(1.0, 1.92, k), 0.1], [s * 0.4, 0.4, 0.8]);
-      hand(rig, dn, [s * 0.25, 0.99, 0.05], [-s * 0.4, -0.5, 0.8], [1, -0.4, -0.5]);
+      // the arm goes up at the side in one long arc and leans over the head
+      const c = rig.B.chest.userData,
+        a = mix(0.14, 3.05, k),
+        w = V().copy(rig.B['arm' + up].position).applyQuaternion(c.q).add(c.p);
+      open(rig, up, [w.x - s * Math.sin(a) * 0.5, w.y - Math.cos(a) * 0.5, w.z + 0.05], [s, -0.1, 0.1], [0.1, -0.2, -1], [s * 0.35 * k, 0, 0], 0.18);
+      onHip(rig, dn);
     });
   },
   hips: () => pose((rig, t) => {
     lean(rig, 0.05 + 0.015 * Math.sin(t * 2));
-    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * 0.25, 0.99, 0.06], [-s * 0.4, -0.5, 0.8], [1, -0.4, -0.5]);
+    for (const s of [1, -1]) onHip(rig, s > 0 ? 'L' : 'R');
   }),
   clap: (rate = 7) => pose((rig, t) => {
     const g = 0.03 + 0.1 * Math.abs(Math.sin(t * rate));
-    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * g, 1.27, 0.32], [-s * 0.1, 0.7, 0.6]);
+    for (const s of [1, -1]) open(rig, s > 0 ? 'L' : 'R', [s * g, 1.22, 0.31], [-s, 0, 0.1], [0.8, -1, -0.2], [s * 0.5, 0.35, 0.3], 0.1);
   }),
   // Everyone cheers in their own way and their own time: a fist in the air, both fists, or clapping overhead
   cheer: (kind = Math.floor(Math.random() * 3), o = Math.random() * 6) =>

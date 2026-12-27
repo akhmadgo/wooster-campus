@@ -1,6 +1,6 @@
 // Ultimate frisbee: pass the disc round with four others. Throw to the one with a hand up, run to catch the pass that comes back.
 import * as THREE from 'three';
-import { pose, hand, lean, lens, toward, clamp, mix, ease, wrap, IDLE } from './kit.js';
+import { pose, hand, open, lean, lens, toward, clamp, mix, ease, wrap, IDLE } from './kit.js';
 import { seat } from '../moves.js';
 import { sound } from '../sports/sounds.js';
 
@@ -30,8 +30,8 @@ const thrower = () =>
       o = a.out;
     lean(rig, 0.12 + 0.1 * w, 0.85 * w - 0.75 * o);
     if (a.up > 0.02) {
-      hand(rig, 'L', [mix(0.24, 0.3, a.up), mix(1.0, 1.84, a.up), 0.14], [-0.2, 0.2, 1], [1, -0.5, -0.5]);
-    } else hand(rig, 'L', [mix(0.24, 0.12, a.reach), mix(1.02, 1.2, a.reach), mix(0.18, 0.5, a.reach)], [-0.8, 0.3, 0.4]);
+      open(rig, 'L', [mix(0.24, 0.3, a.up), mix(1.0, 1.84, a.up), mix(0.3, 0.14, a.up)], [-0.4, 0, 1], [1, -0.5, -0.5], [0, 0, 0], 0.15);
+    } else open(rig, 'L', [mix(0.26, 0.12, a.reach), mix(1.0, 1.2, a.reach), mix(0.18, 0.46, a.reach)], [-1, 0.15, 0]);
     const p = a.reach > 0.05 ? [-0.12, mix(1.05, 1.2, a.reach), 0.5] : [mix(mix(-0.24, 0.3, w), -0.42, o), mix(1.02, 1.08, w) + 0.12 * o, mix(mix(0.3, 0.24, w), 0.46, o)];
     hand(rig, 'R', p, a.reach > 0.05 ? [0.8, 0.3, 0.4] : [0.2, 0.9, 0.3], [0.8, -0.8, -0.3]);
     if (a.disc) {

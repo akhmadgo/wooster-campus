@@ -297,6 +297,7 @@ export function createBuggy({ scene, ground, me, students, night }) {
     for (const s of students.list || []) if (Math.abs(s.x - ROAD) < 9) see(s);
     return best;
   };
+  build(); // while the campus loads, not when you first come near
   return {
     get at() {
       return { x: ROAD - LANE * go, z, go, rig };
@@ -310,7 +311,7 @@ export function createBuggy({ scene, ground, me, students, night }) {
     },
     update(dt) {
       if (wait > 0) {
-        if (rig) rig.root.visible = false;
+        rig.root.visible = false;
         if ((wait -= dt) > 0) return;
         go = -go;
         z = go > 0 ? FROM : TO;
@@ -325,10 +326,6 @@ export function createBuggy({ scene, ground, me, students, night }) {
       const x = ROAD - LANE * go,
         d = Math.hypot(me.x - x, me.z - z),
         near = d < 230;
-      if (!rig) {
-        if (!near) return;
-        build();
-      }
       rig.root.visible = near;
       if (!near) return;
       const y = ground.sample(x, z),

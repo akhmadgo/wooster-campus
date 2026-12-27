@@ -1,5 +1,5 @@
 // Ballroom: a waltz with a partner. An arrow for the first beat of every bar.
-import { pose, hand, lean, headTo, lens, strip, toward, clamp, ease, wrap, IDLE } from './kit.js';
+import { pose, open, lean, headTo, lens, strip, toward, clamp, ease, wrap, IDLE } from './kit.js';
 import { waltz, note } from './tunes.js';
 import { sound } from '../sports/sounds.js';
 
@@ -16,9 +16,9 @@ const holdPose = (lead) =>
       up = a.rise || 0;
     lean(rig, -0.05, 0, s * 0.05 * (a.tip || 0));
     headTo(rig, s * 0.45, -0.04);
-    hand(rig, lead ? 'L' : 'R', [s * 0.56, 1.3 + up * 0.03, APART / 2 + 0.02], [0, 0.95, 0.2], [0.6, -0.5, -0.3]);
-    if (lead) hand(rig, 'R', [-0.17, 1.2, 0.5], [0.95, 0.2, 0.1], [1, -0.15, 0]);
-    else hand(rig, 'L', [0.2, 1.39, 0.36], [-0.75, 0.1, 0.6], [1, 0, -0.05]);
+    open(rig, lead ? 'L' : 'R', [s * 0.55, 1.3 + up * 0.03, APART / 2 - 0.015], [0, 0, 1], [0.4, -1, -0.3], [0, 0.7, 0], 0.3);
+    if (lead) open(rig, 'R', [-0.27, 1.27, 0.5], [0.6, 0, -0.8], [1, -0.15, 0], [0.5, 0, 0], 0.12);
+    else open(rig, 'L', [0.23, 1.43, 0.34], [-0.5, -1, 0], [1, -0.1, -0.05], [0, 0, 0.4], 0.16);
   });
 
 export function createDance({ me, player, ui, ground, coarse, quit }, club) {

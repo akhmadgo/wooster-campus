@@ -1,6 +1,6 @@
 // Historical fencing: first to five touches. Parry when the other one lunges, then strike back.
 import * as THREE from 'three';
-import { pose, hand, lean, headTo, lens, toward, clamp, mix, ease, IDLE } from './kit.js';
+import { pose, hand, open, lean, headTo, lens, toward, clamp, mix, ease, IDLE } from './kit.js';
 import { seat } from '../moves.js';
 import { sound } from '../sports/sounds.js';
 
@@ -53,7 +53,7 @@ const fencer = (tool) =>
       dir.set(mix(0.12, 0.04, o) + 0.85 * up, mix(0.42, 0.02, o) + 0.45 * wind + 0.62 * up, 1 - 0.7 * up).normalize();
       hand(rig, 'R', p, [-dir.x, -dir.y, -dir.z], [0.7, -1, -0.3]);
       // the free hand stays behind the back
-      hand(rig, 'L', [0.17, 0.98, -0.16], [-0.6, 0.2, -0.6], [1, -0.1, -0.7]);
+      open(rig, 'L', [0.15, 1.02, -0.17], [0, 0.1, -1], [1, -0.1, -0.7], [0, 0, 0], 0.3);
       grip.set(...p).addScaledVector(dir, -0.03);
       seat(tool, grip, dir, side);
     },

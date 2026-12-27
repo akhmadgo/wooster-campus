@@ -1,5 +1,5 @@
 // Improv comedy: a scene with three others. The rule is to say yes and add something.
-import { pose, hand, lean, lens, IDLE } from './kit.js';
+import { pose, open, lean, lens, IDLE } from './kit.js';
 import { sound } from '../sports/sounds.js';
 
 const D = sound.define;
@@ -48,7 +48,7 @@ const act = (big) =>
   pose((rig, t) => {
     const w = Math.sin(t * (2 + big * 2.5));
     lean(rig, 0.06 + 0.12 * big * w, 0.25 * Math.sin(t * 1.3));
-    for (const s of [1, -1]) hand(rig, s > 0 ? 'L' : 'R', [s * (0.26 + 0.12 * big + 0.05 * w * s), 1.12 + big * (0.28 + 0.2 * Math.sin(t * 2.7 + s)), 0.34], [-s * 0.3, 0.7, 0.5]);
+    for (const s of [1, -1]) open(rig, s > 0 ? 'L' : 'R', [s * (0.26 + 0.12 * big + 0.05 * w * s), 1.12 + big * (0.28 + 0.2 * Math.sin(t * 2.7 + s)), 0.34], [-s * 0.7, 0.6, 0.2]);
   });
 
 export function createImprov({ me, player, ui, ground, quit }, club) {

@@ -15,6 +15,7 @@ import { createPlayer } from './player.js';
 import { createTour } from './tour.js';
 import { trees as plantTrees, SHRUB } from './trees.js';
 import { G, scenery, sunlight, settle } from './render.js';
+import { joinNear, batchParts } from './batch.js';
 import { skyLight, skyUniforms } from './sky.js';
 import { streamer } from './stream.js';
 import { loadEast, joinLand, eastMesh } from './sports/land.js';
@@ -57,6 +58,7 @@ async function boot(saved) {
     say('This browser cannot show 3D graphics.');
     return;
   }
+  renderer.debug.checkShaderErrors = false; // asking for them makes the browser wait for the graphics card
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap; // filtering happens in render.js
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -298,7 +300,11 @@ async function boot(saved) {
 
   // --- Ground, trees, props ---
   scenery(campus);
+  joinNear(campus);
   for (const d of doors) d.g.traverse((o) => o.layers.set(0));
+  // all doors in a few batches; the wooden ones differ only in colour
+  const leaf = std({ vertexColors: false, roughness: 0.55 }),
+    swing = batchParts(campus, doors.map((d) => d.g), (m) => (m === metal || m === glassDoor || m === mat.glassy ? { material: m } : { material: leaf, color: m.color }));
   say('Planting trees…');
   await pause();
   const big = Math.min(4.76, (renderer.capabilities.maxTextureSize >= 8192 && !coarse ? 5100 : 4000) / ground.d),
@@ -918,9 +924,19 @@ async function boot(saved) {
     sum = 0,
     seen = 0,
     fine = 0, // seconds without trouble
-    wait = 8, // how many of those before trying a sharper picture
-    before = 0, // frame time before the last step down
-    vain = 0; // steps down that did not help
+    late = 0, // slow stretches in a row
+    wait = 20, // how many quiet seconds before asking for more again
+    before = 0, // frame time before the last resize
+    stuck = false, // a smaller picture did not help here
+    lawn = 1; // share of the grass blades that is drawn
+  const tufts = blades.geometry.instanceCount,
+    mow = (k) => (blades.geometry.instanceCount = Math.round(tufts * (lawn = k))),
+    resize = (k) => {
+      ratio = k;
+      renderer.setPixelRatio(ratio);
+    };
+  // Keeps the picture moving. Thinner grass costs nothing to switch to, so it comes first. A new picture size
+  // stops everything for a moment: it is tried only after that, not again if it did not help, and never upwards in a game.
   const sharpen = (raw) => {
     if (raw > 400 || document.hidden) return; // a pause, not a slow picture
     sum += Math.min(raw, 100);
@@ -928,25 +944,25 @@ async function boot(saved) {
     const ms = sum / seen;
     fine += sum / 1000;
     sum = seen = 0;
-    let to = ratio;
     if (ms > 19.5) {
-      if (before) vain = ms > before * 0.94 ? vain + 1 : 0;
-      if (fine < 4 && !before) wait = Math.min(60, wait * 2); // the last step up was too much
-      before = ms;
+      if (before && ms > before * 0.9) stuck = true;
+      before = 0;
+      if (++late < 2) return;
+      late = 0;
+      if (fine < 6) wait = Math.min(240, wait * 2); // the last step up was too much
       fine = 0;
-      // the processor is the slow part, or the screen itself runs at 30: keep the picture sharp
-      if (vain > 2) return;
-      to = Math.max(least(), ratio * Math.max(0.74, Math.min(0.93, Math.sqrt(15 / ms))));
-    } else {
-      before = vain = 0;
-      if (fine > wait) {
-        fine = 0;
-        to = Math.min(most(), ratio * 1.1);
+      if (lawn > 0.3) mow(lawn > 0.6 ? 0.55 : 0.25);
+      else if (!stuck && ratio > least() + 0.01) {
+        before = ms;
+        resize(Math.max(least(), ratio * 0.72));
       }
+      return;
     }
-    if (Math.abs(to - ratio) < 0.01) return;
-    ratio = to;
-    renderer.setPixelRatio(ratio);
+    before = late = 0;
+    if (fine < wait) return;
+    fine = 0;
+    if (ratio < most() - 0.01) !sports.on && resize(most());
+    else if (lawn < 1) mow(lawn < 0.5 ? 0.55 : 1);
   };
   const frameFn = (now) => {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // the first frame can carry an earlier time stamp
@@ -978,6 +994,7 @@ async function boot(saved) {
         if (!was && playing) sound.play('door-open', { at: [d.x, d.y + 1, d.z] });
         d.t += Math.sign(o - d.t) * Math.min(Math.abs(o - d.t), dt * 2.6);
         d.g.rotation.y = d.a + d.sg * -1.5 * d.t * d.t * (3 - 2 * d.t) * -1;
+        swing(d.g);
         if (!d.t && was) sound.play('door-shut', { at: [d.x, d.y + 1, d.z] });
       }
     }
