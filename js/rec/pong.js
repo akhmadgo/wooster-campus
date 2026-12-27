@@ -1,6 +1,6 @@
 // Ping pong: you run to the ball by yourself. Press as it reaches you; the arrows choose the corner. First to five.
 import * as THREE from 'three';
-import { pose, hand, lean, toward, clamp, mix, ease, IDLE } from '../clubs/kit.js';
+import { pose, hand, open, lean, toward, clamp, mix, ease, IDLE } from '../clubs/kit.js';
 import { sound } from '../sports/sounds.js';
 
 const D = sound.define;
@@ -15,7 +15,11 @@ const L = 1.37,
   WIN = 5,
   STAND = L + 0.5,
   LOW = 0.02, // radius of the ball
-  G = 9.8;
+  G = 9.8,
+  dir = new THREE.Vector3(),
+  face = new THREE.Vector3(),
+  across = new THREE.Vector3(),
+  turned = new THREE.Matrix4();
 
 export function createPong({ me, player, ui, scene, crowd, collide, coarse, quit }, T) {
   // table: centre, floor, heading of the long side. u along the table towards the other player, v to your right
@@ -48,10 +52,15 @@ export function createPong({ me, player, ui, scene, crowd, collide, coarse, quit
         y = mix(0.98, 1.22, k);
       lean(rig, 0.24, a.fore ? mix(-0.25, 0.2, k) : mix(0.25, -0.1, k));
       a.x = toward(a.x ?? x, x, dt, a.go ? 40 : 12);
-      hand(rig, 'R', [a.x, y, z], [0.1, 1, 0.2], [-0.8, -0.6, -0.4]);
-      hand(rig, 'L', [0.28, 1.02, 0.26], [0, 0.4, 0.9]);
-      b.position.set(a.x, y + 0.13, z + 0.02);
-      b.rotation.set(-0.25, 0, 0);
+      // the blade carries on from the forearm, out to the side on the right and across the body on the left
+      a.f = toward(a.f ?? f, f, dt, a.go ? 30 : 10);
+      const m = (a.f + 1) / 2;
+      dir.set(mix(0.62, -0.72, m), mix(0.5, 0.3, m) + 0.2 * k, mix(0.5, 0.55, m)).normalize();
+      hand(rig, 'R', [a.x, y, z], dir.toArray(), [-0.55, -1, -0.45]);
+      open(rig, 'L', [0.29, 1.04, 0.37], [-0.7, -0.7, 0.1], [0.45, -1, -0.35], [-0.25, 0.05, 0.1], 0.3);
+      face.set(0, -0.12, 1).addScaledVector(dir, -(dir.z - 0.12 * dir.y)).normalize();
+      b.quaternion.setFromRotationMatrix(turned.makeBasis(across.crossVectors(dir, face), dir, face));
+      b.position.set(a.x, y, z).addScaledVector(dir, 0.12);
     }, { sw: 0, go: false, fore: true });
   const side = (n) => ({ n, v: 0, vv: 0, act: null, pts: 0, bat: null }),
     you = side(-1),

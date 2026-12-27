@@ -4,6 +4,7 @@ import { sound, around } from './sound.js';
 import { createAvatar } from './avatar.js';
 import { createCamera } from './camera.js';
 import { createCarts, createMotor } from './cart.js';
+import { pose as poses, open, lean } from './clubs/kit.js';
 import { LOOKS, readLook, saveLook } from './person.js';
 
 const $ = (i) => document.getElementById(i),
@@ -47,14 +48,26 @@ const SCOOTERS = [
   [-277.7, -154, 0], // Kenarden
 ];
 
+// Where bikes wait
+const BIKES = [
+  [-187.8, 92, Math.PI], // the brick walk where you start
+  [-186, 21, -Math.PI / 2], // Kauke
+  [-300, 101, Math.PI / 2], // Taylor
+  [0, 16, 2.5], // Lowry
+  [-55, 101, Math.PI / 2], // libraries
+  [-72, -190, Math.PI / 2], // residential quad
+  [-88, -327, Math.PI / 2], // Bornhuetter
+  [-24, 108, 0], // Holden
+];
+
 export function createPlayer({ scene, cam, ground, collide, coarse, calm, interiors, isNight, onTeleport, surface, air }) {
   const V = $('view'),
     // heading: the way the body faces (0 = +z); yaw: the way you look (0 = -z)
-    me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0, heading: 0, cart: null, air: 0, vy: 0, up: false }, // air: height above the ground while jumping
+    me = { x: -195.4, z: 96, y: 0, yaw: 0, pitch: 0.06, vx: 0, vz: 0, b: null, bob: 0, heading: 0, cart: null, air: 0, vy: 0, up: false, on: false, from: 0 }, // air: height above the ground while jumping
     look = readLook(),
     avatar = createAvatar(look, !coarse),
     follow = createCamera(cam, collide, ground, calm),
-    carts = createCarts({ scene, ground, collide, spots: CARTS, scooters: SCOOTERS, calm }),
+    carts = createCarts({ scene, ground, collide, spots: CARTS, scooters: SCOOTERS, bikes: BIKES, calm }),
     motor = createMotor();
   scene.add(avatar.group);
   let playing = false,
@@ -70,15 +83,34 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   const move = (dx, dz) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
     for (let i = 0; i < n; i++) {
-      let [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, me.y);
-      const p = people?.block(x, z);
+      const feet = me.y + me.air;
+      let [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, feet);
+      const p = me.on || leap ? null : people?.block(x, z);
       if (p) {
-        [x, z] = collide.pushOut(p[0], p[1], me.y);
+        [x, z] = collide.pushOut(p[0], p[1], feet);
         if (people.block(x, z)) continue; // between someone and a wall
       }
       const s = collide.standing(x, z, me.y);
-      if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b)) continue;
+      if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b && !me.on && !me.up)) continue;
       if (!ground.within(x, z)) continue;
+      // furniture and railings you stand on or come down on
+      const top = me.on || me.up ? collide.ledge(x, z, s.y + 0.12, feet + (me.up && me.vy > 0 ? 0 : me.up ? 0.2 : 0.05)) : null;
+      if (top != null || me.on || me.up) {
+        me.x = x;
+        me.z = z;
+        me.b = s.b;
+        const y = top ?? s.y;
+        me.on = top != null;
+        if (!me.up && y < me.y - 0.3) {
+          // over the edge
+          me.up = true;
+          me.vy = 0;
+          me.from = feet;
+        }
+        me.y = y;
+        me.air = me.up ? feet - y : 0;
+        continue;
+      }
       me.x = x;
       me.z = z;
       me.b = s.b;
@@ -97,16 +129,54 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     const s = collide.standing(x, z, y ?? 1e4);
     me.y = s.y;
     me.b = s.b;
+    me.on = false;
     avatar.still();
     follow.cut();
     onTeleport(x, z);
   };
 
   // --- Jumping: about 55 cm high, a little over half a second ---
+  // Under a low ceiling you crouch on what you stand on, arms out
+  let low = 0;
+  const crouch = poses(
+    (rig, t) => {
+      lean(rig, 0.55 * low, 0, 0.04 * Math.sin(t * 2.6));
+      for (const s of [1, -1]) open(rig, s > 0 ? 'L' : 'R', [s * (0.25 + 0.27 * low), 1.0 - 0.1 * low + 0.04 * Math.sin(t * 2.6) * s, 0.12 + 0.2 * low], [0, -1, 0.2], [0.8, -0.6, -0.5], [s * 0.3, 0, 0], 0.1);
+    },
+    {
+      hips(rig) {
+        rig.B.hips.position.y -= 0.36 * low;
+        rig.B.hips.position.z -= 0.16 * low;
+      },
+    },
+  );
+  let leap = null; // on the way up to something: { x, z, y }
+  // Something to jump onto right ahead: a table, a railing, a bench
+  const ahead1 = () => {
+    const v = Math.hypot(me.vx, me.vz),
+      dx = v > 0.4 ? me.vx / v : -Math.sin(me.yaw),
+      dz = v > 0.4 ? me.vz / v : -Math.cos(me.yaw);
+    for (let d = 0.2; d < 1.15; d += 0.08) {
+      const x = me.x + dx * d,
+        z = me.z + dz * d,
+        y = collide.ledge(x, z, me.y + 0.3, me.y + 1.45);
+      if (y == null) continue;
+      // a little further on, when there is room for both feet
+      const far = collide.ledge(x + dx * 0.2, z + dz * 0.2, y - 0.02, y + 0.02) != null ? 0.2 : 0.04,
+        X = x + dx * far,
+        Z = z + dz * far,
+        q = collide.pushOut(X, Z, y);
+      if (Math.hypot(q[0] - X, q[1] - Z) > 0.05 || collide.sweep(me.x, y + 0.9, me.z, X, y + 0.9, Z, 0.1) < 1) return null;
+      const room = me.b ? collide.headroom(X, Z, y)[1] - y : 9;
+      return room < 1.38 ? null : { x: X, z: Z, y, low: room < 1.9 };
+    }
+    return null;
+  };
   let wish = 0; // seconds for which a press just before landing still counts
   const ground0 = () => {
     me.air = me.vy = wish = 0;
-    me.up = false;
+    me.up = me.on = false;
+    leap = null;
   };
   const hop = () => {
     if (!playing || busy() || me.cart || game?.busy || tour?.on()) return;
@@ -117,16 +187,16 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       if (wish <= 0) return;
       wish = 0;
       me.up = true;
-      me.vy = 3.65;
-      from = me.y;
+      leap = ahead1();
+      me.vy = leap ? Math.sqrt(24 * (leap.y - me.y + 0.14)) : 3.65;
+      from = me.from = me.y;
       sound.play('step-' + surface(me.x, me.z, me), { at: [me.x, me.y, me.z], power: 0.3, gain: 0.7 });
     }
     wish -= dt;
-    // the ground may rise or fall under you meanwhile
-    me.air += from - me.y + me.vy * dt - 6 * dt * dt;
+    me.air += me.vy * dt - 6 * dt * dt;
     me.vy -= 12 * dt;
     if (me.b && me.vy > 0) {
-      const over = me.y + me.air + 1.84 - collide.headroom(me.x, me.z, me.y)[1];
+      const over = me.y + me.air + (leap?.low ? 1.38 : 1.84) - collide.headroom(me.x, me.z, me.y + me.air)[1];
       if (over > 0) {
         me.air = Math.max(0, me.air - over);
         me.vy = 0;
@@ -136,6 +206,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     sound.play('step-' + surface(me.x, me.z, me), { at: [me.x, me.y, me.z], power: clamp(-me.vy / 5, 0.3, 1), gain: 0.95 });
     me.air = me.vy = 0;
     me.up = false;
+    if (leap && me.on) (me.vx = me.vz = 0), (still = 0.22); // find your balance
+    leap = null;
     down[0] = down[1] = true;
   };
 
@@ -167,9 +239,9 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     $('hint').classList.remove('on');
     return c;
   };
-  const getIn = (c = carts.nearest(me.x, me.z, 1.5)) => {
-    if (!c || me.cart || me.b) return false;
-    boarded = [me.x, me.z];
+  const getIn = (c = carts.nearest(me.x, me.z, 1.5, me.y)) => {
+    if (!c || me.cart) return false;
+    boarded = [me.x, me.z, me.y];
     ground0();
     me.cart = c;
     c.off = true; // no longer an obstacle to its own driver
@@ -200,7 +272,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     leave();
     me.x = at[0];
     me.z = at[1];
-    const s = collide.standing(me.x, me.z, ground.sample(me.x, me.z) + 0.3);
+    const s = collide.standing(me.x, me.z, (at === boarded ? boarded[2] : c.floor) + 0.3);
     me.y = s.y;
     me.b = s.b;
     me.heading = c.heading;
@@ -384,8 +456,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       if (o) t = o.text;
       else if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? (me.cart.scooter ? 'Get off' : 'Get out') : '';
       else if (!me.b) {
-        const c = carts.nearest(me.x, me.z, 1.5);
-        if (c) t = c.scooter ? 'Ride the scooter' : 'Get in the cart';
+        const c = carts.nearest(me.x, me.z, 1.5, me.y);
+        if (c) t = c.bike ? 'Ride the bike' : c.scooter ? 'Ride the scooter' : 'Get in the cart';
       }
     }
     $('waveBtn').hidden = $('jumpBtn').hidden = !playing || !!me.cart || !!game?.busy || !!tour?.on() || busy();
@@ -531,7 +603,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         jam = -6;
         hint(coarse ? 'Something is in the way. Pull the left thumb down to back up.' : 'Something is in the way. Hold the down arrow to back up.', 4000);
       }
-      motor.set(c.v, c.health > 0 ? Math.abs(ahead) : 0, c.scooter);
+      motor.set(c.v, c.health > 0 ? Math.abs(ahead) : 0, c.scooter, c.bike);
       if (c.health <= 0 && !c.told) {
         c.told = true;
         hint(coarse ? 'The cart broke down. Tap Fix the cart, or get out and find another.' : 'The cart broke down. Press R to fix it, or F to get out and find another.', 8000);
@@ -539,7 +611,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       me.x = c.x;
       me.z = c.z;
       me.y = c.y;
-      me.b = null;
+      me.b = c.b;
       me.vx = Math.sin(c.heading) * c.v;
       me.vz = Math.cos(c.heading) * c.v;
       me.heading = c.heading;
@@ -588,7 +660,16 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       ox = me.x,
       oy = me.y,
       oz = me.z;
-    if (v > 0.02) move(me.vx * dt, me.vz * dt);
+    if (leap && me.up) {
+      // the jump carries you onto it, however you steer
+      const over = me.y + me.air - (leap.y - 0.3),
+        T = me.vy / 12 + Math.sqrt(Math.max(0.02, (2 * (me.y + me.air + (Math.max(0, me.vy) ** 2) / 24 - leap.y)) / 12));
+      const k = over > 0 ? Math.min(6, 1 / Math.max(dt, T)) : 0;
+      me.vx = (leap.x - me.x) * k;
+      me.vz = (leap.z - me.z) * k;
+      move(me.vx * dt, me.vz * dt);
+    } else if ((still -= dt) > 0) me.vx = me.vz = 0;
+    else if (v > 0.02) move(me.vx * dt, me.vz * dt);
     const got = Math.hypot(me.x - ox, me.z - oz);
     if (got > 0.004) slope += (clamp((Math.abs(me.y - oy) / got - 0.2) * 4, 0, 1) - slope) * (1 - Math.exp(-dt * 8));
     // walking into a wall: the legs slow down with you
@@ -603,11 +684,12 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       d = wrap(want - me.heading);
     me.heading += clamp(d * (1 - Math.exp(-dt * 11)), -9 * dt, 9 * dt);
   };
-  let slope = 0,
+  let still = 0, // seconds to stand after landing on something
+    slope = 0,
     downhill = 0;
   const archway = () => me.b?.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.3 && me.y < me.b.f0 + 1;
 
-  const pose = { floor: collide.footing },
+  const pose = { floor: (x, z, y) => (me.on ? me.y : collide.footing(x, z, y)) },
     eye = [0, 0, 0];
 
   // A step sounds when a foot lands
@@ -654,7 +736,9 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     }
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
     if (hail && (hail.left -= dt) <= 0) hail = null;
-    pose.act = game?.act || hail;
+    const tight = leap?.low || (me.on && !!me.b && collide.headroom(me.x, me.z, me.y)[1] < me.y + 1.9);
+    low += ((tight ? 1 : 0) - low) * (1 - Math.exp(-dt * 11));
+    pose.act = game?.act || (low > 0.05 ? crouch : hail);
     pose.rest = game?.rest; // sitting at the piano
     pose.seat = game?.seat;
     if (game?.look) pose.lookYaw = game.look(pose);
@@ -690,7 +774,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         c.group.updateMatrixWorld();
         const h = c.body.matrixWorld.elements,
           own = view === 'first',
-          y = own ? (c.scooter ? 1.79 * avatar.size : 1.56) : 1.75,
+          y = own ? (c.bike ? 1.66 * avatar.size : c.scooter ? 1.79 * avatar.size : 1.56) : 1.75,
           x = own && !c.scooter ? 0.27 : 0,
           z = own ? (c.scooter ? 0.06 : -0.27) : 0;
         for (let i = 0; i < 3; i++) eye[i] = h[i] * x + h[i + 4] * y + h[i + 8] * z + h[i + 12];
@@ -699,17 +783,18 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       }
       follow.update(dt, {
         x: me.x,
-        y: me.y,
+        y: me.up ? Math.min(me.from, me.y + me.air) : me.y,
         z: me.z,
         yaw: me.yaw,
         pitch: me.pitch,
         bob: me.bob,
-        rise: me.air,
+        rise: me.up ? Math.max(0, me.y + me.air - me.from) : 0,
         speed: Math.hypot(me.vx, me.vz),
         mode: view === 'first' ? 'first' : c ? 'cart' : 'third',
         indoor: !!me.b && !archway(),
         eye: e,
         slim: c?.scooter,
+        slope: c?.pitch || 0,
         low: tour?.on(), // the text covers the lower part of the picture
       });
       if (c?.shake > 0.01) {
@@ -769,7 +854,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     wear: (o) => avatar.setLook({ ...look, ...o }),
     setPeople: (p) => (people = p),
     get cartNear() {
-      return me.cart ? null : carts.nearest(me.x, me.z, 1.5);
+      return me.cart ? null : carts.nearest(me.x, me.z, 1.5, me.y);
     },
     play: () => (playing = true),
     get playing() {

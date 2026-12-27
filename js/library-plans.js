@@ -452,7 +452,7 @@ export const climb = (f, x, z) => {
 };
 
 // Collision lines for an outside wall with doors and passages on several floors
-export function planWalls(s, solid, gate) {
+export function planWalls(s, solid) {
   const way = s.open.filter((o) => o.type !== 'win' && !o.closed),
     P = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u],
     cuts = [...new Set([0, s.L, ...way.flatMap((o) => [o.u - o.w / 2, o.u + o.w / 2])])].sort((p, q) => p - q);
@@ -464,7 +464,6 @@ export function planWalls(s, solid, gate) {
     for (const o of here) {
       solid(...P(a), ...P(c), y, o.y0 - 0.05);
       y = o.y1 - 0.3;
-      if (o.type === 'door') gate(...P(a), ...P(c));
     }
     if (here.length) solid(...P(a), ...P(c), y, 1e3);
   }

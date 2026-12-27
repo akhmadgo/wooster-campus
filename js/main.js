@@ -174,7 +174,7 @@ async function boot(saved) {
         continue;
       }
       if (b.plan || b.spec.dig) {
-        planWalls(s, solid, gate);
+        planWalls(s, solid);
         continue;
       }
       const P = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
@@ -183,7 +183,6 @@ async function boot(saved) {
       for (const o of s.open)
         if (o.type !== 'win' && !o.closed && b.enter) {
           solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, 1e3, n);
-          gate(...P(o.u - o.w / 2), ...P(o.u + o.w / 2)); // carts stay outside
           solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), o.y1 - 0.3, 1e3);
           if (b.low && !o.deep) solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), -1e3, b.f0 - b.h + 1); // no way out through the basement wall
           u = o.u + o.w / 2 - 0.05;
@@ -220,7 +219,6 @@ async function boot(saved) {
     for (const q of b.solids) solid(...q.slice(0, 4), q[4] ?? -1e3, q[5] ?? 1e3);
     if (b.enter) colliders(b, solid);
     for (const q of b.cellar?.walls || []) solid(...q);
-    if (b.cellar) gate(...b.cellar.gate);
     const leafM = b.spec.doorColor ? std({ color: b.spec.doorColor, vertexColors: false, roughness: 0.55 }) : doorM;
     for (const o of [...b.doors, ...(b.cellar?.doors || [])]) {
       if (o.closed || !b.enter) continue;
@@ -422,12 +420,12 @@ async function boot(saved) {
   })();
 
   // --- Interiors come and go with distance ---
-  // Carts cannot climb the steps in front of the doors
+  // Carts take the steps in front of the doors, but not from the side
   for (const b of list)
     for (const r of b.ramps) {
       const at = (u, v) => [r.c[0] + r.d[0] * u + r.n[0] * v, r.c[1] + r.d[1] * u + r.n[1] * v],
         P = [at(-r.w, 0), at(-r.w, r.land + r.run), at(r.w, r.land + r.run), at(r.w, 0)];
-      for (let i = 0; i < 3; i++) gate(...P[i], ...P[i + 1]);
+      for (const i of [0, 2]) gate(...P[i], ...P[i + 1]);
     }
   // Send each storey to the graphics card in its own frame, before it is needed.
   const finish = function* (b, G) {
@@ -693,7 +691,7 @@ async function boot(saved) {
         b = (c.z - oz) * S;
       x.fillStyle = '#1d1b18';
       x.fillRect(a - s, b - s, s * 2, s * 2);
-      x.fillStyle = c.scooter ? '#3fb6c6' : '#f2b51d';
+      x.fillStyle = c.bike ? '#e2683c' : c.scooter ? '#3fb6c6' : '#f2b51d';
       x.fillRect(a - s * 0.7, b - s * 0.7, s * 1.4, s * 1.4);
     }
   };
@@ -916,6 +914,19 @@ async function boot(saved) {
     drawBig();
   };
   addEventListener('resize', size);
+  // How high something is, looking straight down: tells which things can be jumped on
+  {
+    const ray = new THREE.Raycaster(),
+      from = new THREE.Vector3(),
+      down = new THREE.Vector3(0, -1, 0);
+    ray.layers.enableAll();
+    collide.look((x, z, y1, y0) => {
+      ray.set(from.set(x, y1, z), down);
+      ray.far = y1 - y0;
+      const b = list.find((b) => b.mesh && b.enter && boxD(b, x, z) <= 0);
+      return ray.intersectObject(b ? b.mesh : props.G, true)[0]?.point.y ?? null;
+    });
+  }
   // Buildings, ground and trees stand still; doors do not
   const moving = new Set(doors.map((d) => d.g));
   for (const q of [campus, land, trees.group]) settle(q, moving);
@@ -1088,6 +1099,7 @@ async function boot(saved) {
   $('go').disabled = $('tourBtn').disabled = $('lookBtn0').disabled = false;
   $('go').focus({ preventScroll: true });
   window.campus = {
+    collide,
     trees: (near, mid) => {
       trees.reach(near, mid);
       tx = 1e9;

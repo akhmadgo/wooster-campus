@@ -169,7 +169,7 @@ export const pane = (broken) =>
     x.fill();
   });
 
-export function createCrashes({ scene, G, ground, calm }) {
+export function createCrashes({ scene, G, collide, calm }) {
   // Prepared once while loading, so the first crash does not stall
   const fine = [refine(G.paint, 0.13), refine(G.trim, 0.16)];
   // Pieces that fly off
@@ -289,7 +289,7 @@ export function createCrashes({ scene, G, ground, calm }) {
       if (!b) continue;
       live = true;
       b.t += dt;
-      const floor = ground.sample(b.x, b.z) + 0.02;
+      const floor = collide.standing(b.x, b.z, b.y).y + 0.02;
       if (b.y > floor || b.vy > 0) {
         b.vy -= 9.8 * dt;
         b.x += b.vx * dt;

@@ -361,7 +361,8 @@ class Frame {
   // Collider and contact shadow for the thing standing here
   block(hx, hz, h, x = 0, z = 0) {
     const P = [this.p(x - hx, z - hz), this.p(x + hx, z - hz), this.p(x + hx, z + hz), this.p(x - hx, z + hz)];
-    for (let i = 0; i < 4; i++) this.kit.solid(P[i], P[(i + 1) % 4], this.y, this.y + h);
+    if (this.kit.solids?.box) this.kit.solids.box(P, this.y, this.y + h);
+    else for (let i = 0; i < 4; i++) this.kit.solid(P[i], P[(i + 1) % 4], this.y, this.y + h);
     this.shadow(hx, hz, x, z);
     return this;
   }

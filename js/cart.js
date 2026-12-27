@@ -1,9 +1,10 @@
 // Golf carts: the model, how it drives, and the hum of the motor. Each cart faces +z at heading 0.
-// Electric scooters (scooter.js) drive by the same rules with their own measures.
+// Electric scooters (scooter.js) and bikes (bike.js) drive by the same rules with their own measures.
 import * as THREE from 'three';
 import { sound } from './sound.js';
 import { createCrashes, pane } from './crash.js';
 import { SCOOTER, scooterModel, assemble, stance } from './scooter.js';
+import { BIKE, bikeModel, assembleBike, pedals, rider } from './bike.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   V3 = THREE.Vector3,
@@ -187,9 +188,10 @@ const CART = {
 const HELM = new V3(0.27, 1.05, 0.2),
   HELM_TILT = 0.82; // the wheel's face looks back and up at the driver
 
-export function createCarts({ scene, ground, collide, spots, scooters = [], calm }) {
+export function createCarts({ scene, ground, collide, spots, scooters = [], bikes = [], calm }) {
   const G = model(),
     GS = scooterModel(Kit),
+    GB = bikeModel(Kit),
     screen = (b) => new THREE.MeshStandardMaterial({ map: pane(b), roughness: 0.04, metalness: 0.1, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
     std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.8, ...o }),
     mat = {
@@ -203,7 +205,7 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
       tailOn: std({ roughness: 0.3, emissive: '#ff2a1a', emissiveIntensity: 1.6 }),
     };
   const list = [],
-    crashes = createCrashes({ scene, G, ground, calm });
+    crashes = createCrashes({ scene, G, collide, calm });
   const make = (x, z, heading, kind) => {
     const group = new THREE.Group(),
       body = new THREE.Group(),
@@ -214,13 +216,13 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
         to.add(q);
         return q;
       };
-    const c = { kind, x, z, y: ground.sample(x, z), heading, v: 0, steer: 0, roll: 0, dip: 0, spin: 0, group, body, bump: 0, off: false, pitch: 0, bank: 0, health: 1, broken: {}, bent: [0, 0, 0, 0], kx: 0, kz: 0, kr: 0, crash: 0, shake: 0 };
+    const c = { kind, x, z, y: ground.sample(x, z), floor: ground.sample(x, z), b: null, lx: x, lz: z, heading, v: 0, steer: 0, roll: 0, dip: 0, spin: 0, group, body, bump: 0, off: false, pitch: 0, bank: 0, health: 1, broken: {}, bent: [0, 0, 0, 0], kx: 0, kz: 0, kr: 0, crash: 0, shake: 0 };
     group.add(body);
     scene.add(group);
     list.push(c);
     collide.movers.push(c);
     if (kind.scooter) {
-      Object.assign(c, assemble(GS, mat, add, body), { scooter: true, roll: PROP, down: 1 });
+      Object.assign(c, kind.bike ? assembleBike(GB, mat, add, body) : assemble(GS, mat, add, body), { scooter: true, bike: !!kind.bike, roll: PROP, down: 1 });
       pose(c, 1);
       return c;
     }
@@ -250,20 +252,27 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
     pose(c, 1);
     return c;
   };
+  // The floor under a point near the cart: the ground, a storey of a building or a stair
+  const under = (c, x, z) => {
+    const y = collide.standing(x, z, c.floor + 0.35).y;
+    return Math.abs(y - c.floor) < 1.3 ? y : c.floor;
+  };
+  // Indoors, but not in the open archway of Kauke
+  const roofed = (c) => !!c.b && !(c.b.spec.arch && Math.abs(c.x - c.b.spec.arch.x) < 2.4 && c.floor < c.b.f0 + 1);
   const PROP = -0.11; // a parked scooter leans on its stand
   const pose = (c, k) => {
     if (c.scooter) return poseScooter(c, k);
     // Sit the four wheels on the ground
     const s = Math.sin(c.heading),
       o = Math.cos(c.heading),
-      h = (a, b) => ground.sample(c.x + s * b + o * a, c.z + o * b - s * a),
+      h = (a, b) => under(c, c.x + s * b + o * a, c.z + o * b - s * a),
       fl = h(TRACK, FRONT),
       fr = h(-TRACK, FRONT),
       rl = h(TRACK, REAR),
       rr = h(-TRACK, REAR),
       f = (fl + fr) / 2,
       r = (rl + rr) / 2,
-      y = Math.max(r + ((f - r) * -REAR) / BASE, ground.sample(c.x, c.z) - 0.04) + 0.02;
+      y = Math.max(r + ((f - r) * -REAR) / BASE, c.floor - 0.04) + 0.02;
     c.y += (y - c.y) * k;
     c.pitch += (Math.atan2(f - r, BASE) - c.pitch) * k;
     c.bank += (Math.atan2((fl + rl - fr - rr) / 2, TRACK * 2) - c.bank) * k;
@@ -281,8 +290,8 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
     const s = Math.sin(c.heading),
       o = Math.cos(c.heading),
       { FRONT: F, REAR: B, BASE: L } = c.kind,
-      f = ground.sample(c.x + s * F, c.z + o * F),
-      r = ground.sample(c.x + s * B, c.z + o * B);
+      f = under(c, c.x + s * F, c.z + o * F),
+      r = under(c, c.x + s * B, c.z + o * B);
     c.y += (r + ((f - r) * -B) / L + 0.015 - c.y) * k;
     c.pitch += (Math.atan2(f - r, L) - c.pitch) * k;
     c.group.position.set(c.x, c.y, c.z);
@@ -291,6 +300,7 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
     c.rim.rotation.y = c.steer;
     for (const w of c.wheels) w.children[0].rotation.x = c.spin;
     c.prop.visible = !c.off;
+    if (c.bike) pedals(c);
   };
   // How far the whole cart would be pushed at a pose; 0 means it fits
   const squeeze = (c, x, z, h, y) => {
@@ -304,7 +314,7 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
   const free = (c, x, z, h) => squeeze(c, x, z, h, ground.sample(x, z)) < 0.01 && !collide.building(x, z);
 
   // Put each one at the first free place near where we want it
-  for (const [kind, x, z, h] of [...spots.map((q) => [CART, ...q]), ...scooters.map((q) => [SCOOTER, ...q])]) {
+  for (const [kind, x, z, h] of [...spots.map((q) => [CART, ...q]), ...scooters.map((q) => [SCOOTER, ...q]), ...bikes.map((q) => [BIKE, ...q])]) {
     const probe = { kind };
     let at = null;
     for (let r = 0; r < 14 && !at; r += 0.7)
@@ -329,6 +339,9 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
   };
   // go: -1 to 1 (back, forward), turn: -1 to 1 (right, left), brake: true for the brake
   const drive = (c, dt, go, turn, brake) => {
+    if (Math.hypot(c.x - c.lx, c.z - c.lz) > 1) (c.floor = ground.sample(c.x, c.z)), (c.b = null); // set down somewhere else
+    const indoors = roofed(c),
+      top = indoors ? (Math.abs(c.pitch) > 0.2 ? 2.3 : 3.4) : 99; // slow in corridors, slower on stairs
     const K = c.kind,
       { discs, r: R } = K,
       was = c.v,
@@ -340,8 +353,9 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
     else if (go < 0 && c.health > 0) c.v = Math.max(-K.back, c.v + 2.4 * go * dt);
     else c.v -= dir * Math.min(Math.abs(c.v), (0.9 + Math.abs(c.v) * 0.16) * dt);
     if (Math.abs(c.v) > 0.1 && !brake) c.v -= Math.sin(c.pitch) * 1.6 * dt; // hills
+    if (c.v > top) c.v = Math.max(top, c.v - 9 * dt);
     c.v = clamp(c.v, -K.back - 0.2, K.TOP + 0.4);
-    const most = K.steer(c.v);
+    const most = Math.min(1.05, K.steer(c.v) * (indoors ? 2.1 : 1)); // tight corners indoors
     c.steer += (turn * most - c.steer) * (1 - Math.exp(-dt * (turn ? 6.5 : 8)));
     const spin = (c.v * Math.tan(c.steer)) / K.BASE,
       steps = Math.max(1, Math.ceil((Math.abs(c.v) * dt) / 0.1));
@@ -355,13 +369,13 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
       c.heading += (spin + c.kr) * t;
       c.x += (Math.sin(c.heading) * c.v + c.kx) * t;
       c.z += (Math.cos(c.heading) * c.v + c.kz) * t;
-      const before = squeeze(c, ox, oz, oh, c.y);
+      const before = squeeze(c, ox, oz, oh, c.floor);
       for (let n = 0; n < 3; n++) {
         let hit = false;
         for (const d of discs) {
           const s = Math.sin(c.heading),
             o = Math.cos(c.heading),
-            [px, pz, other] = collide.hull(c.x + s * d, c.z + o * d, R, c.y, c),
+            [px, pz, other] = collide.hull(c.x + s * d, c.z + o * d, R, c.floor, c),
             l = Math.hypot(px, pz);
           if (l < 1e-4) continue;
           hit = true;
@@ -389,22 +403,28 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
         }
         if (!hit) break;
       }
-      const now = squeeze(c, c.x, c.z, c.heading, c.y);
-      if ((now > 0.05 && now > before) || collide.building(c.x, c.z) || !ground.within(c.x, c.z, 2)) {
+      const now = squeeze(c, c.x, c.z, c.heading, c.floor),
+        on = collide.standing(c.x, c.z, c.floor + 0.1);
+      if ((now > 0.05 && now > before) || on.y < c.floor - 0.7 || !ground.within(c.x, c.z, 2)) {
         c.x = ox;
         c.z = oz;
         c.heading = oh;
         c.v *= -0.1;
         c.kx = c.kz = c.kr = 0;
+      } else {
+        c.floor = on.y;
+        c.b = on.b;
       }
     }
+    c.lx = c.x;
+    c.lz = c.z;
     const loss = Math.max(0, 1 - dt * 5);
     c.kx *= loss;
     c.kz *= loss;
     c.kr *= loss;
     if (Math.hypot(c.kx, c.kz) < 0.03 && Math.abs(c.kr) < 0.02) c.kx = c.kz = c.kr = 0;
     c.sore = Math.max(0, (c.sore || 0) - dt);
-    if (hard > 1.2 && !c.sore) {
+    if (hard > (indoors ? 3 : 1.2) && !c.sore) {
       c.sore = 0.18; // one blow, not one per frame
       const soft = c.scooter || where.other?.scooter; // a scooter is stopped by a bump, and nothing gets dented
       if (!soft) crashes.hit(c, where.at, where.n, hard);
@@ -414,6 +434,7 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
       if (!calm) c.dip = Math.min(0.13, hard * 0.018) * Math.sign(was || 1);
     }
     c.spin += (c.v / K.WHEEL) * dt;
+    if (c.bike && go > 0 && c.v > 0) c.turn += (c.v / K.WHEEL / 2.5) * dt; // you pedal to go and coast otherwise
     const k = 1 - Math.exp(-dt * 6),
       soft = calm ? 0.4 : 1;
     if (c.scooter) {
@@ -425,6 +446,9 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
     c.dip += (clamp(-((c.v - was) / Math.max(dt, 1e-3)) * 0.011, -0.05, 0.07) * soft - c.dip) * k;
     c.lean = clamp(c.v * spin * 0.035, -0.22, 0.22) * soft;
     c.slow = go * dir < 0 || brake;
+    // rattling over steps
+    const steps1 = Math.abs(c.v) > 0.2 && Math.abs(c.pitch) > 0.12 && Math.abs(collide.footing(c.x, c.z, c.floor) - c.floor) > 0.004;
+    c.body.position.y = steps1 && !calm ? Math.abs(Math.sin(c.spin * K.WHEEL * 9)) * 0.022 : c.body.position.y * (1 - k);
     pose(c, 1 - Math.exp(-dt * 16));
   };
   // A parked cart rolls to a stop
@@ -438,6 +462,7 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
   const sit = { hip: new V3(0.27, 0.905, -0.3), feet: [new V3(0.37, 0.47, 0.34), new V3(0.15, 0.47, 0.36)], hands: [new V3(), new V3()], lean: 0 },
     hold = new V3();
   const seat = (c) => {
+    if (c.bike) return rider(c);
     if (c.scooter) return stance(c);
     c.rim.parent.updateMatrix();
     c.rim.updateMatrix();
@@ -455,13 +480,13 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
   const exit = (c) => {
     const s = Math.sin(c.heading),
       o = Math.cos(c.heading),
-      y = ground.sample(c.x, c.z);
+      y = c.floor;
     const good = (a, b) => {
       const x = c.x + o * a + s * b,
         z = c.z - s * a + o * b,
-        q = collide.pushOut(x, z, ground.sample(x, z)),
-        st = collide.standing(x, z, ground.sample(x, z) + 0.2);
-      if (Math.hypot(q[0] - x, q[1] - z) > 0.02 || st.b || Math.abs(st.y - y) > 0.8) return null;
+        q = collide.pushOut(x, z, y),
+        st = collide.standing(x, z, y + 0.2);
+      if (Math.hypot(q[0] - x, q[1] - z) > 0.02 || (st.b && !c.b) || Math.abs(st.y - y) > 0.8) return null;
       return collide.sweep(c.x, y + 1, c.z, x, y + 1, z, 0.12) === 1 ? [x, z] : null;
     };
     for (const p of [
@@ -485,9 +510,10 @@ export function createCarts({ scene, ground, collide, spots, scooters = [], calm
       }
     return null;
   };
-  const nearest = (x, z, max) => {
+  const nearest = (x, z, max, y) => {
     let best = null;
     for (const c of list) {
+      if (y != null && Math.abs(c.floor - y) > 1.2) continue;
       const dx = x - c.x,
         dz = z - c.z,
         a = Math.max(0, Math.abs(dx * Math.cos(c.heading) - dz * Math.sin(c.heading)) - c.kind.half[0]),
@@ -526,8 +552,13 @@ export function createMotor() {
     whine = sound.loop('whine', 'sine', { freq: 1400, ease: 0.1 }),
     road = sound.loop('road', 'noise', { type: 'bandpass', freq: 320, q: 0.5 });
   // light: a scooter, quieter and higher than a cart
-  const set = (speed, load, light) => {
+  const set = (speed, load, light, bike) => {
     const v = Math.abs(speed) / TOP;
+    if (bike) {
+      low.set(0);
+      whine.set(0);
+      return road.set(v * 0.13);
+    }
     if (light) {
       low.set(0.008 + 0.02 * v, { pitch: 110 + v * 260 });
       whine.set(speed ? 0.004 + 0.018 * v + 0.01 * load : 0, { pitch: 300 + v * 900 });

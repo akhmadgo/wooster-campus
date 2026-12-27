@@ -10,7 +10,7 @@ A 3D walk around the College of Wooster in the browser. Three.js, no build step.
 
 [![Kauke Hall from the brick walk](docs/kauke.jpg)](https://woosterlife.com/)
 
-Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Open **Clubs** (or press L) to be taken to a student club and join in, wave to people, sing by lantern light at the arch, lie in a hammock in summer, and in winter help fill the arch with snow. Get a coffee under Kauke, go down to The Underground beneath Kittredge, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart, ride a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
+Walk through Kauke arch, into 14 residence halls and up the stairs, and find a room by number. Open **Clubs** (or press L) to be taken to a student club and join in, wave to people, sing by lantern light at the arch, lie in a hammock in summer, and in winter help fill the arch with snow. Get a coffee under Kauke, go down to The Underground beneath Kittredge, find your I.S. carrel in the library, run the track, play golf and tennis, drive a golf cart through the arch and indoors, ride a bike or a scooter, choose how you look, change the season, the weather and the time of day, or take the guided tour.
 
 | | |
 |---|---|
@@ -25,6 +25,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 | ![Kauke Hall in snow](docs/winter.jpg) | ![Driving at night](docs/night.jpg) |
 | ![Bornhuetter Hall](docs/born.jpg) | ![The courtyard of Bornhuetter with its study nooks](docs/yard.jpg) |
 | ![Riding a scooter](docs/scooter.jpg) | ![A single room in Babcock Hall](docs/room.jpg) |
+| ![Riding a bike towards Kauke arch](docs/bike.jpg) | ![A golf cart in the hallway of Kauke](docs/indoors.jpg) |
 | ![Kenarden Lodge](docs/kenarden.jpg) | ![Holden Hall](docs/holden.jpg) |
 | ![Running 400 metres on the track](docs/track.jpg) | ![Golf, hole 1](docs/golf.jpg) |
 | ![Tennis](docs/tennis.jpg) | ![Students outside Timken Science Library](docs/students.jpg) |
@@ -35,7 +36,7 @@ Walk through Kauke arch, into 14 residence halls and up the stairs, and find a r
 
 ## Controls
 
-Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. G waves: people near you wave back. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. Next to a scooter press F to ride it: arrow keys go, brake and steer, Space brakes, B rings the bell, F gets off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
+Arrow keys or WASD walk, Shift runs, Space jumps, drag or click to look, M opens the map, V switches between seeing yourself and seeing through your own eyes, H lists the controls. G waves: people near you wave back. Next to a golf cart press F to get in: up goes, down brakes and backs up, left and right steer, Space brakes, B sounds the horn. N turns the sound off. Crashes dent the cart, break its lamps and slow it down until it stops; R fixes it. Carts fit through the double doors and up the wide stairs, as in Kauke; bikes and scooters fit up the narrow ones too. Facing a table, a bench or a railing, Space jumps onto it; walk off the edge to get down. Next to a bike or a scooter press F to ride it: arrow keys go, brake and steer, Space brakes, B rings the bell, F gets off. On a phone, walk or drive with the left thumb, look with the right, and tap the button to get in or out.
 
 ## Sports
 
@@ -93,7 +94,7 @@ Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather th
 - `js/player.js`: movement, input, prompts, choosing your look
 - `js/person.js`, `js/avatar.js`: the person's body (made in code from blended shapes in `js/surface.js`) and how it moves
 - `js/cart.js`: golf carts, how they drive, sound; `js/crash.js`: dents, broken lamps, flying pieces, smoke
-- `js/scooter.js`: the electric scooter and how you stand on it
+- `js/scooter.js`: the electric scooter and how you stand on it; `js/bike.js`: the bike and its rider
 - `js/camera.js`, `js/collide.js`, `js/tour.js`: follow camera, collision, guided tour
 - `js/sound.js`: every sound (steps, doors, carts, birds, wind), made in code
 - `js/trees.js`: grown tree and shrub models, in three levels of detail

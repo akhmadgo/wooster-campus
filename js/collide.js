@@ -8,8 +8,9 @@ const CELL = 4,
 export function createCollision(ground, list, boxD) {
   const cells = new Map(), // walls
     pins = new Map(), // round things: [x, z, radius]
-    gates = new Map(), // walls only a vehicle feels: doorways and front steps
+    gates = new Map(), // walls only a vehicle feels: the open sides of front steps
     screens = new Map(), // open door leaves
+    tops = new Map(), // flat tops of furniture
     movers = []; // vehicles: { x, z, heading, off, kind: { discs, r } }
   const add = (map, x0, z0, x1, z1, item) => {
     for (let i = Math.floor((Math.min(x0, x1) - 0.4) / CELL); i <= Math.floor((Math.max(x0, x1) + 0.4) / CELL); i++)
@@ -21,6 +22,19 @@ export function createCollision(ground, list, boxD) {
   };
   // n: outward normal of an outside wall whose inner face is 0.3 m further in
   const solid = (x0, z0, x1, z1, y0, y1, n) => add(cells, x0, z0, x1, z1, [x0, z0, x1, z1, y0, y1, n, Math.hypot(x1 - x0, z1 - z0)]);
+  // A solid thing with a flat top you can stand on, such as a table. P: its four corners, y1: about how high it is
+  solid.box = (P, y0, y1) => {
+    const box = { P, y: y1, base: y0, sides: [], fit: false };
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % 4],
+        s = [...p, ...q, y0, y1, undefined, Math.hypot(q[0] - p[0], q[1] - p[1]), box];
+      box.sides.push(s);
+      add(cells, ...p, ...q, s);
+    });
+    const X = P.map((p) => p[0]),
+      Z = P.map((p) => p[1]);
+    add(tops, Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z), box);
+  };
   // stops only the camera
   solid.screen = (x0, z0, x1, z1, y0, y1) => add(screens, x0, z0, x1, z1, [x0, z0, x1, z1, y0, y1]);
   const gate = (x0, z0, x1, z1) => add(gates, x0, z0, x1, z1, [x0, z0, x1, z1, -1e3, 1e3]);
@@ -66,6 +80,7 @@ export function createCollision(ground, list, boxD) {
               pz = z - p[1],
               d = Math.hypot(px, pz),
               R = p[2] + 0.26;
+            if (p[3] < y + 0.35) continue; // you are above it
             if (d < R && d > 1e-5) {
               x += (px / d) * (R - d);
               z += (pz / d) * (R - d);
@@ -73,7 +88,7 @@ export function createCollision(ground, list, boxD) {
             }
           }
       for (const m of movers) {
-        if (m.off || Math.abs(m.x - x) > 3 || Math.abs(m.z - z) > 3) continue;
+        if (m.off || Math.abs(m.x - x) > 3 || Math.abs(m.z - z) > 3 || Math.abs(m.y - y) > 1.7) continue;
         for (const c of m.kind.discs) {
           const px = x - m.x - Math.sin(m.heading) * c,
             pz = z - m.z - Math.cos(m.heading) * c,
@@ -126,18 +141,83 @@ export function createCollision(ground, list, boxD) {
           for (const p of pins.get(q) || []) circle(p[0], p[1], p[2] + r);
         }
       for (const m of movers)
-        if (m !== self && Math.abs(m.x - X) < 4 && Math.abs(m.z - Z) < 4)
+        if (m !== self && Math.abs(m.x - X) < 4 && Math.abs(m.z - Z) < 4 && Math.abs(m.y - y) < 1.7)
           for (const c of m.kind.discs) if (circle(m.x + Math.sin(m.heading) * c, m.z + Math.cos(m.heading) * c, m.kind.r + r)) other = m;
       if (!hit) break;
     }
     return [X - x, Z - z, other];
   };
 
+  // --- Things to jump on: furniture, railings, low walls, benches ---
+  // probe(x, z, y1, y0): height of the first thing seen from above, or null. Set by main.js
+  let probe = null;
+  const fit = (box) => {
+    box.fit = true;
+    const [a, b, c, d] = box.P,
+      H = [];
+    for (const [u, v] of [[0.5, 0.5], [0.22, 0.25], [0.78, 0.25], [0.22, 0.75], [0.78, 0.75]]) {
+      const at = (i) => a[i] * (1 - u) * (1 - v) + b[i] * u * (1 - v) + c[i] * u * v + d[i] * (1 - u) * v,
+        h = probe?.(at(0), at(1), box.y + 0.5, box.base + 0.2);
+      if (h != null) H.push(h);
+    }
+    if (H.length < 3) return;
+    box.y = H.sort((p, q) => p - q)[(H.length - 1) >> 1]; // a book or a laptop on top does not count
+    for (const s of box.sides) s[5] = box.y;
+  };
+  const within = (P, x, z) => {
+    let side = 0;
+    for (let i = 0; i < 4; i++) {
+      const p = P[i],
+        q = P[(i + 1) % 4],
+        k = (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]);
+      if (Math.abs(k) < 1e-6) continue;
+      if (side && Math.sign(k) !== side) return false;
+      side = Math.sign(k);
+    }
+    return true;
+  };
+  // Highest top at a point between y0 and y1, or null
+  const ledge = (x, z, y0, y1) => {
+    let best = null;
+    const see = (y) => y > y0 && y <= y1 && (best == null || y > best) && (best = y),
+      k = key(Math.floor(x / CELL), Math.floor(z / CELL));
+    for (const b of tops.get(k) || []) {
+      if (b.y < y0 - 0.5 || b.y > y1 + 0.5 || !within(b.P, x, z)) continue;
+      if (!b.fit) fit(b);
+      see(b.y);
+    }
+    for (const s of cells.get(k) || []) {
+      if (s[8] || s[5] > 900 || s[5] <= y0 || s[5] > y1) continue;
+      const dx = s[2] - s[0],
+        dz = s[3] - s[1],
+        t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < 0.15) see(s[5]);
+    }
+    const i = Math.floor(x / CELL),
+      j = Math.floor(z / CELL);
+    for (let a = -1; a < 2; a++)
+      for (let c = -1; c < 2; c++)
+        for (const p of pins.get(key(i + a, j + c)) || []) {
+          if (Math.hypot(x - p[0], z - p[1]) > p[2] + 0.06) continue;
+          if (p[3] === undefined) {
+            const g = ground.sample(p[0], p[1]),
+              h = p[2] < 0.7 ? probe?.(p[0], p[1], g + 6, g + 0.2) : null;
+            p[3] = h != null && h < g + 1.5 ? h : NaN;
+          }
+          see(p[3]);
+        }
+    return best;
+  };
+
   const cand = [];
   // Sunken terraces: open air with floors of their own
   const wells = list.filter((b) => b.cellar).map((b) => b.cellar.well),
     well = (x, z) => wells.find((w) => w.covers(x, z));
-  const building = (x, z, y) => list.find((b) => b.enter && boxD(b, x, z) <= 0 && inside(b, x, z, y)) || null;
+  // The wings of a building do not meet exactly: a crack between two of them is still indoors
+  const SEAM = 0.12,
+    seam = (b, x, z, y) =>
+      [[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]].some(([u, v]) => inside(b, x + u * SEAM, z + v * SEAM, y) && inside(b, x - u * SEAM, z - v * SEAM, y));
+  const building = (x, z, y) => list.find((b) => b.enter && boxD(b, x, z) <= 0 && (inside(b, x, z, y) || seam(b, x, z, y))) || null;
   // Every walkable height at a point, and the building it belongs to
   const heights = (x, z, y) => {
     cand.length = 0;
@@ -223,5 +303,5 @@ export function createCollision(ground, list, boxD) {
     if (bl) high = Math.min(high, bl.f0 + bl.n * bl.h + (y > bl.f0 + bl.n * bl.h - 1.2 && bl.spec?.lofts ? 1.9 : -0.24));
     return [low, high];
   };
-  return { solid, gate, pin, movers, pushOut, hull, building, standing, footing, sweep, headroom };
+  return { solid, gate, pin, movers, ledge, look: (f) => (probe = f), pushOut, hull, building, standing, footing, sweep, headroom };
 }

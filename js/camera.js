@@ -13,7 +13,9 @@ export function createCamera(cam, collide, ground, calm) {
         t.mode === 'first'
           ? [0, 0, 1.66, t.eye ? -0.14 : 0]
           : t.mode === 'cart'
-            ? [((t.slim ? 3.7 : 4.9) + t.speed * 0.13) * s.zoom, 0, 1.75, -0.2]
+            ? t.indoor
+              ? [(t.slim ? 2.4 : 3) * Math.min(1.25, s.zoom), 0, t.slim ? 1.7 : 2.02, (t.slim ? -0.1 : -0.03) + t.slope * 0.8] // below the door heads, along the stairs
+              : [((t.slim ? 3.7 : 4.9) + t.speed * 0.13) * s.zoom, 0, 1.75, -0.2]
             : t.indoor
               ? [2.15 * Math.min(1.25, s.zoom), 0.42 * wide, 1.56, -0.1]
               : [(3.3 + t.speed * 0.11) * s.zoom * (cam.aspect < 1 ? 1.15 : 1), 0.44 * wide, 1.56, -0.13];

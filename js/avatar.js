@@ -687,17 +687,60 @@ export function createRig(look) {
     }
   };
 
+  // On a bike. o.sit: { bike, feet (ankles), pitch, hands, hip, lean, down }, see bike.js
+  const cycle = (dt, o) => {
+    const s = o.sit,
+      H = B.hips,
+      up = 1 - s.down;
+    st.ready = false;
+    e.set(0.14 * up, 0, -s.lean * 0.2, 'YXZ');
+    H.quaternion.setFromEuler(e);
+    H.position.copy(s.hip).divideScalar(size);
+    fk('hips');
+    for (const [i, S] of ['L', 'R'].entries()) {
+      root.copy(B['leg' + S].position).applyQuaternion(H.userData.q).add(H.userData.p);
+      pole.set(i ? -0.06 : 0.06, 0.25, 1);
+      reach(root, p2.copy(s.feet[i]).divideScalar(size), LEG.up, LEG.fore, pole, d1, d2);
+      setFrom('leg' + S, aim(tq, DOWN, FORWARD, d1, pole));
+      p2.copy(pole).normalize().addScaledVector(d1, 0.8);
+      setFrom('shin' + S, aim(tq, DOWN, FORWARD, d2, p2));
+      e.set(s.pitch[i], i ? -0.05 : 0.05, 0, 'YXZ');
+      setFrom('foot' + S, tq.setFromEuler(e));
+      B['toe' + S].quaternion.identity();
+    }
+    e.set(0.16 * up + 0.04, 0, -s.lean * 0.15, 'YXZ');
+    B.spine.quaternion.setFromEuler(e);
+    fk('spine');
+    e.set(0.12 * up + 0.05 + Math.sin(st.t * 1.6) * 0.004, 0, -s.lean * 0.1, 'YXZ');
+    B.chest.quaternion.setFromEuler(e);
+    fk('chest');
+    head(dt, o, -0.3 * up - 0.08, 0);
+    for (const [i, S] of ['L', 'R'].entries()) {
+      const sd = i ? -1 : 1;
+      root.copy(B['arm' + S].position).applyQuaternion(B.chest.userData.q).add(B.chest.userData.p);
+      pole.set(sd * 0.7, -1, -0.3);
+      p2.copy(s.hands[i]).divideScalar(size);
+      p2.y += 0.03;
+      p2.z -= 0.075;
+      reach(root, p2, ARM.up, ARM.fore, pole, d1, d2);
+      p2.copy(pole).negate();
+      arm(S, sd, d1, d2, p2, null);
+      setFrom('hand' + S, aim(tq, restDir[S], FORWARD, d1.set(sd * 0.1, -0.25, 1), thumb.set(-sd, 0, 0)));
+      curl(S, 0.85);
+    }
+  };
+
   const update = (dt, o) => {
     st.t += dt;
-    const mode = o.sit ? (o.sit.ride ? 'ride' : 'sit') : o.rest || 'walk';
+    const mode = o.sit ? (o.sit.bike ? 'bike' : o.sit.ride ? 'ride' : 'sit') : o.rest || 'walk';
     if (was && was !== mode) {
       bones.forEach((b, i) => snap[i].copy(b.quaternion));
       snapHip.copy(B.hips.position);
       blend = 0;
-      pace = o.rest || (was && was !== 'sit' && was !== 'ride' && mode === 'walk') ? 0.75 : 0.38;
+      pace = o.rest || (was && was !== 'sit' && was !== 'ride' && was !== 'bike' && mode === 'walk') ? 0.75 : 0.38;
     }
     was = mode;
-    o.sit ? (o.sit.ride ? stand : drive)(dt, o) : o.rest ? repose(dt, o) : walk(dt, o);
+    o.sit ? (o.sit.bike ? cycle : o.sit.ride ? stand : drive)(dt, o) : o.rest ? repose(dt, o) : walk(dt, o);
     if (blend < 1) {
       blend = Math.min(1, blend + dt / pace);
       const k = smooth(0, 1, blend);

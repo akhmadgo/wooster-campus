@@ -1,5 +1,5 @@
 // The piano: play what you like on the letter keys, or a tune with the notes coming towards a line.
-import { pose, hand, lean, lens, strip, toward } from '../clubs/kit.js';
+import { V, pose, palm, lean, lens, strip, toward } from '../clubs/kit.js';
 import { sound } from '../sports/sounds.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -43,11 +43,13 @@ export function createPiano({ me, player, ui, ground, coarse, quit }, P) {
     (rig, q, dt) => {
       dip = dip.map((v) => toward(v, 0, dt, 12));
       lean(rig, 0.12 + 0.02 * Math.sin(q * 1.3), 0, 0.03 * Math.sin(q * 0.9));
-      const y = 0.775;
+      const y = 0.83,
+        Z = 0.36;
       act.r = toward(act.r ?? 0, place(last[0]), dt, 14);
       act.l = toward(act.l ?? 0, place(last[1]) - 0.05, dt, 14);
-      hand(rig, 'R', [-Math.max(0.02, act.r + 0.16), y + 0.035 * (1 - dip[0]), 0.46], [0.15, 0.15, 1], [-1, 0.2, -0.4]);
-      hand(rig, 'L', [0.2 - act.l * 0.3, y + 0.035 * (1 - dip[1]), 0.46], [-0.15, 0.15, 1], [1, 0.2, -0.4]);
+      // wrists level above the keys, fingers rounded, elbows hanging
+      palm(rig, 'R', V(-Math.max(0.05, act.r + 0.16), y + 0.02 * (1 - dip[0]), Z), V(0.12, -0.3 - 0.12 * dip[0], 1), V(0, -1, -0.2), [0.45, -1, -0.35], 0.42);
+      palm(rig, 'L', V(0.2 - act.l * 0.3, y + 0.02 * (1 - dip[1]), Z), V(-0.12, -0.3 - 0.12 * dip[1], 1), V(0, -1, -0.2), [0.45, -1, -0.35], 0.42);
     },
     { seated: true },
   );
