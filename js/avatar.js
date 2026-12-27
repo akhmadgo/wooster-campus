@@ -308,7 +308,8 @@ export function createRig(look) {
             sb = Math.sin(bend),
             va = o.vx * cs - o.vz * sn,
             vb = o.vx * sn + o.vz * cs,
-            ta = (va * cb + vb * sb) * m + w * cb,
+            // a quick turn, as with the mouse, must not throw the foot out to the side
+            ta = w + clamp((va * cb + vb * sb) * m + w * cb - w, -0.035, 0.035) * size,
             tb = (vb * cb - va * sb) * m - w * sb;
           f.tx = o.x + ta * cs + tb * sn;
           f.tz = o.z - ta * sn + tb * cs;
@@ -355,14 +356,20 @@ export function createRig(look) {
     }
 
     // Each foot keeps to its own side: in a sharp turn a planted foot pivots along instead of crossing the other
-    const own = mix(0.06, 0.052, st.run) * size;
+    const own = mix(0.06, 0.052, st.run) * size,
+      wide = go ? mix(0.12, 0.105, st.run) * size : 9;
     for (const f of [L, R]) {
       const out = f.s * ((f.x - o.x) * cs - (f.z - o.z) * sn);
       if (out < own) {
         f.x += f.s * (own - out) * cs;
         f.z -= f.s * (own - out) * sn;
       }
-      f.yaw = o.heading + clamp(wrap(f.yaw - o.heading), -0.7, 0.7);
+      if (out > wide) {
+        const k = (out - wide) * (1 - Math.exp(-dt * 40)) * f.s;
+        f.x -= k * cs;
+        f.z += k * sn;
+      }
+      f.yaw = o.heading + clamp(wrap(f.yaw - o.heading), go ? -0.4 : -0.7, go ? 0.4 : 0.7);
     }
 
     // Hips

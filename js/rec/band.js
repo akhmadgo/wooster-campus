@@ -115,18 +115,23 @@ export function createBand({ me, player, ui, students, coarse, quit }, P) {
     for (const two of held.values()) two.forEach((m) => m.removeFromParent());
     held.clear();
   };
+  const way = V(),
+    FRONT = V(0, 0, 1);
   const drum = pose((rig, q, dt) => {
     hitR = toward(hitR, 0, dt, 13);
     hitL = toward(hitL, 0, dt, 13);
     const n = Math.abs(Math.sin(beatOf() * Math.PI));
     lean(rig, 0.16 + 0.04 * n, 0.08 * (hitL - hitR));
-    hand(rig, 'R', [-0.1, 1.02 + 0.2 * (1 - hitR), 0.42], [0.1, 0.5 - hitR * 0.6, 1], [-1, -0.3, -0.4]);
-    hand(rig, 'L', [0.16, 0.92 + 0.2 * (1 - hitL), 0.4], [-0.1, 0.5 - hitL * 0.6, 1], [1, -0.3, -0.4]);
-    const [r, l] = sticks(rig);
-    r.position.set(-0.1, 1.0 + 0.2 * (1 - hitR), 0.45);
-    r.rotation.set(0.35 - 0.95 * (1 - hitR), -0.25, 0);
-    l.position.set(0.16, 0.9 + 0.2 * (1 - hitL), 0.43);
-    l.rotation.set(0.35 - 0.95 * (1 - hitL), 0.2, 0);
+    // right hand over the snare, left hand over the drum in front; elbows by the ribs, the sticks do the travelling
+    const two = sticks(rig);
+    [['R', -0.42, 0.82, 0.16, 0.14, hitL], ['L', 0.2, 0.95, 0.38, -0.04, hitR]].forEach(([S, x, y, z, side, hit], i) => {
+      const up = 1 - hit,
+        at = [x, y + 0.09 * up, z - 0.02 * up];
+      way.set(side, -0.36 + 0.75 * up, 1).normalize();
+      hand(rig, S, at, [way.x, way.y, way.z], [0.7, -1, -0.3], 0.95);
+      two[i].position.set(...at);
+      two[i].quaternion.setFromUnitVectors(FRONT, way);
+    });
   }, { seated: true });
   // Arms close to the body, moving with the beat; when it gets hot, some raise one fist and some clap on two and four
   const dance = (o) =>

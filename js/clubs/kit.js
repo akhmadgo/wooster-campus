@@ -14,10 +14,10 @@ const at = V(),
   al = V(),
   turned = new THREE.Quaternion();
 // Put a closed hand somewhere, in the person's own space: x to their left, y up, z to the front. along: the way the thumb points
-export const hand = (rig, S, p, along = [0, 0.6, 0.8], out = [0.8, -1, -0.3]) => {
+export const hand = (rig, S, p, along = [0, 0.6, 0.8], out = [0.8, -1, -0.3], slack = 0.6) => {
   at.set(...p);
   inReach(rig, S, at, 0.6);
-  hold(rig, S, at, al.set(...along).normalize(), out);
+  hold(rig, S, at, al.set(...along).normalize(), out, slack);
 };
 // An open hand: wrist at w, fingers pointing along f, the palm towards p, elbow out to o, k: how far the fingers are closed
 const REST_F = { L: V(...ARM.dir), R: V(-ARM.dir[0], ARM.dir[1], 0) },

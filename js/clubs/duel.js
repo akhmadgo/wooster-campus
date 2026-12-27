@@ -51,7 +51,7 @@ const fencer = (tool) =>
       headTo(rig, 0.02, 0.02);
       const p = [mix(-0.2, -0.13, o) + 0.1 * up, 1.13 + 0.02 * Math.sin(t * 3) + 0.16 * wind + 0.12 * o + 0.14 * up, mix(0.38, 0.66, o) - 0.24 * wind - 0.05 * up];
       dir.set(mix(0.12, 0.04, o) + 0.85 * up, mix(0.42, 0.02, o) + 0.45 * wind + 0.62 * up, 1 - 0.7 * up).normalize();
-      hand(rig, 'R', p, [-dir.x, -dir.y, -dir.z], [0.7, -1, -0.3]);
+      hand(rig, 'R', p, [dir.x, dir.y, dir.z], [0.7, -1, -0.3], 1.1);
       // the free hand stays behind the back
       open(rig, 'L', [0.15, 1.02, -0.17], [0, 0.1, -1], [1, -0.1, -0.7], [0, 0, 0], 0.3);
       grip.set(...p).addScaledVector(dir, -0.03);

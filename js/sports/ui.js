@@ -171,6 +171,7 @@ export function createPanel() {
     },
     unask() {
       box.hidden = true;
+      box.replaceChildren();
       hud.classList.remove('boxed');
     },
     get asking() {

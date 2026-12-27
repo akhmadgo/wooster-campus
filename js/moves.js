@@ -29,7 +29,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
 export const back = (out, lean, turn, side = 0) => out.setFromAxisAngle(X, lean).multiply(q1.setFromAxisAngle(FWD, side)).multiply(q1.setFromAxisAngle(Y, turn));
 
 // Close a hand round a shaft: at is the grip point, along the direction from the little finger to the thumb
-export const hold = (rig, S, at, along, out) => {
+// slack: how far (radians) the shaft may lie across the palm so that the wrist stays straight
+export const hold = (rig, S, at, along, out, slack = 0) => {
   const s = S === 'L' ? 1 : -1,
     c = rig.B.chest.userData;
   root.copy(rig.B['arm' + S].position).applyQuaternion(c.q).add(c.p);
@@ -43,6 +44,22 @@ export const hold = (rig, S, at, along, out) => {
   v3.subVectors(at, v2); // wrist
   pole.set(s * out[0], out[1], out[2]);
   rig.reach(root, v3, ARM.up, ARM.fore, pole, d1, d2);
+  // now the forearm is known: turn the hand round the shaft to follow it, and settle
+  if (slack)
+    for (let i = 0; i < 3; i++) {
+      v1.copy(d2).addScaledVector(along, -d2.dot(along));
+      if (v1.lengthSq() < 0.004) break;
+      v1.normalize();
+      const off = Math.atan2(d2.dot(along), d2.dot(v1)), // how far the wrist would have to bend sideways
+        a = clamp(off, -slack, slack);
+      v2.copy(v1).multiplyScalar(-Math.sin(a)).addScaledVector(along, Math.cos(a));
+      v1.multiplyScalar(Math.cos(a)).addScaledVector(along, Math.sin(a));
+      rig.aim(q2, FWD, FINGERS[S], v2, v1);
+      v3.copy(FIST[S]).applyQuaternion(q2);
+      v3.subVectors(at, v3);
+      pole.set(s * out[0], out[1], out[2]);
+      rig.reach(root, v3, ARM.up, ARM.fore, pole, d1, d2);
+    }
   pole.negate();
   rig.arm(S, s, d1, d2, pole, null);
   rig.setFrom('hand' + S, q2);
