@@ -15,7 +15,7 @@ const RUG = 'greycarpet',
     ['', "Women's restroom", [-300.3, 69.2, -298, 73.5], 'N-299.3', { floor: 'terrazzo' }],
   ];
 
-// The atrium, open from the second floor to the third, with a spiral staircase. An alumna remembers it; a photograph of January 2023
+// The atrium, open from the second floor to the third, with a spiral staircase. A former student remembers it; a photograph of January 2023
 // (observatoriesofohio.org/college-of-wooster) shows its north wall with the college's telescope of 1876, a glazed room to the left of it,
 // and the staircase mirrored in the glass. No map shows where it is: it stands here because the maps leave this place free on the third floor.
 const ATRIUM = [-313.8, 69, -305.6, 79.6];

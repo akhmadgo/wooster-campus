@@ -611,7 +611,7 @@ export const B = {
       { room: '101', w: 1.2 },
     ],
     // The three triples on the third floor have a flight up to a loft under the roof, where the beds are (on the college's plan;
-    // the beds come from an alumna's memory): room and the side the flight is on
+    // the beds come from a former student's memory): room and the side the flight is on
     lofts: { 350: 1, 328: -1, 306: 1 },
     loftBeds: 3,
     note: 'Red-tiled lodge for 141 students, given by Mrs. John S. Kennedy and remodelled in 1991–92. It is built in sections, each with its own stair, hall and living room. In the third-floor triples 306, 328 and 350 a staircase leads up to a loft with the beds.',
