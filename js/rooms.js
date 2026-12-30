@@ -80,13 +80,22 @@ export function loftRoom(kit, r, sd) {
   const s = -sd,
     end = r.back - 0.13,
     wall = r.wall[s > 0 ? 1 : 0];
-  bed(kit, kit.at(r, s * (wall - 0.515), end - 1.03, OUT), 'bunk');
-  desk(kit, sideAt(kit, r, s, end - 2.75, 0.62));
-  fridge(kit, sideAt(kit, r, s, end - 3.62, 0.52));
+  if (kit.b.spec.loftBeds) {
+    // everyone sleeps upstairs: down here a desk each, a dresser and an armchair
+    desk(kit, sideAt(kit, r, s, end - 0.6, 0.62));
+    desk(kit, sideAt(kit, r, s, end - 1.8, 0.62));
+    dresser(kit, sideAt(kit, r, s, end - 2.85, 0.52));
+    fridge(kit, sideAt(kit, r, s, end - 3.6, 0.52));
+  } else {
+    bed(kit, kit.at(r, s * (wall - 0.515), end - 1.03, OUT), 'bunk');
+    desk(kit, sideAt(kit, r, s, end - 2.75, 0.62));
+    fridge(kit, sideAt(kit, r, s, end - 3.62, 0.52));
+  }
   desk(kit, kit.at(r, sd * (r.wall[sd > 0 ? 1 : 0] - 0.75), end - 0.32, OUT), { hutch: false });
   const [cell, k] = kit.pick(RUGS);
   kit.at(r, s * 0.1, end - 1.9, 0).add('rug', { k, cell, s: [1, 0.013, 1.6] });
-  for (const v of [end - 2.5, end - 3.3])
+  if (r.plain[sd > 0 ? 1 : 0])
+    for (const v of [end - 2.5, end - 3.3])
     kit.at(r, sd * (r.wall[sd > 0 ? 1 : 0] - 0.004), v + 1.4, (-sd * Math.PI) / 2).add('poster', { y: 1.35, s: [0.42, 0.58, 1], cell: poster((kit.rnd() * 16) | 0), k: BLACK });
 }
 
@@ -114,8 +123,11 @@ export function bedroom(kit, r) {
       v0 = 0.74;
     }
   if (r.solo) v0 = 1.1;
+  // a side wall whose middle is the door to a bathroom of the same depth
+  const shutOff = (s) => r.suite?.includes(s) && !r.ext;
   // Put things along a side wall, starting at the window.
   const run = (s, from, items, min) => {
+    if (shutOff(s)) return from;
     let v = from;
     for (const [w, dep, fn, h] of items) {
       if (v - w < min) continue;
@@ -131,11 +143,12 @@ export function bedroom(kit, r) {
     BOOK = [0.82, 0.3, bookcase, 1.15],
     FRIDGE = [0.5, 0.52, fridge, 1.15];
   const bedAt = (s, v, kind, flip) => {
+    if (shutOff(s)) return;
     bed(kit, kit.at(r, s * (wall(s) - 0.515), v, flip ? IN : OUT), kind);
     top[s].push([v - 1.03, v + 1.03, kind === 'bed' ? 0.95 : 2.3]);
   };
   const door = Math.sign(r.dx),
-    min = (s) => (r.suite?.includes(s) ? r.ext.find((e) => Math.sign(e.u0 + e.u1) === s).v0 + 0.1 : door === s ? 1.12 : v0),
+    min = (s) => (r.suite?.includes(s) ? (r.ext?.find((e) => Math.sign(e.u0 + e.u1) === s)?.v0 ?? r.D / 2 + 0.5) + 0.1 : door === s ? 1.12 : v0),
     g = door ? -door : kit.rnd() < 0.5 ? 1 : -1,
     len = end - v0,
     tall = low > 2.5;
@@ -183,6 +196,12 @@ export function bedroom(kit, r) {
     run(-g, end - 2.13, [DESK, DRESS, BOOK], min(-g));
     if (W > 5.2) desk(kit, kit.at(r, 0, end - 0.32, OUT));
   }
+  for (const s of [1, -1])
+    if (shutOff(s)) {
+      // the second bed and desk go under the window and beside the first
+      bed(kit, kit.at(r, s * (wall(s) - 1.12), end - 0.52, Math.PI / 2));
+      desk(kit, kit.at(r, -s * (wall(-s) - 1.75), end - 0.32, OUT), { hutch: false });
+    }
   // The space a room gains behind a neighbour's bathroom
   for (const e of r.ext || []) {
     const s = Math.sign(e.u0 + e.u1),

@@ -188,6 +188,15 @@ export function loft(kit, f, around) {
       return m;
     };
   g(s * 0.4, 0.9).add('lightDisc', { y: roof(a) });
+  if (b.spec.loftBeds) {
+    // three beds: two side by side under the slope, one along the back
+    bed(kit, g(s * (W - 0.57), 1.8));
+    bed(kit, g(s * (W - 1.64), 1.8));
+    bed(kit, g(s * (W - 1.1), a + 0.53, Math.PI / 2));
+    g(s * (W - 0.055), 1.5, (-s * Math.PI) / 2).add('poster', { y: 0.95, s: [0.42, 0.58, 1], cell: poster((kit.rnd() * 16) | 0), k: '#1b1b1e' });
+    g(s * (W - 1.1), a + 0.008).add('lights', { y: 1.5, s: [1.6, 1.6, 1] });
+    return;
+  }
   bed(kit, g(s * (W - 0.6), 1.25));
   g(s * (W - 0.055), 1.9, (-s * Math.PI) / 2).add('poster', { y: 1.15, s: [0.42, 0.58, 1], cell: poster((kit.rnd() * 16) | 0), k: '#1b1b1e' });
   g(s * (W - 0.32), -0.15).add('nightstand', { k: S.wood }).add('deskLamp', { y: 0.55 });

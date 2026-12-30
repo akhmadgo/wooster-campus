@@ -5,6 +5,7 @@ import { inPoly } from './geo.js';
 import { addPlan, planFloors } from './library-plans.js';
 import { cellar } from './cafe.js';
 import { bar } from './underground.js';
+import { FLAT_ROOMS } from './apartment.js';
 
 const WIDTH = {
   s: 2.9,
@@ -266,6 +267,7 @@ export function layout(D) {
       cw,
       off,
       inner: w.inner,
+      stop: w.stop,
       endA: w.endA,
       endB: w.endB,
       floors: [],
@@ -472,6 +474,13 @@ export function layout(D) {
       };
     b.cells.push(R);
     b.rooms.push(R);
+  }
+  if (S.apartment) {
+    const F = frame(S.apartment.part),
+      at = (t, s) => [F.a[0] + F.d[0] * t + F.n[0] * s, F.a[1] + F.d[1] * t + F.n[1] * s];
+    b.flat = { at, d: F.d, n: F.n };
+    for (const [t, w] of S.apartment.windows) b.winAt.push({ p: at(t, F.hw), n: F.n, w, k: 'L', floor: 0, y: b.f0 });
+    for (const [num, name, c, W, D] of FLAT_ROOMS) b.rooms.push({ num, name, type: 'A', flat: 1, side: 1, floor: 0, y: b.f0, W, D, c: at(...c), du: F.d, dv: F.n, dx: 0 });
   }
   // Single flights inside a room, up to the room above it. They climb from v0 to v1, straight towards the hallway.
   for (const r of b.rooms) if (S.roomNames?.[r.num]) r.name = S.roomNames[r.num];

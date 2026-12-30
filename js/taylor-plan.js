@@ -15,11 +15,19 @@ const RUG = 'greycarpet',
     ['', "Women's restroom", [-300.3, 69.2, -298, 73.5], 'N-299.3', { floor: 'terrazzo' }],
   ];
 
+// The atrium, open from the second floor to the third, with a spiral staircase. An alumna remembers it; a photograph of January 2023
+// (observatoriesofohio.org/college-of-wooster) shows its north wall with the college's telescope of 1876, a glazed room to the left of it,
+// and the staircase mirrored in the glass. No map shows where it is: it stands here because the maps leave this place free on the third floor.
+const ATRIUM = [-313.8, 69, -305.6, 79.6];
+// c: middle, r: radius, a0: angle of the foot (from east, towards south), turn: angle up to the third floor, where it ends at angle 0, k: floor below
+export const SPIRAL = { k: 1, c: [-308.6, 75.6], r: 1.12, a0: -7.0686, turn: 7.0686 };
+
 export const TAYLOR_PLAN = {
   low: 1,
   lid: 2.3, // ceiling under the roof
   src: 'Hallways and numbered rooms follow the maps of the physics department’s Science Days. Rooms without a number and all furniture are guesses, some of it after photographs of the labs.',
   shafts: stairs,
+  spirals: [SPIRAL],
   levels: {
     '-1': {
       ct: 3.6,
@@ -66,11 +74,13 @@ export const TAYLOR_PLAN = {
       ],
     },
     1: {
+      see: 1,
       rooms: [
         ['200', 'Classroom', [-322, 56.5, -307, 64.9], 'E63.2/1.2', { wall: CREAM }],
         ['201', 'Faculty office', [-307, 56.5, -301.9, 61.6], 'S-305.6', { floor: RUG }],
         ['205', 'Media lab', [-322, 64.9, -305.6, 69], 'E67/1.2', { floor: RUG }],
-        ['205A', 'Computer lab', [-322, 69, -305.6, 79.6], 'S-320.4/1.2 N-313.8/3o', { open: 'W', floor: RUG }],
+        ['205A', 'Computer lab', [-322, 69, ATRIUM[0], 79.6], 'S-320.4/1.2', { open: 'W', glass: 'E', floor: RUG }],
+        ['', 'Atrium', ATRIUM, '', { open: 'ES', type: 'L', floor: RUG }],
         ['206', 'Classroom', [-302.45, 73.5, -293.4, 80.5], 'W78.6/1.2', { wall: CREAM }],
         ['207', 'Classroom', [-302.45, 80.5, -293.4, 90.5], 'W82.2/1.2', { wall: CREAM }],
         ['208', 'Faculty office', [-306.5, 83.5, -302.45, 90.5], 'N-304', { floor: RUG }],
@@ -82,11 +92,15 @@ export const TAYLOR_PLAN = {
     },
     2: {
       ct: 2.3,
+      see: -1,
+      voids: [
+        [ATRIUM[0], ATRIUM[1], SPIRAL.c[0] + 1.2, SPIRAL.c[1]],
+        [ATRIUM[0], SPIRAL.c[1], SPIRAL.c[0], 77.8],
+      ],
       rooms: [
-        ['301', 'Math Center', [-322, 56.5, -307, 66.6], 'E64.2/1.2', { floor: RUG }],
+        ['301', 'Math Center', [-322, 56.5, -307, 69], 'E64.2/1.2', { floor: RUG }],
         ['', 'Faculty office', [-307, 56.5, -301.9, 61.6], 'S-305.6', { floor: RUG }],
-        ['', 'Student lounge', [-322, 66.6, -313.8, 79.6], 'S-315.4/1.2', { floor: RUG }],
-        ['', 'Study room', [-313.8, 66.6, -305.6, 79.6], 'E70/1.2', { floor: RUG }],
+        ['', 'Student lounge', [-322, 69, ATRIUM[0], 79.6], 'S-315.4/1.2', { floor: RUG }],
         ['', 'Senior study room', [-302.45, 73.5, -293.4, 80.5], 'W78.6', { floor: RUG }],
         ['302', 'Classroom', [-302.45, 80.5, -293.4, 90.5], 'W82.2/1.2', { floor: RUG, wall: CREAM }],
         ['', 'Faculty office', [-306.6, 83.5, -302.45, 90.5], 'N-304', { floor: RUG }],

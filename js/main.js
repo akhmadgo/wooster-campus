@@ -649,7 +649,7 @@ async function boot(saved) {
       : b.spec.approx
         ? 'The outside is measured. No floor plan is published for this one, so the inside is an impression.'
         : 'Rooms follow the published floor plan. Furniture and wall colours are typical, not exact.';
-    const R = b.spec.approx ? [] : b.rooms.filter((r) => 'sdtLKDGQ'.includes(r.type) && r.num);
+    const R = b.spec.approx ? [] : b.rooms.filter((r) => ('sdtLKDGQ'.includes(r.type) || r.flat) && r.num);
     $('roomRow').hidden = !R.length;
     $('room').replaceChildren(
       ...R.sort((p, q) => parseInt(p.num) - parseInt(q.num)).map(

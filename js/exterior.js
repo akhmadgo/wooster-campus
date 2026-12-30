@@ -1086,7 +1086,14 @@ function roof(C, P, i) {
     e1 = L - e0,
     sl = Math.hypot(hw, R - E);
   for (const s of [1, -1]) {
-    M.roof.quad(
+    const V = S.valley?.[0] === i && S.valley[1] === s && S.valley;
+    if (V)
+      // the triangle of this slope that lies inside the roof of the other wing is left out: somebody lives there
+      for (const [a, c, m] of [[e0, V[2], e0], [V[3], e1, e1]]) {
+        const P4 = [[a, 1], [c, 1], m === e0 ? [V[4], 0] : [m, 0], m === e0 ? [m, 0] : [V[4], 0]];
+        M.roof.quad(...P4.map(([t, q]) => (q ? F.at(t, s * (hw + o), E - k * o) : F.at(t, 0, R))), norm([n[0] * s * k, 1, n[1] * s * k]), P4.flatMap(([t, q]) => [t / 3, q ? 0 : sl / 3]), RF);
+      }
+    else M.roof.quad(
       F.at(e0, s * (hw + o), E - k * o),
       F.at(e1, s * (hw + o), E - k * o),
       F.at(hip ? L - ins : e1, 0, R),
@@ -1235,7 +1242,8 @@ function gable(C, [pi, sd, f, w, h, o = {}]) {
     const nn = norm([F.d[0] * g * (h - sh), hw, F.d[1] * g * (h - sh)]),
       e = o.eave ?? 0,
       y1 = E + sh - (e * (h - sh)) / hw;
-    M.roof.quad(
+    // bare: its roof would run inside the roof of the other wing
+    if (!o.bare) M.roof.quad(
       F.at(t + g * (hw + e), s * (so + (o.over ?? 0)), y1),
       F.at(t + g * tw, s * (so + (o.over ?? 0)), top),
       F.at(t + g * tw, s * (F.hw - (top - E) / k), top),

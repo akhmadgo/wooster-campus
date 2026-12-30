@@ -5,7 +5,8 @@ import { TONE, col } from './interior-kit.js';
 import { CELL, poster } from './interior-textures.js';
 import { addModels } from './furniture.js';
 import { DIR } from './library-plans.js';
-import { pane } from './library.js';
+import { pane, rail } from './library.js';
+import { SPIRAL } from './taylor-plan.js';
 
 const WHITE = '#f3f1ea',
   BLACK = '#1b1b1e',
@@ -15,7 +16,8 @@ const WHITE = '#f3f1ea',
   W1 = [1, 1, 1],
   dark = col('#17181a'),
   grey = col('#8f9498'),
-  pale = col('#d9d8d0');
+  pale = col('#d9d8d0'),
+  navy = col('#333c55');
 
 export const TAYLOR_LOOK = {
   wall: '#ece6d2',
@@ -119,6 +121,51 @@ addModels({
     m.mat(dark, 0, {}).tube(0, 0, 0.078, 0.6, 0.82, 16).tube(0, 0, 0.028, -0.95, -0.75, 10);
     m.at();
   },
+  // The college's refractor of 1876 on its black pier, in a frame of oak; the wall is at z = 0
+  cooke(m) {
+    const brass = col('#c08a35'),
+      oak = col('#b9783a'),
+      A = [Math.PI / 2, 1.1]; // points up to the right
+    m.mat(oak, CELL.wood, { r: 0.5 });
+    m.box(-1.32, 1.18, 0, -1.24, 2.72, 0.46, 0.01).box(1.24, 1.18, 0, 1.32, 2.72, 0.46, 0.01).box(-1.32, 2.64, 0, 1.32, 2.72, 0.46, 0.01);
+    m.box(-1.12, 1.34, 0, -0.72, 1.38, 0.2).box(0.62, 1.38, 0, 1.12, 1.42, 0.2);
+    m.mat(dark, 0, { r: 0.4 }).box(-0.24, 0, 0, 0.24, 0.05, 0.34, 0.01).box(-0.08, 0.05, 0.02, 0.08, 1.05, 0.2, 0.01).box(-0.15, 0.88, 0.02, 0.15, 1.08, 0.26, 0.01).box(-0.27, 1.08, 0, 0.27, 1.12, 0.36);
+    // mount and clock drive
+    m.box(-0.1, 1.12, 0.1, 0.1, 1.42, 0.3, 0.02).bar([-0.28, 1.5, 0.2], [0.12, 1.72, 0.2], 0.1).bar([-0.02, 1.86, 0.2], [0.24, 1.36, 0.2], 0.075).box(0.16, 1.28, 0.12, 0.32, 1.38, 0.28, 0.02);
+    m.at(-0.92, 1.38, 0.1, Math.PI / 2, Math.PI / 2).tube(0, -0.1, 0.09, -0.14, 0.14, 14);
+    // tube, eyepiece and finder
+    m.at(0, 1.98, 0.22, ...A).mat(brass, 0, { r: 0.22, m: 1 }).tube(0, 0, 0.068, -0.72, 0.8, 20).tube(0, 0, 0.042, -0.95, -0.72, 14).tube(0, -0.13, 0.02, -0.72, -0.18, 10);
+    m.mat(dark, 0, { r: 0.4 }).tube(0, 0, 0.09, 0.8, 0.93, 20).tube(0, 0, 0.026, -1.03, -0.95, 10).tube(0, 0, 0.076, -0.62, -0.56, 16).tube(0, 0, 0.076, 0.02, 0.08, 16).tube(0, 0, 0.076, 0.6, 0.65, 16);
+    m.at();
+  },
+  // Round armchair, back towards -z
+  tubChair(m) {
+    const R = (r, u) => {
+        const t = (u - 0.5) * 4.3;
+        return [Math.sin(t) * r, -Math.cos(t) * r];
+      },
+      side = (r) => (u, v) => {
+        const [x, z] = R(r, u);
+        return [x, 0.1 + v * 0.62, z];
+      };
+    m.mat(navy, CELL.weave, { r: 1 }).cloth(20, 2, side(0.42), true).cloth(20, 2, side(0.31), true);
+    m.cloth(20, 1, (u, v) => { const [x, z] = R(0.42 - v * 0.11, u); return [x, 0.72, z]; }, true);
+    for (const u of [0, 1]) {
+      const p = R(0.31, u), q = R(0.42, u);
+      m.cloth(1, 1, (i, v) => [p[0] + (q[0] - p[0]) * i, 0.1 + v * 0.62, p[1] + (q[1] - p[1]) * i], true);
+    }
+    m.tube(0, 0, 0.32, 0.1, 0.42, 22);
+    m.mat(dark, 0, {}).tube(0, 0, 0.37, 0, 0.1, 22);
+  },
+  tubTable(m) {
+    m.mat(navy, CELL.weave, { r: 1 }).box(-0.25, 0.1, -0.22, 0.25, 0.44, 0.22, 0.02);
+    m.mat(col('#d9a868'), CELL.wood, { r: 0.4 }).box(-0.27, 0.44, -0.24, 0.27, 0.48, 0.24, 0.01);
+    m.mat(dark, 0, {}).box(-0.24, 0, -0.21, 0.24, 0.1, 0.21);
+  },
+  puff(m) {
+    m.mat(navy, CELL.weave, { r: 1 }).turn(0, 0, [[0.29, 0.08], [0.3, 0.38], [0.26, 0.42], [0.002, 0.43]], 22);
+    m.mat(dark, 0, {}).tube(0, 0, 0.27, 0, 0.08, 20);
+  },
   // Drill press on a bench, 0.9 m high
   drill(m) {
     m.mat(col('#3f6a55'), 0, { r: 0.5 }).box(-0.14, 0, -0.2, 0.14, 0.04, 0.2, 0.01).box(-0.12, 0.62, -0.2, 0.12, 0.86, 0.22, 0.03);
@@ -160,6 +207,49 @@ addModels({
     }
   },
 });
+
+// The spiral staircase of the atrium: dark open treads round a post, a cream band along the outside, thin cream bars
+function spiral(kit, s, F) {
+  const H = F.b.h,
+    y = F.y,
+    [cx, cz] = s.c,
+    n = Math.round(H / 0.182),
+    m = 54,
+    cream = '#e6dabd',
+    P = (a, r) => [cx + Math.cos(a) * r, cz + Math.sin(a) * r],
+    beam = (a0, h0, a1, h1, r, w, h, k) => {
+      const p = P(a0, r),
+        q = P(a1, r);
+      kit.beam([p[0], y + h0, p[1]], [q[0], y + h1, q[1]], w, h, k);
+    };
+  kit.keep = true;
+  kit.frame(cx, y, cz).box(-0.055, 0, -0.055, 0.055, H + 1.05, 0.055, cream).box(-0.055, 0, -0.055, 0.055, H + 1.05, 0.055, cream);
+  for (let i = 0; i < n; i++) {
+    const a = s.a0 + (s.turn * (i + 0.5)) / n,
+      h = ((i + 1) / n) * H,
+      f = kit.frame(cx, y, cz, -a),
+      half = (s.turn / n) * 0.5;
+    // two pieces, so that the tread widens outwards
+    f.box(0.05, h - 0.045, -half * 0.62 - 0.03, 0.6, h, half * 0.62 + 0.03, '#4a4038').box(0.55, h - 0.045, -half * 1.02 - 0.02, s.r - 0.01, h, half * 1.02 + 0.02, '#4a4038');
+  }
+  for (let i = 0; i < m; i++) {
+    const a0 = s.a0 + (s.turn * i) / m,
+      a1 = s.a0 + (s.turn * (i + 1)) / m,
+      h0 = (H * i) / m,
+      h1 = (H * (i + 1)) / m,
+      R = s.r + 0.02;
+    beam(a0, h0 - 0.02, a1, h1 - 0.02, R, 0.035, 0.27, cream);
+    beam(a0, h0 + 0.98, a1, h1 + 0.98, R, 0.045, 0.06, cream);
+    const p = P(a0, R);
+    kit.beam([p[0], y + h0 + 0.1, p[1]], [p[0], y + h0 + 0.96, p[1]], 0.014, 0.014, cream);
+    // nobody falls off the side or walks in under the low turns; the foot is open
+    if (a0 - s.a0 > 0.85) kit.solid(p, P(a1, R), y + Math.max(0, h0 - 1.7), y + h1 + 1.05);
+  }
+  kit.keep = false;
+  const under = s.a0 + (s.turn * 1.75) / H;
+  kit.solid(P(under, 0.08), P(under, s.r), y, y + 1.4);
+  kit.frame(cx, y, cz).block(0.055, 0.055, H + 1);
+}
 
 // What is written on the boards
 const NOTES = {
@@ -470,17 +560,35 @@ const ROOM = {
     const f = Q.at(a + 1.4, g - 0.5, 'N');
     f.add('tableWhite', { k: WHITE, s: [1.3, 1, 0.8] }).block(0.98, 0.34, 0.8).box(-0.7, 0.75, -0.2, -0.3, 1.25, 0.2, '#26282b').box(-0.64, 0.85, 0.2, -0.36, 1.16, 0.21, '#8fb7c4').box(-0.56, 0.9, 0.205, -0.44, 1, 0.22, '#d9662c').box(0.1, 0.75, -0.08, 0.32, 0.87, 0.1, BLACK).box(0.5, 0.75, -0.08, 0.72, 0.87, 0.1, WHITE);
   },
-  '205A'(kit, Q, { a, c, e, g, X, Z, F, r }) {
-    const f = Q.at(e, Z, 'W');
-    board(kit, Q, e, Z + 1.9, 'W', 3.6, 'code', { chalk: 0 });
-    f.add('screen', { x: 1.9, y: F.ct - 2.1, z: 0.08, s: [2.8, 1.75, 1] }).at(1.9, 0, 4.2, Math.PI).add('projector', { y: F.ct });
-    Q.computers(e - 1.7, Z - 0.2, 'E', 1, { w: 1.5 });
-    // six rows, three machines on either side of the aisle
-    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) Q.computers(e - 4 - i * 2.1, Z + s * 2.5, 'W', 3, { w: 1.15 });
-    Q.computers(a + 0.75, Z + 2, 'E', 2, { w: 1.1 });
-    board(kit, Q, -320.9 + 3, g, 'N', 2.6, 'graph', { chalk: 0 });
-    board(kit, Q, -311, g, 'N', 2.6, 'algo', { chalk: 0 });
-    for (const [i, x] of [-319, -317.6].entries()) picture(Q, x, c, 'S', i + 11);
+  '205A'(kit, Q, { a, c, e, g, X, Z, F }) {
+    // four rows towards the screen, three machines on either side of the aisle; a wall of glass to the atrium
+    const f = Q.at(X, c, 'S');
+    f.add('screen', { x: -1.6, y: F.ct - 2.1, z: 0.08, s: [2.6, 1.6, 1] }).at(-1.6, 0, 4, Math.PI).add('projector', { y: F.ct });
+    board(kit, Q, X - 1.9, c, 'S', 3, 'code', { chalk: 0 });
+    Q.computers(X + 2.4, c + 1.7, 'N', 1, { w: 1.5 });
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) Q.computers(X + s * 1.95, c + 3.9 + i * 1.9, 'S', 2, { w: 1.2 });
+    board(kit, Q, X + 1.6, g, 'N', 2.6, 'graph', { chalk: 0 });
+  },
+  Atrium(kit, Q, { a, c, F }) {
+    // the telescope on the north wall, round blue armchairs before it, as in the photograph
+    const f = Q.at(-310.5, c, 'S');
+    f.add('cooke').block(0.2, 0.2, 1.2, 0, 0.15);
+    if (kit.build) {
+      pane(kit, f.p(-1.24, 0.42), f.p(1.24, 0.42), Q.y + 1.2, Q.y + 2.62);
+      kit.signs.push({ p: f.p(1.62, 0.012), y: Q.y + 1.36, n: [0, 1], w: 0.34, h: 0.2, text: 'Cooke telescope\n1876', bg: '#efe6c4', fg: '#2a2622', font: '600 1px serif' });
+    }
+    const chair = (x, z, t) => Q.at(x, z, 'S', t).add('tubChair').block(0.36, 0.36, 0.72);
+    for (const [x, s] of [[-312.35, 1], [-308.75, -1]]) {
+      chair(x - 0.72, c + 0.78, 0.25);
+      chair(x + 0.72, c + 0.78, -0.25);
+      Q.at(x, c + 0.56, 'S').add('tubTable').block(0.26, 0.24, 0.5);
+      Q.at(x + s * 0.25, c + 2.15).add('puff').block(0.27, 0.27, 0.42);
+    }
+    chair(-312.9, 73.6, 2.6);
+    chair(-311.5, 73.75, -2.8);
+    Q.at(-312.2, 73.95, 'N').add('tubTable').block(0.26, 0.24, 0.5);
+    Q.plant(a + 0.45, 78.9, 1.5);
+    spiral(kit, SPIRAL, F);
   },
   206(kit, Q, { a, c, e, g, X, F, r }) {
     const f = Q.at(X, g, 'N');
@@ -534,13 +642,6 @@ const ROOM = {
     Q.shelf(a + 0.2, Z + 4, 'E', { w: 1.2, h: 1.9 });
     Q.shelf(a + 0.2, Z + 5.2, 'E', { w: 1.2, h: 1.9 });
     Q.plant(a + 0.5, c + 0.5);
-  },
-  'Study room'(kit, Q, { a, c, e, g, X, Z }) {
-    for (const z of [c + 5.6, c + 8, c + 10.6]) group(kit, Q, X - 1.2, z);
-    Q.carrelRow(a, c + 0.42, e - 0.6, c + 0.42, 'S');
-    board(kit, Q, a, Z + 1, 'E', 4.4, 'proof');
-    board(kit, Q, e, Z + 2.6, 'W', 3, 'stats', { chalk: 0 });
-    Q.group(X + 1.6, g - 2.4, 'N', 1);
   },
   'Senior study room'(kit, Q, { a, c, e, g }) {
     Q.carrelRow(e - 0.42, c + 0.4, e - 0.42, g - 0.3, 'W');
@@ -637,19 +738,20 @@ export const TAYLOR_FLOORS = {
     common(Q);
     Q.notice(-318, S0, 'N', 2.2);
     Q.notice(-312.6, S0, 'N', 2.2);
-    for (const [i, x] of [-317.4, -315.8, -314.2, -311, -309.4, -307.8].entries()) picture(Q, x, N0, 'S', i + 6);
-    seatBench(Q, -316, N0 + 0.3, 'S');
-    seatBench(Q, -310, N0 + 0.3, 'S');
-    bin(Q, -313, N0 + 0.3);
+    for (const [i, x] of [-317.4, -315.8].entries()) picture(Q, x, N0, 'S', i + 6);
+    seatBench(Q, -316.4, N0 + 0.3, 'S');
+    bin(Q, -314.4, N0 + 0.3);
     seatBench(Q, -298.6, 65.2, 'W');
     yield;
   },
   2: function* (kit, F, Q) {
     common(Q);
     Q.notice(-314.9, S0, 'N', 1.4);
-    for (const [i, x] of [-320.4, -318.8, -311.6, -310, -308.4].entries()) picture(Q, x, N0, 'S', i + 2, 0.8, 0.9);
+    for (const [i, x] of [-320.4, -318.8].entries()) picture(Q, x, N0, 'S', i + 2, 0.8, 0.9);
     Q.notice(-319.2, S0, 'N', 1.4);
-    seatBench(Q, -310, N0 + 0.3, 'S');
+    // the railing round the atrium; the stairs arrive at the gap in it
+    const [[x0, z0, x1, z1], [, , x2, z2]] = F.L.voids;
+    for (const q of [[x1, z0 + 0.06, x1, z1], [x2, z1, x2, z2], [x0 + 0.06, z2, x2, z2]]) rail(kit, F, q);
     bin(Q, -317, N0 + 0.3);
     yield;
   },

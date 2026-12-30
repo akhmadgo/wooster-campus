@@ -10,6 +10,7 @@ import { hall, archway, HALLS } from './halls.js';
 import { library } from './library.js';
 import { slots } from './cafe.js';
 import { signMesh } from './signs.js';
+import { apartment } from './apartment.js';
 
 const T = 0.055, // half a partition
   CEIL = [1.16, 1.14, 1.08],
@@ -113,6 +114,11 @@ function* steps(kit) {
       room(kit, r, null, null, null);
       yield;
     }
+  }
+  if (b.flat) {
+    open(0);
+    apartment(kit, b.flat);
+    yield;
   }
   for (const z of b.zones)
     for (let fi = z.from; fi < z.to; fi++) {
@@ -587,7 +593,7 @@ function corridor(kit, w, fi, rs) {
     { at, cw, hw, d, n } = w,
     y = b.f0 + fi * b.h,
     t0 = w.t0,
-    t1 = w.stairAt ?? w.t1,
+    t1 = w.stop?.[fi] ?? w.stairAt ?? w.t1,
     m = (t0 + t1) / 2,
     r = { c: at(m, 0), du: d, dv: n, y, W: t1 - t0, D: 0 };
   kit.seed('hall' + w.part + fi + w.off);

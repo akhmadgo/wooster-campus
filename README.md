@@ -76,6 +76,12 @@ The clubs come from the college's own list, [Scots Connect](https://scotsconnect
 
 Eleven student houses can be walked through, room by room: Schlabach, Morris, Rickett, McDavitt, Howell and Frye on Spink Street, Weber and Avery on Stibbs Street, Aultz and Hider on University Street, and Kate House on Beall Avenue. The college [took down 16 houses](https://thewoostervoice.spaces.wooster.edu/2026/09/04/bite-sized-news-9/) on these streets in May 2026 for its greenway; here they still stand. Kate House was not among them, and whether Hider House was is not confirmed. An alumnus asked for them.
 
+## Rooms alumni asked for
+
+- **Taylor Hall's atrium**, open from the second floor to the third, with its spiral staircase and the college's telescope of 1876.
+- **The apartment in Luce Hall**, room 136: a kitchen, a bath, a study and two bedrooms behind one door.
+- **The lofts of Kenarden Lodge**: in rooms 306, 328 and 350 a staircase leads up to the beds under the roof.
+
 ## Seasons and weather
 
 Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather that changes by itself. In spring some trees blossom, rain wets the ground and leaves puddles, and people dress for it.
@@ -89,7 +95,8 @@ Spring, summer, fall and winter; clear, cloudy, rain or snow, fog, or weather th
 - `js/interior.js`: walls, doors, stairs from the plan; `js/rooms.js` and `js/halls.js` furnish rooms and large spaces
 - `js/library-plans.js`: rooms of the libraries, Lowry and Ebert as rectangles; `js/carrels.js` is the list of I.S. carrels with their numbers; `js/library.js` builds them, `js/library-rooms.js` and `js/commons.js` furnish them, `js/signs.js` draws the signs, `js/punch.js` cuts the ground above basements
 - `js/taylor-plan.js`, `js/taylor.js`: Taylor Hall, its rooms and what stands in them
-- `js/brush.js`: Brush Hall's curved stairs and lofts
+- `js/apartment.js`: the apartment in Luce Hall
+- `js/brush.js`: Brush Hall's curved stairs and lofts, and the lofts of Kenarden
 - `js/cafe.js`, `js/cafe-room.js`: Kauke's lower level, the café and its terrace
 - `js/underground.js`, `js/underground-room.js`: The Underground beneath Kittredge, its steps and its furniture; `UG` holds the places of the stage and the pool table
 - `js/interior-kit.js`: building blocks and the look of each hall; `js/furniture.js`, `js/interior-textures.js`: models and materials
@@ -134,6 +141,10 @@ Kittredge has its lower level: The Underground (UG), the student bar. The colleg
 Taylor Hall has its four floors (basement to third). The numbered rooms, the two hallways and both stairs follow the maps the physics department drew for its Science Days ([2009](https://physics.wooster.edu/wp-content/uploads/2022/04/ScienceDay_2009_Map.pdf), [2022](https://physics.wooster.edu/wp-content/uploads/2022/04/ScienceDay_2022_Map.pdf), [2023](https://physics.wooster.edu/wp-content/uploads/2023/04/ScienceDay_2023_Map.pdf)); lift and restrooms are where the 2009 map shows them on the first floor. The maps are simple, and walls are moved by up to about 1.5 m, in places more, to miss the windows. More room numbers come from the college's [classroom pages](https://inside.wooster.edu/technology/knowledge-base/category/specific-classroom-instructions/taylor/) and staff pages. The labs, the lecture hall with Saturn on its wall and the reading room follow [photographs of the department](https://physics.wooster.edu/facilities/taylor-hall/), but the photographs do not say where these rooms are: which lab stands where, every room without a number, the position of 010, 102, 109, 112, 201, 208, 305, 307 and 309, the uses of 009, 103, 113, 114 and 308, storey heights, and what is written on the boards are guesses. The two side exits at the half landings of the stairs are not modelled, and the third floor has a window only in the gable because no others are known.
 
 Sports grounds: the track's position, direction and width are measured on aerial pictures; eight lanes follow from the width, and the bends are up to 3 m wider than the real ones so that a lap is exactly 400 m. The twelve tennis courts stand at their real place; their lights and benches are guessed. Tees, pins and pars of the golf holes come from OpenStreetMap, greens, bunkers, fairways and the pond are traced, and the shape of the ground is surveyed. The tees of holes 3, 4, 6, 7 and 8 are moved a few metres from the mapped points, onto open grass. How deep the bunkers and the pond are and how fast the greens roll is guessed; the edges of the fairways of holes 3 to 8 are read from mowing stripes and are rough. Hole 1 is 253 yards here, shorter than on the college's card. In the woods around holes 3 to 8 only some of the trees are drawn, and the houses, the factory and the truck yard beyond them are left out. The ground of the streets south of the course, between Gasche and Palmer Street, is not surveyed.
+
+Taylor's atrium: an alumna remembers it open from the second floor to the third with a spiral staircase. A [photograph of January 2023](https://observatoriesofohio.org/college-of-wooster/) shows the telescope in its oak frame, the blue round armchairs, the grey carpet and a glazed room to the left; the staircase is mirrored in the glass. No map shows the atrium, so its place and size, the way the staircase turns and the gallery are guesses, and room 205A is half as wide as before to make room for it.
+
+The apartment in Luce follows the [floor plan the college publishes](https://inside.wooster.edu/reslife/halls/luce/) (2008, "Director's Apartment", 845 sq ft): which rooms there are, how they lie, their doors, the washer and dryer and the bar of the kitchen, moved by up to a metre. The alumna who asked for it remembers the number 156; the plan has no such room, and 136 is the only apartment on it. The staircases in Kenarden's rooms 306, 328 and 350 are on the [college's plan](https://inside.wooster.edu/reslife/halls/kenarden/), with a turn that is straightened here; the size of the lofts is a guess, and the beds up there come from her memory. Furniture is a guess in all of them.
 
 Brush's curved end stairs and the flights to the lofts follow the architects' plans; their rails and the furniture in the lofts are guesses.
 

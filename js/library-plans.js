@@ -7,6 +7,7 @@
 //   low      floors below the main one; floor numbers run from -low to n - 1
 //   shafts   stairs and lifts: at, enter (side with the door), from and to (floors), glass
 //   flights  a single straight flight from floor k up: at, up = the direction you climb
+//   spirals  winding stairs from floor k up: c, r, a0, turn, see taylor-plan.js
 //   levels   floor number -> { rooms, voids, foot, decks }
 //     rooms  [number, name, rectangle, doors, options]
 //            a door is 'side position width': 'E47.5' or 'S-71/2.4'; x = closed (staff only), g = glass leaf
@@ -448,6 +449,13 @@ export function planFloors(b, x, z, out) {
   }
   for (const f of P.flights || [])
     if (within(f.at, x, z)) out.push(b.f0 + (f.k + climb(f, x, z)) * H);
+  for (const s of P.spirals || []) {
+    const px = x - s.c[0],
+      pz = z - s.c[1];
+    if (Math.hypot(px, pz) > s.r + 0.03) continue;
+    // one place can lie under several turns
+    for (let a = Math.atan2(pz, px) - 4 * Math.PI; a <= s.a0 + s.turn + 1e-9; a += 2 * Math.PI) if (a >= s.a0) out.push(b.f0 + (s.k + (a - s.a0) / s.turn) * H);
+  }
 }
 export const climb = (f, x, z) => {
   const [a, c, e, g] = f.at,

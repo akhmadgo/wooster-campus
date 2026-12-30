@@ -218,15 +218,17 @@ function wall(kit, F, l) {
     else
       for (const s of [-1, 1]) {
         // the colour changes where another room begins
-        const cut = [r.a, ...new Set(F.rooms.flatMap((q) => (l.axis ? [q.at[1], q.at[3]] : [q.at[0], q.at[2]])).filter((u) => u > r.a + 0.1 && u < r.e - 0.1)), r.e].sort((p, q) => p - q);
+        const cut = [r.a, ...new Set([...F.rooms.map((q) => q.at), ...F.L.voids].flatMap((q) => (l.axis ? [q[1], q[3]] : [q[0], q[2]])).filter((u) => u > r.a + 0.1 && u < r.e - 0.1)), r.e].sort((p, q) => p - q);
         let from = 0;
         for (let i = 1; i < cut.length; i++) {
           const tone = (j) => finish(F, ...P((cut[j - 1] + cut[j]) / 2, s * 0.35));
-          if (i < cut.length - 1 && tone(i) === tone(i + 1)) continue;
+          const over = (j) => hangs(F, ...P((cut[j - 1] + cut[j]) / 2, s * 0.6));
+          if (i < cut.length - 1 && tone(i) === tone(i + 1) && over(i) === over(i + 1)) continue;
           const u0 = cut[from] - (from ? 0 : T),
             u1 = cut[i] + (i === cut.length - 1 ? T : 0),
             hs = holes.map((h) => ({ ...h, u0: h.u0 + r.a - u0, u1: h.u1 + r.a - u0 }));
-          kit.face('plaster', P(u0, s * T), P(u1, s * T), N(s), y, top, col(tone(i)), { holes: hs });
+          // over an opening the wall runs down past the edge of the floor
+          kit.face('plaster', P(u0, s * T), P(u1, s * T), N(s), over(i) ? y - b.h + (b.plan.levels[F.k - 1]?.ct || b.h - 0.25) : y, top, col(tone(i)), { holes: hs, lo: over(i) ? 0 : 1 });
           if (hangs(F, ...P((u0 + u1) / 2, s * 0.6))) {
             from = i;
             continue;
@@ -333,7 +335,8 @@ function decks(kit, F, lines) {
         const z = (Z[j] + Z[j + 1]) / 2;
         for (let i = 0; i <= X.length - 1; i++) {
           const m = i < X.length - 1 && any(foot, (X[i] + X[i + 1]) / 2, z) ? what((X[i] + X[i + 1]) / 2, z) : null,
-            key = m && m.join('|');
+            // a strip ends where the building beside it does
+            key = m && [m[0], m[1], m[2] || 0, any(foot, (X[i] + X[i + 1]) / 2, Z[j] - 0.2), any(foot, (X[i] + X[i + 1]) / 2, Z[j + 1] + 0.2)].join('|');
           if (key === was) continue;
           if (was) {
             const [mat, c, dy = 0] = was.split('|'),

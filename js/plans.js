@@ -610,7 +610,11 @@ export const B = {
       { room: '121', w: 1.2 },
       { room: '101', w: 1.2 },
     ],
-    note: 'Red-tiled lodge for 141 students, given by Mrs. John S. Kennedy and remodelled in 1991–92. It is built in sections, each with its own stair, hall and living room.',
+    // The three triples on the third floor have a flight up to a loft under the roof, where the beds are (on the college's plan;
+    // the beds come from an alumna's memory): room and the side the flight is on
+    lofts: { 350: 1, 328: -1, 306: 1 },
+    loftBeds: 3,
+    note: 'Red-tiled lodge for 141 students, given by Mrs. John S. Kennedy and remodelled in 1991–92. It is built in sections, each with its own stair, hall and living room. In the third-floor triples 306, 328 and 350 a staircase leads up to a loft with the beds.',
   },
   luce: {
     n: 3,
@@ -661,13 +665,15 @@ export const B = {
       W(
         2,
         [
-          ['135:d:75 136:A:108', '_:25 #:44 127K:K:114'],
+          ['135:d:4.7 135B:b:2.3~< _:4.4', '_:25 #:44 _:114'],
           ['249:s:53 248:s:53 244:L:77!', '_:25 #:44 245:b:114'],
           ['348:s:53 347:s:53 343:Q:77!', '_:25 #:44 344:b:114'],
         ],
-        { t0: 0, t1: 11.4, off: 2.1, cw: 0.6, inner: 'M', endA: 'none', endB: 'none' },
+        { t0: 0, t1: 11.4, off: 2.1, cw: 0.6, inner: 'M', endA: 'none', endB: 'none', stop: { 0: 4.3 } },
       ),
     ],
+    // Rooms inside a room, see apartment.js; the hallway stops at its door. [t, width] of windows the wing would have had there
+    apartment: { part: 2, windows: [[9.4, 2.6]] },
     cells: [
       ...[1, 2, 3].flatMap((n) => [
         [n - 1, n + '05', 'd', 0, 5.7, -4.95, -1, 0, 3.2, 5.4, 0.9],
@@ -677,7 +683,6 @@ export const B = {
       ]),
       [0, '132', 'd', 2, 11.4, -5.1, 1, 0, 3.35, 6.9, -0.9],
       [0, '131', 'd', 2, 11.4, -1.7, 1, 0, 3.35, 6.9, 0.55],
-      [0, '136A', 'A', 2, 11.4, 3.4, 1, 0, 6.75, 6.9, 1.3],
       [1, '240', 'd', 2, 11.4, -5.1, 1, 0, 3.35, 6.9, -0.9],
       [1, '239', 'd', 2, 11.4, -1.7, 1, 0, 3.35, 6.9, 0.55],
       [1, '246', 'd', 2, 11.4, 1.7, 1, 0, 3.35, 6.9, -0.55],
@@ -708,7 +713,7 @@ export const B = {
       ['244', 1, -1, 3.3, 0.3],
     ],
     doors: [{ at: [40.5, 247.6], w: 1.6, glass: 1 }],
-    note: '98 students in language suites (Chinese, French, German, Spanish, Russian) and general housing, in three linked pavilions. The main lounge has a fireplace and a bay window on the garden side.',
+    note: '98 students in language suites (Chinese, French, German, Spanish, Russian) and general housing, in three linked pavilions. The main lounge has a fireplace and a bay window on the garden side. Room 136 is an apartment with its own kitchen, bath, study and two bedrooms.',
   },
 
   // Academic and shared buildings: exteriors are measured, interiors are furnished impressions.
@@ -901,7 +906,7 @@ export const B = {
     h: 4,
     doors: [{ at: [-313, 90.5], w: 2, main: 1 }],
     names: { '-1': 'Basement', 0: 'First floor', 1: 'Second floor', 2: 'Third floor' },
-    note: 'Built in 1902, renovated in the 1980s. Mathematics, computer science, statistical and data sciences, and physics, on four floors with the basement.',
+    note: 'Built in 1902, renovated in the 1980s. Mathematics, computer science, statistical and data sciences, and physics, on four floors with the basement. In the atrium a spiral staircase climbs from the second floor to the third, past the brass telescope of 1876.',
   },
   scovel: {
     n: 3,
