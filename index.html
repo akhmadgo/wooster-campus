@@ -191,6 +191,39 @@
         the college's published plans. Unofficial, not made by the college.
       </footer>
     </section>
-    <script type="module" src="js/main.js"></script>
+    <script>
+      // The game is about a hundred files. If the server drops one of them the browser gives up on all: load the page again, at most
+      // four times. What did arrive comes from the browser's cache then.
+      (() => {
+        const K = 'campus-again';
+        let n = 4;
+        try {
+          n = +sessionStorage.getItem(K) || 0;
+        } catch {}
+        window.started = () => {
+          try {
+            sessionStorage.removeItem(K);
+          } catch {}
+        };
+        window.again = () => {
+          const go = document.getElementById('go');
+          if (n >= 4) {
+            window.started();
+            n = 0;
+            go.textContent = 'Could not load. Click to try again';
+            go.disabled = false;
+            go.onclick = () => location.reload();
+            return true;
+          }
+          try {
+            sessionStorage.setItem(K, n + 1);
+          } catch {}
+          go.textContent = 'Loading campus, one more try…';
+          setTimeout(() => location.reload(), 500 * 2 ** n);
+          return true;
+        };
+      })();
+    </script>
+    <script type="module" src="js/main.js" onerror="again()"></script>
   </body>
 </html>

@@ -39,10 +39,11 @@ async function boot(saved) {
   let D;
   try {
     const r = await fetch('campus.json');
+    if (!r.ok) throw new Error('campus.json ' + r.status);
     D = await r.json();
     await loadEast(D);
   } catch (e) {
-    say('Could not load the campus. Reload to retry.');
+    if (!window.again?.()) say('Could not load the campus. Reload to retry.');
     throw e;
   }
   say('Raising buildings…');
@@ -496,8 +497,11 @@ async function boot(saved) {
   };
 
   // --- Player ---
-  let tx = 1e9, // where the trees were last sorted from
-    tz = 0;
+  let tx = 1e9, // where the trees were last sorted from, and which way you looked
+    tz = 0,
+    ta = 0,
+    tw = 0;
+  const TURN = 0.3;
   const player = createPlayer({
       scene,
       cam,
@@ -1001,12 +1005,22 @@ async function boot(saved) {
     const playing = player.playing;
     const px = cam.position.x,
       pz = cam.position.z;
-    if (Math.hypot(px - tx, pz - tz) > 9) {
-      tx = px;
-      tz = pz;
-      trees.update(px, pz);
-      land.userData.update(px, pz);
+    // half the width of the picture as an angle; looking steeply up or down you see all round
+    const yaw = cam.rotation.y,
+      wide = Math.abs(cam.rotation.x) > 0.6 ? 0 : Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) + TURN + 0.06,
+      moved = Math.hypot(px - tx, pz - tz) > 9;
+    if (moved || !!wide !== !!tw || wide > tw + 0.02 || (wide && Math.abs(Math.atan2(Math.sin(yaw - ta), Math.cos(yaw - ta))) > TURN)) {
+      ta = yaw;
+      tw = wide;
+      trees.update(px, pz, wide && wide < 1.5 ? [-Math.sin(yaw), -Math.cos(yaw), Math.cos(wide), Math.sin(wide)] : null);
+      if (moved) {
+        tx = px;
+        tz = pz;
+        land.userData.update(px, pz);
+      }
     }
+    // upstairs the lawn is too far below for its blades to be seen
+    blades.visible = season !== 'winter' && !(me.b && playing && cam.position.y - ground.sample(px, pz) > 3.4);
     blades.userData.follow(px, pz, cam.rotation.y);
     sunny.follow(px, playing ? me.y : 334, pz, cam.rotation.y, me.x, me.y, me.z);
     const inside = !me.b || !playing ? 0 : me.b.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.4 ? 0.7 : (me.b.cellar?.dim?.(me.y, time) ?? 1);
@@ -1112,6 +1126,7 @@ async function boot(saved) {
   say('Start walking');
   $('go').disabled = $('tourBtn').disabled = $('lookBtn0').disabled = false;
   $('go').focus({ preventScroll: true });
+  window.started?.();
   window.campus = {
     collide,
     trees: (near, mid) => {

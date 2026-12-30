@@ -1,4 +1,5 @@
 // The toolbox for interiors: wall faces with openings and soft corners, instanced furniture, colliders, and how each hall looks.
+import { inside } from './layout.js';
 import * as THREE from 'three';
 import { Buf, col, shade } from './geo.js';
 import { CELL, ROWS, material } from './interior-textures.js';
@@ -711,12 +712,23 @@ const still = (m) => {
 // One storey. Furniture is only drawn when the camera is on that storey and near enough; walls and stairs always,
 // except in basements, which nobody can see from above.
 // Built on LOD because the renderer calls update(camera) on those by itself.
+// Is the camera inside this building? Asked by each of its storeys, worked out once.
+const within = (b, x, z) => {
+  if (b.camX !== x || b.camZ !== z) {
+    b.camX = x;
+    b.camZ = z;
+    b.camIn = inside(b, x, z);
+  }
+  return b.camIn;
+};
 class Storey extends THREE.LOD {
   constructor(b, floor) {
     super();
     const low = -(b.low || 0);
     this.y0 = b.f0 + floor * b.h - (floor > low ? b.h * 0.42 : 9);
     this.y1 = b.f0 + (floor + 1) * b.h - 0.1 + (floor === b.n - 1 ? 9 : 0);
+    this.b = b;
+    this.far = b.plan || b.cellar || b.spec.arch ? 0 : b.h * 0.9; // no storeys open into each other here
     const see = b.plan?.levels[floor]?.see; // floors that look into each other over a gallery
     if (see) see > 0 ? (this.y1 += b.h) : (this.y0 -= b.h);
     if (floor < 0) this.deep = this.y1 + b.h;
@@ -734,9 +746,11 @@ class Storey extends THREE.LOD {
     // the first time everything is drawn, so that it reaches the graphics card before you do
     const all = this.first;
     this.first = false;
-    // out of sight, but still casting shadows (layer 2, see render.js)
-    if (this.deep) {
-      const l = all || y < this.deep ? 1 : 2;
+    // out of sight, but still casting shadows (layer 2, see render.js): basements from above, and from inside a
+    // building the storeys more than one above or below
+    const away = this.far && (y > this.y1 + this.far || y < this.y0 - this.far) && within(this.b, e[12], e[14]);
+    if (this.deep || this.far) {
+      const l = all || !(away || (this.deep && y >= this.deep)) ? 1 : 2;
       if (l !== this.layer) for (const m of this.rest) m.layers.set(l);
       this.layer = l;
     }

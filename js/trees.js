@@ -777,12 +777,19 @@ void main(){ vec4 t=texture2D(tA,vUv); vec2 g=fwidth(vUv)*vec2(textureSize(tA,0)
       MR.set(near, near + band, mid, mid + band);
       FR.set(mid, mid + band, Math.max(1e5, mid * 10), 1e6);
     },
-    update(px, pz) {
+    // view: [x, z, cos, sin] looks along (x, z), half as wide as the angle; null: all round. Trees behind the camera are left out.
+    update(px, pz, view) {
       let f = 0;
       for (const q of sets) for (const k in q) if (k[0] !== 'c') q[k].count = 0;
       for (const t of all) {
         const d = Math.hypot(t.x - px, t.z - pz),
           q = sets[t.k];
+        if (view && d > 30) {
+          // allow for the width of the tree and for the steps you take before the next sorting
+          const w = Math.min(1, (t.r + 11) / d),
+            along = ((t.x - px) * view[0] + (t.z - pz) * view[1]) / d;
+          if (along < view[2] * Math.sqrt(1 - w * w) - view[3] * w) continue;
+        }
         if (d < near + band + 10) {
           put(q.near, t, 1);
           if (q.woodN) put(q.woodN, t);
