@@ -3,7 +3,7 @@ import { G } from './render.js';
 const mix = (a, b, t) => a + (b - a) * t;
 
 export function createCamera(cam, collide, ground, calm) {
-  const s = { y: null, back: 0, side: 0, up: 1.66, tilt: 0, free: 1, sideFree: 1, ox: 0, oy: 0, oz: 0, px: 0, py: 0, pz: 0, zoom: 1, reset: true, gap: 0 };
+  const s = { y: null, back: 0, side: 0, up: 1.66, tilt: 0, grade: 0, free: 1, sideFree: 1, ox: 0, oy: 0, oz: 0, px: 0, py: 0, pz: 0, zoom: 1, reset: true, gap: 0 };
   const chest = cam.position.clone();
   // t: { x, y, z, yaw, pitch, speed, bob, mode: 'first' | 'third' | 'cart', indoor, eye: [x, y, z] or null, tilt }
   const update = (dt, t) => {
@@ -28,6 +28,8 @@ export function createCamera(cam, collide, ground, calm) {
     s.side += (W[1] - s.side) * k(5);
     s.up += (W[2] - s.up) * k(8);
     s.tilt += (W[3] - s.tilt) * k(6);
+    // up and down hill you look along the ground, not into it or over it
+    s.grade += ((t.grade || 0) * 0.75 - s.grade) * k(3.5);
     // follow height gently, so steps and kerbs do not shake the picture
     s.y = s.reset || s.y == null || Math.abs(s.y - t.y) > 1.2 ? t.y : s.y + (t.y - s.y) * k(13);
     let x = t.eye ? t.eye[0] : t.x,
@@ -55,7 +57,7 @@ export function createCamera(cam, collide, ground, calm) {
     y += s.oy;
     z += s.oz;
 
-    const pitch = Math.max(-1.45, Math.min(1.45, t.pitch + s.tilt)),
+    const pitch = Math.max(-1.45, Math.min(1.45, t.pitch + s.tilt + s.grade)),
       sn = Math.sin(t.yaw),
       cs = Math.cos(t.yaw),
       cp = Math.cos(pitch),

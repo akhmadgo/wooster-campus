@@ -260,6 +260,7 @@ function room(kit, r, prev, next, w) {
   r.wall = [0, 1].map((i) => W / 2 - (joined[i] ? 0 : probe[i]?.outside ? 0.008 : T));
   r.back = D - (rear.outside ? 0.008 : T);
   r.ceil = CT;
+  r.lights = [0, 1].map((i) => !!probe[i]?.holes?.length); // a window in the side wall of a corner room
   r.plain = [0, 1].map((i) => !joined[i] && !probe[i]?.holes?.length && !r.suite?.includes(i ? 1 : -1));
   // Doorway
   const gate = opens

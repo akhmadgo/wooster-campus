@@ -235,7 +235,7 @@ export function bedroom(kit, r) {
           y = Math.max(clear(s, v - w / 2, v + w / 2), 1.24 + kit.rnd() * 0.3);
         if (v + w / 2 > lim || y + h > low - 0.12 || used.some((q) => Math.abs(q[0] - v) < (q[1] + w) / 2 + 0.06)) continue;
         used.push([v, w]);
-        return wa(v, y);
+        return r.lights?.[s > 0 ? 1 : 0] ? null : wa(v, y); // not over a window
       }
     };
     if (kit.rnd() < (S.lived ? 0.55 : 0.28))

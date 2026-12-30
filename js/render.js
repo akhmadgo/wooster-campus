@@ -31,6 +31,9 @@ export const G = {
   wFloodB: { value: shared(new THREE.Vector4(0, 0, 0, 0)) },
   wFloodC: { value: shared(new THREE.Vector4(0, 0, 0, 0)) },
   wLamp: { value: shared(new THREE.Vector4(0, 0, 0, 0)) }, // lamp colour, height offset of wHgt
+  // open windows, up to three: middle and half width (0: none), direction with half height and half depth
+  wHoleP: { value: [0, 1, 2].map(() => shared(new THREE.Vector4())) },
+  wHoleN: { value: [0, 1, 2].map(() => shared(new THREE.Vector4())) },
   wClear: { value: shared(new THREE.Vector4(0, 0, -1, 0)) }, // the person as the camera sees them; w = 0 turns it off
 };
 // Dissolves posts and branches that stand between the camera and the person. Call nearClear(vViewPosition).
@@ -86,12 +89,15 @@ float wSun(vec3 c){
     'wSun( vDirectionalShadowCoord[ i ].xyz + vec3( 0., 0., directionalLightShadow.shadowBias ) )',
   );
   if (!C.lights_fragment_begin.includes('wSun(')) console.warn('Sun shadow patch did not apply');
-  C.lights_pars_begin += '\n#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )\n' + SITE_GLSL + 'uniform vec3 wSkyE,wGndE; uniform vec4 wFloodA,wFloodB,wFloodC;\n#endif\n';
+  C.lights_pars_begin += '\n#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )\n' + SITE_GLSL + 'uniform vec3 wSkyE,wGndE; uniform vec4 wFloodA,wFloodB,wFloodC; uniform vec4 wHoleP[3],wHoleN[3];\n#endif\n';
   // Soft shade where walls meet the ground and under trees, plus light from the lamp posts.
   C.aomap_fragment += `
 #if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )
 {
   mat3 wV=mat3(viewMatrix); vec3 wP=cameraPosition-vViewPosition*wV, wN=normal*wV;
+  if(wHoleP[0].w>0.) for(int i=0;i<3;i++){
+    vec3 q=wP-wHoleP[i].xyz; vec4 n=wHoleN[i];
+    if(abs(dot(q.xz,n.xy))<wHoleP[i].w&&abs(q.y)<n.z&&abs(dot(q.xz,vec2(n.y,-n.x)))<n.w) discard; }
   vec2 wQ=wUv(wP.xz+wN.xz*.8); vec4 wS=texture2D(wSite,wQ);
   float wH=max(wP.y-texture2D(wHgt,wQ).r-wLamp.w,0.);
   #ifdef LAMBERT

@@ -77,20 +77,40 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     hail = null, // waving
     game = null, // a sport in progress: { key(code), step(dt, input), act, camera(dt, cam), label }
     people = null, // the students, who are in the way like walls are
-    offer = null; // set by the sports: what E would start here, { text, go() } or null
+    offer = null, // set by the sports: what F would start here, { text, go() } or null
+    climb = null; // the same for windows and roof hatches
+  const chance = () => offer?.() || (game ? null : climb?.());
 
   // --- Moving ---
   const move = (dx, dz) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
     for (let i = 0; i < n; i++) {
       const feet = me.y + me.air;
-      let [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, feet);
+      let [x, z] = collide.pushOut(me.x + dx / n, me.z + dz / n, feet + (me.roof && me.up && me.vy > 0 ? 0.6 : 0));
       const p = me.on || leap ? null : people?.block(x, z);
       if (p) {
         [x, z] = collide.pushOut(p[0], p[1], feet);
         if (people.block(x, z)) continue; // between someone and a wall
       }
-      const s = collide.standing(x, z, me.y);
+      // up on a roof, or on the way down from one, what counts is where your feet are
+      if (me.roof) collide.roofs(me.up && me.vy > 0 ? 1.15 : 0.5); // a jump gets you over a parapet
+      const s = collide.standing(x, z, me.roof ? feet : me.y);
+      if (me.roof && s.b) continue; // the wall of a higher part
+      if (me.roof && s.y > -1e8 && !s.b && ground.within(x, z)) {
+        me.x = x;
+        me.z = z;
+        me.b = null;
+        me.on = false;
+        if (!me.up && s.y < feet - 0.45) {
+          // over the edge
+          me.up = true;
+          me.vy = 0;
+          me.from = feet;
+        }
+        me.y = s.y;
+        me.air = me.up ? feet - s.y : 0;
+        continue;
+      }
       if (s.y < -1e8 || (s.y < me.y - 1.4 && s.b && !me.on && !me.up)) continue;
       if (!ground.within(x, z)) continue;
       // furniture and railings you stand on or come down on
@@ -126,6 +146,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     me.heading = yaw + Math.PI;
     me.pitch = pitch;
     me.vx = me.vz = 0;
+    roofs(false);
     const s = collide.standing(x, z, y ?? 1e4);
     me.y = s.y;
     me.b = s.b;
@@ -203,14 +224,52 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       }
     }
     if (me.air > 0) return;
+    const drop = me.from - me.y;
+    if (drop > 2.2 && !leap) {
+      // a long way down: you land in a crouch and need a moment
+      me.vx *= 0.25;
+      me.vz *= 0.25;
+      still = Math.min(1.1, 0.25 + drop * 0.06);
+      hard = still + 0.15;
+      sound.play('crash', { at: [me.x, me.y, me.z], power: clamp(drop / 14, 0.15, 0.7), gain: 0.5 });
+    }
     sound.play('step-' + surface(me.x, me.z, me), { at: [me.x, me.y, me.z], power: clamp(-me.vy / 5, 0.3, 1), gain: 0.95 });
     me.air = me.vy = 0;
     me.up = false;
+    if (me.roof) landed();
     if (leap && me.on) (me.vx = me.vz = 0), (still = 0.22); // find your balance
     leap = null;
     down[0] = down[1] = true;
   };
 
+  let hard = 0; // seconds in a crouch after a long fall
+  const roofs = (v) => collide.roofs((me.roof = v) ? 0.5 : 0);
+  // Back on ordinary ground, such as front steps
+  const landed = () => {
+    const over = collide.roof(me.x, me.z, me.y) != null; // still one under you
+    collide.roofs(0);
+    const s = collide.standing(me.x, me.z, me.y);
+    roofs(over && (!!s.b || Math.abs(s.y - me.y) > 0.3));
+    if (!me.roof) me.b = s.b;
+  };
+  // Out of a window or a hatch, or back in: to this spot, with this push. b: the building you come into
+  const out = (x, y, z, vx, vz, vy, b) => {
+    ground0();
+    roofs(!b);
+    if (!b) [x, z] = collide.pushOut(x, z, y);
+    else [x, z] = collide.pushOut(x, z, y);
+    const s = collide.standing(x, z, y);
+    Object.assign(me, { x, z, b: s.b, y: s.y, vx, vz });
+    me.air = Math.max(0, y - s.y);
+    if (!b && me.air > 0.02) {
+      me.up = true;
+      me.vy = vy;
+      me.from = y;
+    } else me.air = 0;
+    avatar.still();
+    follow.cut();
+    refresh();
+  };
   // A free spot a few steps inside a room, so that the camera has space behind you
   const inRoom = (r) => {
     for (const v of [2.2, 1.7, 1.3])
@@ -303,7 +362,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   let waved = 0;
   const act = () => {
     if (game?.busy) return;
-    const o = !me.cart && offer?.();
+    const o = !me.cart && chance();
     return o ? o.go() : me.cart ? getOut() : getIn();
   };
 
@@ -452,7 +511,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     $('soundBtn').textContent = sound.muted ? 'Sound on' : 'Sound off';
     let t = '';
     if (playing && !tour?.on() && !busy() && !game?.busy) {
-      const o = !me.cart && offer?.();
+      const o = !me.cart && chance();
       if (o) t = o.text;
       else if (me.cart) t = coarse || Math.abs(me.cart.v) < 2.5 ? (me.cart.scooter ? 'Get off' : 'Get out') : '';
       else if (!me.b) {
@@ -648,7 +707,17 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         downhill += ((dy < 0 ? g : 0) - downhill) * (1 - Math.exp(-dt * 8));
       }
     } else downhill *= Math.exp(-dt * 8);
-    sp *= (1 - 0.42 * slope) * (1 - 0.3 * downhill);
+    // on a hill you keep your pace: only a real climb costs some, and the view follows the ground
+    const hill = !me.b && !me.up && !me.on && !me.roof && Math.abs(ground.sample(me.x, me.z) - me.y) < 0.04;
+    let g = 0;
+    if (hill) {
+      const X = -Math.sin(me.yaw) * 2.5,
+        Z = -Math.cos(me.yaw) * 2.5;
+      g = clamp((ground.sample(me.x + X, me.z + Z) - ground.sample(me.x - X, me.z - Z)) / 5, -0.45, 0.45);
+    }
+    grade += (g - grade) * (1 - Math.exp(-dt * 3));
+    if (hill) sp *= 1 - 0.25 * clamp((Math.abs(grade * ahead) - 0.12) * 4, 0, 1);
+    else sp *= (1 - 0.42 * slope) * (1 - 0.3 * downhill);
     const sn = Math.sin(me.yaw),
       cs = Math.cos(me.yaw),
       wx = l > 0.05 ? ((-sn * ahead + cs * side) / l) * sp : 0,
@@ -678,6 +747,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
       me.vz += ((me.z - oz) / dt - me.vz) * 0.5;
     }
     if (!me.up) me.bob += v * dt;
+    if (me.roof && !me.up && got > 0.004) landed();
     fly(dt, oy);
     // the body turns to where it is going, or with the view when you turn on the spot
     const want = l > 0.05 && v > 0.2 ? Math.atan2(wx, wz) : view === 'first' || Math.abs(turnV) > 0.4 ? me.yaw + Math.PI : me.heading,
@@ -686,6 +756,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
   };
   let still = 0, // seconds to stand after landing on something
     slope = 0,
+    grade = 0, // of the hill you walk on, up or down the way you look
     downhill = 0;
   const archway = () => me.b?.spec.arch && Math.abs(me.x - me.b.spec.arch.x) < 2.3 && me.y < me.b.f0 + 1;
 
@@ -736,7 +807,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     }
     pose.lookPitch = playing && !dressing ? me.pitch : 0;
     if (hail && (hail.left -= dt) <= 0) hail = null;
-    const tight = leap?.low || (me.on && !!me.b && collide.headroom(me.x, me.z, me.y)[1] < me.y + 1.9);
+    hard -= dt;
+    const tight = hard > 0 || leap?.low || (me.on && !!me.b && collide.headroom(me.x, me.z, me.y)[1] < me.y + 1.9);
     low += ((tight ? 1 : 0) - low) * (1 - Math.exp(-dt * 11));
     pose.act = game?.act || (low > 0.05 ? crouch : hail);
     pose.rest = game?.rest; // sitting at the piano
@@ -795,6 +867,7 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
         eye: e,
         slim: c?.scooter,
         slope: c?.pitch || 0,
+        grade: calm ? 0 : c ? (c.b ? 0 : c.pitch) : Math.atan(grade),
         low: tour?.on(), // the text covers the lower part of the picture
       });
       if (c?.shake > 0.01) {
@@ -846,6 +919,8 @@ export function createPlayer({ scene, cam, ground, collide, coarse, calm, interi
     setTour: (t) => (tour = t),
     setGame: (g) => ((game = g), release(), refresh()),
     setOffer: (f) => (offer = f),
+    setClimb: (f) => (climb = f),
+    out,
     wave,
     get waved() {
       return waved;

@@ -1,5 +1,6 @@
 // What you can stand on and what stops you: walls, tree trunks, furniture, stairs, steps and terrain.
 import { floorsAt, inside } from './layout.js';
+import { roofAt } from './climb.js';
 
 const CELL = 4,
   END = 0.5, // near its ends a wall counts as thin, so that corners and doorways stay passable
@@ -210,6 +211,15 @@ export function createCollision(ground, list, boxD) {
   };
 
   const cand = [];
+  let high = 0; // more than 0: you are up on the roofs or falling from them: then they carry you
+  const onTop = (x, z, y) => {
+    for (const b of list)
+      if (b.skin && boxD(b, x, z) < 1) {
+        const h = roofAt(b, x, z);
+        if (h != null && y > h - high) return h;
+      }
+    return null;
+  };
   // Sunken terraces: open air with floors of their own
   const wells = list.filter((b) => b.cellar).map((b) => b.cellar.well),
     well = (x, z) => wells.find((w) => w.covers(x, z));
@@ -221,6 +231,13 @@ export function createCollision(ground, list, boxD) {
   // Every walkable height at a point, and the building it belongs to
   const heights = (x, z, y) => {
     cand.length = 0;
+    if (high) {
+      const h = onTop(x, z, y);
+      if (h != null) {
+        cand.push(h);
+        return null;
+      }
+    }
     const bl = building(x, z, y);
     const w = !bl && well(x, z);
     if (bl) floorsAt(bl, x, z, cand);
@@ -303,5 +320,6 @@ export function createCollision(ground, list, boxD) {
     if (bl) high = Math.min(high, bl.f0 + bl.n * bl.h + (y > bl.f0 + bl.n * bl.h - 1.2 && bl.spec?.lofts ? 1.9 : -0.24));
     return [low, high];
   };
-  return { solid, gate, pin, movers, ledge, look: (f) => (probe = f), pushOut, hull, building, standing, footing, sweep, headroom };
+  // roofs(reach): how high a step up there may be, 0 when you are not on a roof
+  return { roofs: (v) => (high = v), roof: onTop, solid, gate, pin, movers, ledge, look: (f) => (probe = f), pushOut, hull, building, standing, footing, sweep, headroom };
 }

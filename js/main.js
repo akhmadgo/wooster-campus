@@ -19,6 +19,7 @@ import { G, scenery, sunlight, settle } from './render.js';
 import { joinNear, batchParts } from './batch.js';
 import { skyLight, skyUniforms } from './sky.js';
 import { streamer } from './stream.js';
+import { createClimb } from './climb.js';
 import { loadEast, joinLand, eastMesh } from './sports/land.js';
 import { rain, another } from './weather.js';
 import { fields, neutralEdge } from './sports/fields.js';
@@ -167,7 +168,7 @@ async function boot(saved) {
         });
       // outside walls, with gaps where you can walk through
       if (s.y0 != null) {
-        const top = b.spec.dig ? s.y1 : 1e3;
+        const top = s.y1;
         let u = 0;
         const Q = (u) => [s.a[0] + s.d[0] * u, s.a[1] + s.d[1] * u];
         for (const o of s.open) {
@@ -187,12 +188,12 @@ async function boot(saved) {
       let u = 0;
       for (const o of s.open)
         if (o.type !== 'win' && !o.closed && b.enter) {
-          solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, 1e3, n);
-          solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), o.y1 - 0.3, 1e3);
+          solid(...P(u), ...P(o.u - o.w / 2 + 0.05), -1e3, s.y1, n);
+          solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), o.y1 - 0.3, s.y1);
           if (b.low && !o.deep) solid(...P(o.u - o.w / 2), ...P(o.u + o.w / 2), -1e3, b.f0 - b.h + 1); // no way out through the basement wall
           u = o.u + o.w / 2 - 0.05;
         }
-      solid(...P(u), ...P(s.L), -1e3, 1e3, n);
+      solid(...P(u), ...P(s.L), -1e3, s.y1, n);
     }
   }
   for (const b of old) for (const s of b.segs) if (s.y0 == null) planWalls(s, solid);
@@ -222,6 +223,7 @@ async function boot(saved) {
       if (!M[k].empty) {
         const g = mesh(M[k], k === 'roof' ? (flat ? mat.flat : mat.roof) : mat[k], k !== 'glass' && k !== 'lit');
         campus.add(g);
+        if (b.box && k !== 'glass' && k !== 'lit' && k !== 'floor') (b.skin ||= []).push(g);
       }
     for (const q of b.solids) solid(...q.slice(0, 4), q[4] ?? -1e3, q[5] ?? 1e3);
     if (b.enter) colliders(b, solid);
@@ -537,6 +539,8 @@ async function boot(saved) {
 
   const tour = createTour({ player, ground, byKey }),
     sports = createSports({ player, ground, collide, scene, cam, trees: trees.data, coarse, calm, winter: () => season === 'winter', night: () => time === 'night', students, list, isGrass, wet: () => U.uWet.value > 0, season: () => season, dark: () => window.campus?.set(season, 'night', 'clear') });
+  const climb = createClimb({ scene, me, list: every, boxD, collide, ground, sound, coarse, onOut: player.out });
+  player.setClimb(climb.offer);
   const buggy = createBuggy({ scene, ground, me, students, night: () => time === 'night' });
   $('go').onclick = () =>
     jump(() => {
@@ -1000,6 +1004,7 @@ async function boot(saved) {
     U.uT.value += dt;
     player.update(dt);
     sports.update(dt);
+    climb.update(dt);
     students.update(dt);
     buggy.update(dt);
     const playing = player.playing;
@@ -1128,6 +1133,7 @@ async function boot(saved) {
   $('go').focus({ preventScroll: true });
   window.started?.();
   window.campus = {
+    climb,
     collide,
     trees: (near, mid) => {
       trees.reach(near, mid);

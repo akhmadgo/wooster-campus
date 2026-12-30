@@ -471,12 +471,12 @@ export function planWalls(s, solid) {
   for (let i = 0; i < cuts.length - 1; i++) {
     const [a, c] = [cuts[i], cuts[i + 1]],
       here = way.filter((o) => Math.abs(o.u - (a + c) / 2) < o.w / 2).sort((p, q) => p.y0 - q.y0);
-    if (!here.length) solid(...P(a), ...P(c), -1e3, 1e3, s.n);
+    if (!here.length) solid(...P(a), ...P(c), -1e3, s.y1, s.n);
     let y = -1e3;
     for (const o of here) {
       solid(...P(a), ...P(c), y, o.y0 - 0.05);
       y = o.y1 - 0.3;
     }
-    if (here.length) solid(...P(a), ...P(c), y, 1e3);
+    if (here.length) solid(...P(a), ...P(c), y, s.y1);
   }
 }
