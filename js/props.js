@@ -362,6 +362,14 @@ export function furnish({ D, ground, blds, isGrass, cover, lamps, solids, U, glo
     }
   }
 
+  for (const h of D.old || []) {
+    // student houses: beside the front walk, on whichever side is free
+    const text = h.name,
+      w = name(text),
+      p = h.sign.find((q) => free(...q, w / 2 + 0.1)) || h.sign.find((q) => outside(...q, 0.5) && noTree(...q, 0.5));
+    if (p) place(P.board(S, '#' + text, w), ...p, h.front[2], { room: 0.9 });
+  }
+
   // --- Finger posts at the main crossings of the walks ---------------------------------------------------------------
   {
     const goal = { 'KAUKE HALL': [-195, 5], 'LOWRY CENTER': [47, -5], 'GAULT LIBRARY': [-71, 14], 'MCGAW CHAPEL': [-246, 75], 'SCOT CENTER': [150, -75], 'SCHEIDE MUSIC CENTER': [30, 165], 'OAK GROVE': [-200, -45], 'EBERT ART CENTER': [-195, -100], 'PAPP STADIUM': [270, 30], 'ADMISSIONS': [-168, 273] };

@@ -4,6 +4,7 @@ import { inPoly } from './geo.js';
 import { DIR, boxes, doorsOf, within } from './library-plans.js';
 import { doorway, stairs, turn } from './interior.js';
 import { LOOK, furnishFloor, furnishRoom } from './library-rooms.js';
+import { houseFlight } from './house-rooms.js';
 
 const T = 0.055, // half a partition
   IN = 0.315, // thickness of the outside walls
@@ -15,6 +16,7 @@ export function* library(kit, open) {
     S = (kit.S = { ...kit.S, ...LOOK[b.key] });
   for (let k = b.low ? -b.low : 0; k < b.n; k++) {
     open(k);
+    b.area = P.levels[k]?.area; // the parts of the building this floor has, if not all
     const L = floorPlan(b, k),
       y = b.f0 + k * b.h,
       F = { b, k, L, S, y, ct: L.ct || b.h - 0.25, rooms: L.rooms, inside: (x, z) => footAt(b, L, x, z) };
@@ -39,7 +41,7 @@ export function* library(kit, open) {
       yield;
     }
     for (const v of L.voids) if (v[5] === 'rail') for (const s of v[4]) rail(kit, F, sideLine(v, s));
-    for (const f of P.flights || []) if (f.k === k) flight(kit, F, f);
+    for (const f of P.flights || []) if (f.k === k) (b.spec.house ? houseFlight : flight)(kit, F, f);
     for (const [q, h] of L.decks) deckEdge(kit, F, q, h);
     kit.seed('lib' + k);
     for (const r of L.rooms)
@@ -51,7 +53,7 @@ export function* library(kit, open) {
   }
 }
 
-const covers = (b, x, z) => (b.plan.boxes ? b.data.parts.some((q) => inPoly(x, z, q.p)) : boxes(b).some((q) => within(q, x, z)));
+const covers = (b, x, z) => (b.area ? b.area.some((q) => within(q, x, z)) : b.plan.boxes ? b.data.parts.some((q) => inPoly(x, z, q.p)) : boxes(b).some((q) => within(q, x, z)));
 const footAt = (b, L, x, z) => (L.foot ? L.foot.some((q) => within(q, x, z)) : covers(b, x, z));
 function floorPlan(b, k) {
   const L = b.plan.levels[k] || {},
@@ -106,6 +108,11 @@ function wallLines(F) {
           axis = DIR[s][0] ? 1 : 0;
         put(axis, axis ? x0 : z0, axis ? z0 : x0, axis ? z1 : x1, { glass: 1 });
       }
+  if (b.spec.house) {
+    // a wall ends in the middle of the one it meets, or its end would show on the other side
+    const meet = (l, u) => lines.find((q) => q.axis !== l.axis && Math.abs(q.c - u) < 0.3 && q.pieces.some((p) => p.a < l.c + 0.3 && p.e > l.c - 0.3))?.c ?? u;
+    for (const l of lines) for (const p of l.pieces) [p.a, p.e] = [meet(l, p.a), meet(l, p.e)];
+  }
   for (const l of lines) {
     // stop at the inner face of the outside walls
     const pt = (u) => (l.axis ? [l.c, u] : [u, l.c]);
@@ -166,7 +173,10 @@ function wall(kit, F, l) {
       f.box(-0.45, 0, -0.03, 0.45, 2.06, 0.03, S.trim, 'woodcube');
       for (const s of [-1, 1]) f.box(0.32, 0.98, s * 0.03, 0.4, 1.02, s * 0.09, '#b9bcbf', 'steelcube');
     } else if (d.w < 1.25) {
-      if (!d.glass) doorway(kit, { ...r, type: 'O' }, b, S);
+      if (d.bare) {
+        for (const s of [-1, 1]) f.box(s * (d.w / 2 + 0.03) - 0.05, 0, -0.08, s * (d.w / 2 + 0.03) + 0.05, d.top - y + 0.08, 0.08, S.trim, 'woodcube');
+        f.box(-d.w / 2 - 0.08, d.top - y, -0.08, d.w / 2 + 0.08, d.top - y + 0.1, 0.08, S.trim, 'woodbar');
+      } else if (!d.glass) doorway(kit, { ...r, type: 'O' }, b, S);
       else {
         f.add('doorFrame', { k: S.trim });
         leaf(kit, f.at(0.45, 0, 0.03, -Math.PI / 2 + 0.1), 0.88, 2.04, S);
@@ -182,11 +192,11 @@ function wall(kit, F, l) {
     }
     // the name of the room beside its door
     if (d.r.name && kit.build && !d.bare) {
-      const text = [d.r.num, d.r.name].filter(Boolean).join('\n'),
+      const text = b.spec.house ? d.r.num : [d.r.num, d.r.name].filter(Boolean).join('\n'),
         s = [1, -1].find((q) => !l.doors.some((o) => o !== d && Math.abs(o.u - d.u - q * (d.w / 2 + 0.45)) < o.w / 2 + 0.3)) || 1,
         u = d.u + s * (d.w / 2 + 0.42),
         p = P(u, 0);
-      kit.signs.push({ p: [p[0] + n[0] * 0.075, p[1] + n[1] * 0.075], y: y + 1.55, n, w: 0.42, h: d.r.num ? 0.24 : 0.16, text, bg: '#2a2622', fg: '#fff', font: '600 1px sans-serif' });
+      kit.signs.push({ p: [p[0] + n[0] * 0.075, p[1] + n[1] * 0.075], y: y + 1.55, n, w: b.spec.house ? 0.2 : 0.42, h: d.r.num && !b.spec.house ? 0.24 : 0.12, text, bg: '#2a2622', fg: '#fff', font: '600 1px sans-serif' });
     }
   }
   const crossing = (u) => kit.lines?.some((q) => q !== l && q.axis !== l.axis && Math.abs(q.c - u) < 0.2);
@@ -232,8 +242,9 @@ function wall(kit, F, l) {
         [r.a, -1],
         [r.e, 1],
       ]) {
-        const d = l.axis ? [0, s] : [s, 0];
-        kit.face('plaster', P(u + s * T, -T), P(u + s * T, T), d, y, top, col(S.wall));
+        const d = l.axis ? [0, s] : [s, 0],
+          t = b.spec.house ? T - 0.012 : T; // behind the face of the wall it meets
+        kit.face('plaster', P(u + s * t, -T), P(u + s * t, T), d, y, top, col(S.wall));
       }
   }
 }
@@ -304,7 +315,7 @@ function rail(kit, F, [x0, z0, x1, z1], frosted) {
 function decks(kit, F, lines) {
   if (!kit.build) return;
   const { b, k, L, S, y } = F,
-    foot = L.foot || boxes(b),
+    foot = L.foot || b.area || boxes(b),
     up = b.plan.levels[k + 1],
     flights = (b.plan.flights || []).filter((f) => f.k === k - 1).map((f) => f.at),
     over = (b.plan.flights || []).filter((f) => f.k === k).map((f) => f.at),
@@ -401,6 +412,7 @@ function* lining(kit, F, lines) {
   const top = y + (k === b.n - 1 && b.plan.lid ? b.plan.lid : b.plan.pits && k === b.n - 1 ? F.ct + 0.05 : b.h);
   for (const s of b.segs) {
     if (s.y0 != null && s.y0 > y + 0.5) continue;
+    if (b.area && s.y1 < y + 1.2) continue; // the wall of a lower part
     const at = (u, o) => [s.a[0] + s.d[0] * u - s.n[0] * o, s.a[1] + s.d[1] * u - s.n[1] * o],
       n = [-s.n[0], -s.n[1]],
       long = s.d[0] ? 0 : 1,

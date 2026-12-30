@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { B, DORMS } from './plans.js';
 import { layout, roomAt, roomName, numOf, FL } from './layout.js';
 import { openings, exterior, houses } from './exterior.js';
+import { buildOld, level, oldHouses } from './old-houses.js';
 import { sound } from './sound.js';
 import { styleOf } from './interior-kit.js';
 import { planWalls } from './library-plans.js';
@@ -74,7 +75,9 @@ async function boot(saved) {
   scene.fog = new THREE.FogExp2(0xffffff, 0.0011);
 
   // --- Buildings ---
-  const list = D.b.filter((b) => !b.h).map(layout);
+  const old = oldHouses(D), // the student houses, which come with their own outside
+    list = D.b.filter((b) => !b.h).map(layout),
+    every = [...list, ...old]; // all you can walk into
   for (const b of list) {
     b.doors = [];
     b.ramps = [];
@@ -83,6 +86,7 @@ async function boot(saved) {
   const ground = W.terrain(D.t, list);
   ground.carve();
   joinLand(ground, D);
+  level(old, ground);
   const U = {
     uT: { value: 0 },
     uSun: { value: new THREE.Vector3(0, 1, 0) },
@@ -141,7 +145,7 @@ async function boot(saved) {
   };
   for (const b of list) b.box = bbox(b);
   const boxD = (b, x, z) => Math.hypot(Math.max(b.box[0] - x, 0, x - b.box[2]), Math.max(b.box[1] - z, 0, z - b.box[3])),
-    collide = createCollision(ground, list, boxD),
+    collide = createCollision(ground, every, boxD),
     { solid, pin, gate, standing, pushOut } = collide;
   for (const b of list) {
     const next = list.filter((q) => q !== b && q.box[0] < b.box[2] + 1 && q.box[2] > b.box[0] - 1 && q.box[1] < b.box[3] + 1 && q.box[3] > b.box[1] - 1);
@@ -190,7 +194,8 @@ async function boot(saved) {
       solid(...P(u), ...P(s.L), -1e3, 1e3, n);
     }
   }
-  for (const b of D.b) if (b.h) for (const w of b.w) if (w[4] == null) solid(w[0], w[1], w[2], w[3], -1e3, 1e3);
+  for (const b of old) for (const s of b.segs) if (s.y0 == null) planWalls(s, solid);
+  for (const b of D.b) if (b.h && !b.old) for (const w of b.w) if (w[4] == null) solid(w[0], w[1], w[2], w[3], -1e3, 1e3);
   for (const b of list) for (const [x, z, r] of b.spec.turrets || []) pin(x, z, r);
   if (B.power.chimney) pin(...B.power.chimney, 2.5);
 
@@ -208,8 +213,9 @@ async function boot(saved) {
     glassDoor = new THREE.MeshStandardMaterial({ color: '#9fb6bd', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35 }),
     metal = std({ vertexColors: false, color: '#34373a', roughness: 0.4, metalness: 0.5 });
   let n = 0;
-  for (const b of list) {
-    const M = exterior(b, ground.sample),
+  const yard = buildOld(old, ground.sample);
+  for (const b of every) {
+    const M = b.old ? {} : exterior(b, ground.sample),
       flat = !/^#(5|6|7d3|7d4|7a|4|8e|92|a4)/.test(b.spec.roof) || b.key === 'mcgaw';
     for (const k in M)
       if (!M[k].empty) {
@@ -289,11 +295,13 @@ async function boot(saved) {
   }
   {
     const M = houses(
-      D.b.filter((b) => b.h),
-      ground.sample,
-      D.ways,
-    );
+        D.b.filter((b) => b.h && !b.old),
+        ground.sample,
+        D.ways,
+      ),
+      Q = yard;
     campus.add(mesh(M.wall, wallM), mesh(M.roof, mat.roof), mesh(M.glass, mat.glass, false));
+    campus.add(mesh(Q.wall, wallM), mesh(Q.roof, mat.roof), mesh(Q.glass, mat.glass, false), mesh(Q.paint, mat.dark), mesh(Q.brick, mat.brick));
   }
 
   // --- Ground, trees, props ---
@@ -328,6 +336,7 @@ async function boot(saved) {
         return Math.hypot(s.a[0] + s.d[0] * d.u + s.n[0] * 3 - x, s.a[1] + s.d[1] * d.u + s.n[1] * 3 - z) < 3;
       }),
     );
+  D.old = old;
   const props = W.props(D, ground, list, isGrass, U);
   const tl = D.trees.filter((t) => doorClear(t[0], t[1]) && !(Math.abs(t[0] + 195.4) < 3.4 && t[1] > 14 && t[1] < 122)),
     { beds, shrubs } = W.planting(list, isGrass, SHRUB),
@@ -421,7 +430,7 @@ async function boot(saved) {
 
   // --- Interiors come and go with distance ---
   // Carts take the steps in front of the doors, but not from the side
-  for (const b of list)
+  for (const b of every)
     for (const r of b.ramps) {
       const at = (u, v) => [r.c[0] + r.d[0] * u + r.n[0] * v, r.c[1] + r.d[1] * u + r.n[1] * v],
         P = [at(-r.w, 0), at(-r.w, r.land + r.run), at(r.w, r.land + r.run), at(r.w, 0)];
@@ -447,7 +456,7 @@ async function boot(saved) {
     b.mesh = null;
   };
   const halls = streamer({
-    list,
+    list: every,
     scene,
     dist: boxD,
     open: interiorSteps,
@@ -505,11 +514,12 @@ async function boot(saved) {
       },
     }),
     { me, place, jump, begin } = player,
-    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors: doors.filter((d) => !d.low), benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time, U.uWet.value > 0], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
+    students = createStudents({ scene, cam, ways: D.ways, ground, collide, list, doors: doors.filter((d) => !d.low && !d.b.old), benches: props.benches, isGrass, me, carts: player.carts.list, coarse, when: () => [season, time, U.uWet.value > 0], sun: () => U.uSun.value, posing: () => !player.playing || !$('look').hidden }),
     V = $('view'),
-    byKey = (k) => list.find((b) => b.key === k);
+    byKey = (k) => list.find((b) => b.key === k) || old.find((b) => b.key === k);
   player.setPeople(students);
   const door = (b) => {
+    if (b.front) return b.front;
     const o = b.doors.find((d) => d.main) || b.doors.find((d) => !d.closed) || b.doors[0];
     if (!o) {
       const [a, , c, e] = b.box;
@@ -537,7 +547,7 @@ async function boot(saved) {
   });
 
   // --- Map ---
-  const EXT = { x0: -350, x1: 300, z0: -410, z1: 330, x2: 795 }, // up to x2 with the courts and the western half of the golf course
+  const EXT = { x0: -350, x1: 300, z0: -440, z1: 330, x2: 795 }, // up to x2 with the courts and the western half of the golf course
     COURSE = { x0: 380, x1: 1180, z0: -340, z1: 460 }, // the whole golf course
     drawMap = (c, S, ox, oz, me2, sel) => {
       // S px per metre
@@ -579,8 +589,11 @@ async function boot(saved) {
       c.fillStyle = '#cbbfa8';
       for (const b of D.b)
         if (b.h) {
-          path(b.parts[0].p);
-          c.fill();
+          c.fillStyle = !b.old ? '#cbbfa8' : sel?.data === b ? '#f2b51d' : '#b98f6b';
+          for (const p of b.old ? b.parts : [b.parts[0]]) {
+            path(p.p);
+            c.fill();
+          }
         }
       for (const b of list) {
         c.fillStyle = b === sel ? '#f2b51d' : DORMS.includes(b.key) ? '#8c3b2c' : b.enter ? '#3b4a5f' : '#8b8171';
@@ -590,7 +603,7 @@ async function boot(saved) {
         }
       }
     };
-  const sorted = [...list].filter((b) => !['power', 'stand'].includes(b.key)),
+  const sorted = [...list, ...old].filter((b) => !['power', 'stand'].includes(b.key)),
     short = (b) =>
       b.name
         .replace(/ \(.*| in Frick Hall| \/ .*/g, '')
@@ -600,7 +613,8 @@ async function boot(saved) {
     view;
   const groups = [
     ['Residence halls you can enter', (b) => DORMS.includes(b.key)],
-    ['Other buildings you can enter', (b) => b.enter && !DORMS.includes(b.key)],
+    ['Student houses you can enter', (b) => b.old],
+    ['Other buildings you can enter', (b) => b.enter && !b.old && !DORMS.includes(b.key)],
     ['Outside only', (b) => !b.enter],
   ];
   for (const [t, f] of groups) {
@@ -869,7 +883,7 @@ async function boot(saved) {
       }
       if (b) {
         t = b.name;
-        s = b.enter ? 'Go in through any door' : 'Outside only';
+        s = b.sub || (b.enter ? 'Go in through any door' : 'Outside only');
       } else {
         let r = null,
           rd = 9;

@@ -403,7 +403,7 @@ export function addPlan(b) {
       b.rooms.push({
         num,
         name,
-        type: o.staff ? 'Z' : o.type === 'C' || o.type === 'L' || o.type === 'Z' ? o.type : 'Q',
+        type: o.kind || (o.staff ? 'Z' : o.type === 'C' || o.type === 'L' || o.type === 'Z' ? o.type : 'Q'),
         staff: o.staff,
         floor: +k,
         y: b.f0 + k * b.h,
@@ -432,6 +432,10 @@ export function planFloors(b, x, z, out) {
   for (let k = -b.low; k < b.n; k++) {
     const L = P.levels[k],
       y = b.f0 + k * H;
+    if (L?.area && !L.area.some((q) => within(q, x, z, 0.02))) {
+      out.push(y); // under the roof of a lower part
+      continue;
+    }
     if (L?.foot && !L.foot.some((q) => within(q, x, z, 0.1))) {
       // under the roof: nothing to stand on, but the camera must stay below it
       if (!L.rooms.some((r) => r[4]?.shaft && within(r[2], x, z))) out.push(y);

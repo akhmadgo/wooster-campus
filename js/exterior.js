@@ -2088,6 +2088,9 @@ const EXTRA = {
   },
 };
 
+// For the student houses in old-houses.js
+export { applied, at, chimney, dormer, frame, plate, rect, roof };
+
 // ---------------------------------------------------------------------------
 // Neighbourhood houses: two-storey frame and brick houses with porches, gables and chimneys, kept cheap.
 // ---------------------------------------------------------------------------

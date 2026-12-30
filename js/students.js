@@ -594,7 +594,7 @@ export function createStudents({ scene, cam, ways, ground, collide, list, doors,
     }
     hallBusy = b;
     const now = all.filter((s) => s.spot?.kind === 'seat').length,
-      most = coarse ? 5 : time === 'night' ? 6 : 11;
+      most = b.spec.house ? 2 : coarse ? 5 : time === 'night' ? 6 : 11;
     if (now >= most) return;
     const rise = (p) => Math.abs(p.y - me.y) < 1.2;
     const p = b.places.find((q) => rise(q) && !q.in.length && Math.hypot(q.x - me.x, q.z - me.z) > (b.fresh ? 5 : 2.4) && (b.fresh !== me.b || !inViewAt(q)) && !b.places.some((o) => o.in.length && Math.hypot(o.x - q.x, o.z - q.z) < 0.5));

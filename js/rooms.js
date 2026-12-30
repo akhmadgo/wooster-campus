@@ -52,14 +52,14 @@ function deskTop(kit, f, y, hutch) {
   if (kit.rnd() < 0.55) f.add('deskLamp', { x: -0.44, y, z: hutch ? 0.05 : -0.16, a: 0.5 });
   if (kit.rnd() < 0.45) f.add('bookstack', { x: -0.42, y, z: 0.18, a: kit.rnd() });
 }
-function desk(kit, f, { hutch = kit.rnd() < kit.S.hutch, seat = true } = {}) {
+export function desk(kit, f, { hutch = kit.rnd() < kit.S.hutch, seat = true } = {}) {
   f.add('desk', { k: kit.S.wood }).block(0.56, 0.3, 0.9);
   if (hutch) f.add('hutch', { y: 0.755, k: kit.S.wood });
   deskTop(kit, f, 0.756, hutch);
   if (seat) chair(kit, f.at(-0.2, 0, 0.42 + kit.rnd() * 0.22, Math.PI));
   return hutch;
 }
-function dresser(kit, f) {
+export function dresser(kit, f) {
   f.add('dresser', { k: kit.S.dresserK || kit.S.wood }).block(0.41, 0.25, 0.9);
   const q = kit.rnd();
   if (q < 0.4) f.add('toiletries', { y: 0.83, x: -0.1 });
@@ -69,7 +69,7 @@ function dresser(kit, f) {
 function fridge(kit, f) {
   f.add('fridge').block(0.24, 0.26, 1.1);
 }
-function bookcase(kit, f) {
+export function bookcase(kit, f) {
   f.add('bookcase', { k: kit.S.wood }).block(0.4, 0.14, 0.95);
   if (kit.rnd() < 0.6) f.add('plant', { y: 0.92, x: 0.15, k: kit.pick(POTS) });
   if (kit.S.lived && kit.rnd() < 0.6) f.add('lights', { y: 0.93, z: 0.145, s: [0.78, 1.6, 1] });
@@ -269,7 +269,7 @@ function stalls(kit, r, s, from, to, dep, kinds) {
     }
   }
 }
-function vanities(kit, f, n, w = 0.9) {
+export function vanities(kit, f, n, w = 0.9) {
   f = f.at(0, 0, 0);
   for (let i = 0; i < n; i++) f.add('vanity', { x: (i - (n - 1) / 2) * w, s: [w / 0.9, 1, 1], k: '#d9d6cd' });
   f.add('mirror', { y: 1.08, s: [n * w - 0.08, 0.95, 1], k: TONE.greyoak });
@@ -537,7 +537,7 @@ export function motif(kit, r) {
   }
 }
 
-function counterRun(kit, f, w, spec) {
+export function counterRun(kit, f, w, spec) {
   // f: back of the counter at z = 0, facing the room; spec: list of [kind, width] from left to right
   const S = kit.S,
     CT = col(S.counter);
@@ -560,7 +560,7 @@ function counterRun(kit, f, w, spec) {
   }
   f.block(w / 2, 0.34, 1, 0, 0.32);
 }
-const uppers = (kit, f, xs) => {
+export const uppers = (kit, f, xs) => {
   for (const x of xs) f.add('upperCabinet', { x, y: 1.45, k: kit.S.cabinet });
 };
 export function kitchen(kit, r) {

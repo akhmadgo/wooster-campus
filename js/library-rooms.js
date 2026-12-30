@@ -8,6 +8,7 @@ import { COMMONS, COMMONS_LOOK, commonsRoom } from './commons.js';
 import { CAFE_LOOK } from './cafe-room.js';
 import { UG_LOOK } from './underground-room.js';
 import { carrelsOf } from './carrels.js';
+import { houseRoom } from './house-rooms.js';
 import { TAYLOR_FLOORS, TAYLOR_LOOK, taylorRoom } from './taylor.js';
 
 const TH = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }, // the way a model faces
@@ -332,6 +333,7 @@ export function furnishRoom(kit, F, r) {
   const door = r.doors[0]?.side,
     far = { W: ['E', e, Z, 'W'], E: ['W', a, Z, 'E'], N: ['S', X, g, 'N'], S: ['N', X, c, 'S'] }[door || 'S'],
     board = (side) => ({ N: [X, c, 'S'], S: [X, g, 'N'], W: [a, Z, 'E'], E: [e, Z, 'W'] })[side];
+  if (F.b.spec.house) return houseRoom(kit, F, r, [a, c, e, g]);
   if (F.b.key === 'taylor') return taylorRoom(kit, Q, { a, c, e, g, X, Z, W, D, F, r });
   if (commonsRoom[r.name]) return commonsRoom[r.name](kit, Q, { a, c, e, g, X, Z, W, D, F });
   switch (r.name) {
